@@ -9,7 +9,7 @@
 .wide { grid-column: 1 / -1; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: 12px; }
 .row select { flex: 1 1 10rem; min-width: 0; }
-.sets li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-2); padding-block: var(--space-3); border-top: 1px solid var(--color-line); }
+.sets li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); padding-block: var(--space-3); border-top: 1px solid var(--color-line); }
 .sets li:first-child { border: 0; padding-top: 0; }
 .sets strong { overflow-wrap: anywhere; }
 .sets label { display: grid; grid-column: 1 / -1; gap: 2px; min-width: 0; }
@@ -81,3 +81,5 @@
 @media (max-width: 640px) { .eb-form { padding: 18px 14px; } .eb-top .eb-mode button { padding: 6px 10px; } }
 .eb-form > p.muted.small { display: none; }
 .tix .tix-details { grid-column: 1 / -1; }
+.set-x { padding: 0 6px; border: 0; background: none; color: var(--color-danger); font-size: 22px; font-weight: 700; line-height: 1; cursor: pointer; }
+.set-x:hover { opacity: 0.75; }

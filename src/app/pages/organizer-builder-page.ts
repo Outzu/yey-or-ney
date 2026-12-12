@@ -124,10 +124,10 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
                 @let name = names()[set.artistId] ?? set.artistId;
                 <li>
                   <strong>{{ name }}</strong>
+                  <button class="set-x" type="button" [attr.aria-label]="t.removeSet(name)" [title]="t.removeSet(name)" (click)="removeSet(set.id)">×</button>
                   <label class="stage">{{ t.stage }} <input class="field" type="text" [value]="set.stage" [maxLength]="limits.stage" (change)="patchSet(set.id, { stage: $any($event.target).value })" /></label>
                   <label>{{ t.start }} <input class="field" type="datetime-local" [value]="set.start" (change)="patchSet(set.id, { start: $any($event.target).value })" /></label>
                   <label>{{ t.end }} <input class="field" type="datetime-local" [value]="set.end" (change)="patchSet(set.id, { end: $any($event.target).value })" /></label>
-                  <button class="button" type="button" [attr.aria-label]="t.removeSet(name)" (click)="removeSet(set.id)">×</button>
                 </li>
               } @empty { <li class="muted">{{ t.noSets }}</li> }
             </ul>
