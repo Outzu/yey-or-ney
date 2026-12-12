@@ -11,6 +11,7 @@
       <p class="note">{{ t.noMusic }}</p>
     }
     <a class="button primary" routerLink="/gusturi">{{ a.artists.length > 0 ? t.editMusic : i18n.t().forYou.chooseArtists }}</a>
+    @if (a.canConnectYouTube) { <app-youtube-connect /> }
     <label class="file">
       <span>{{ t.takeout }}</span>
       <input #file type="file" accept=".json,application/json" [disabled]="busy()" (change)="importTakeout(file)" />

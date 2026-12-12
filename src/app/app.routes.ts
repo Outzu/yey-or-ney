@@ -15,6 +15,7 @@ import { EventsPage } from './pages/events-page';
 import { ForYouPage } from './pages/for-you-page';
 import { InterviewPage } from './pages/interview-page';
 import { NotFound } from './pages/not-found';
+import { PrivacyPage } from './pages/privacy-page';
 import { ProfilePage } from './pages/profile-page';
 
 /** null când resursa lipsește sau cere autentificare; restul erorilor rămân erori. */
@@ -62,6 +63,7 @@ export const routes: Routes = [
   },
   { path: 'cont', component: AccountPage, resolve: { account }, runGuardsAndResolvers: 'always' },
   { path: 'gusturi', component: InterviewPage, resolve: { account, artists } },
+  { path: 'confidentialitate', component: PrivacyPage },
   { path: 'u/:handle', component: ProfilePage, resolve: { profile } },
   { path: '**', component: NotFound },
 ];

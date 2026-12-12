@@ -4,19 +4,21 @@ import { MemoryAuth, MemoryUserStore } from './memory';
 import { Accounts } from './service';
 import type { Provider } from './types';
 
-let instance: Accounts | undefined;
+// API-ul și randarea sunt pachete separate, fiecare cu propria copie a modulului. Conturile din
+// memorie trebuie împărțite între ele; altfel, la reîncărcare, pagina ar arăta un vizitator.
+const shared = globalThis as { yeyAccounts?: Accounts };
 
 /** undefined când nu există chei Firebase: aplicația rulează doar cu fanii demo. */
 export function accounts(): Accounts | undefined {
-  if (instance) return instance;
-  if (env.localAccounts) instance = new Accounts(new MemoryAuth(), new MemoryUserStore());
+  if (shared.yeyAccounts) return shared.yeyAccounts;
+  if (env.localAccounts) shared.yeyAccounts = new Accounts(new MemoryAuth(), new MemoryUserStore());
   else if (env.firebaseWebApiKey) {
-    instance = new Accounts(
+    shared.yeyAccounts = new Accounts(
       new FirebaseAuth(env.firebaseWebApiKey, env.publicUrl.origin),
       new FirestoreUserStore(),
     );
   }
-  return instance;
+  return shared.yeyAccounts;
 }
 
 export function signInOptions(): (Provider | 'local')[] {

@@ -15,6 +15,7 @@ import type { AccountData, LinkedService } from '@/domain/api';
 import { countTakeoutPlays } from '@/domain/taste';
 import { I18n } from '../core/i18n';
 import { Session } from '../core/session';
+import { YouTubeConnect } from '../ui/youtube-connect';
 
 const SERVICES: { id: LinkedService; name: string }[] = [
   { id: 'google', name: 'Google' },
@@ -25,7 +26,7 @@ type Changes = Partial<Pick<AccountData, 'name' | 'isPublic' | 'showArtists' | '
 
 @Component({
   selector: 'app-account-page',
-  imports: [RouterLink],
+  imports: [RouterLink, YouTubeConnect],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './account-page.css',
   templateUrl: './account-page.html',

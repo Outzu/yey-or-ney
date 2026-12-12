@@ -32,6 +32,10 @@ export interface AccountData {
   showEvents: boolean;
   links: LinkedService[];
   artists: { id: string; name: string; weight: number }[];
+  /** Serverul are chei Google, deci YouTube se poate conecta. */
+  canConnectYouTube: boolean;
+  /** Artiștii tocmai găsiți pe YouTube, încă neconfirmați; null dacă nu s-a căutat. */
+  youtubeArtists: string[] | null;
 }
 
 export interface ProfileData {

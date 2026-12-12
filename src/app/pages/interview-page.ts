@@ -18,10 +18,11 @@ import { fold } from '@/domain/text';
 import { GENRES, type Genre } from '@/domain/types';
 import { I18n } from '../core/i18n';
 import { Session } from '../core/session';
+import { YouTubeConnect } from '../ui/youtube-connect';
 
 @Component({
   selector: 'app-interview-page',
-  imports: [RouterLink],
+  imports: [RouterLink, YouTubeConnect],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './interview-page.css',
   template: `
@@ -30,6 +31,11 @@ import { Session } from '../core/session';
     @if (!account()) {
       <p class="note"><a class="button primary" routerLink="/cont">{{ i18n.t().nav.signIn }}</a></p>
     } @else {
+      @if (account()?.youtubeArtists; as found) {
+        <p class="panel found" role="status">{{ i18n.t().youtube.found(found.length) }}</p>
+      } @else if (account()?.canConnectYouTube) {
+        <app-youtube-connect class="panel found" />
+      }
       <fieldset>
         <legend>{{ t.genresTitle }}</legend>
         <div class="chips">
@@ -90,7 +96,11 @@ export class InterviewPage {
   protected readonly failed = signal(false);
   protected readonly chosenGenres = signal<ReadonlySet<Genre>>(new Set());
   protected readonly picked = linkedSignal<ReadonlySet<string>>(
-    () => new Set(this.account()?.artists.map((a) => a.id)),
+    () =>
+      new Set([
+        ...(this.account()?.artists.map((a) => a.id) ?? []),
+        ...(this.account()?.youtubeArtists ?? []),
+      ]),
   );
   protected readonly favourites = linkedSignal<ReadonlySet<string>>(
     () =>

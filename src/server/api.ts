@@ -3,6 +3,7 @@ import type { Taste } from '@/domain/types';
 import { accounts, signInOptions } from './accounts';
 import type { UserRecord } from './accounts/types';
 import { findEvent, getArtists } from './catalog';
+import { env } from './env';
 import { getEventDetails, getForYou, searchEvents } from './events';
 import { COOKIES, listFans, readCookie, readPreferences } from './preferences';
 
@@ -22,7 +23,9 @@ async function sortedArtists(taste: Taste) {
     .map(([id, weight]) => ({ id, weight, name: catalog.get(id)?.name ?? id }));
 }
 
-async function toAccount(user: UserRecord): Promise<AccountData> {
+async function toAccount(user: UserRecord, cookieHeader: string): Promise<AccountData> {
+  const catalog = await getArtists();
+  const found = readCookie(cookieHeader, COOKIES.youtube);
   return {
     name: user.displayName,
     handle: user.handle,
@@ -31,6 +34,8 @@ async function toAccount(user: UserRecord): Promise<AccountData> {
     showEvents: user.showEvents,
     links: (['google', 'spotify'] as const).filter((provider) => user.links[provider]),
     artists: await sortedArtists(user.taste),
+    canConnectYouTube: !!env.google,
+    youtubeArtists: found?.split('.').filter((id) => catalog.has(id)) ?? null,
   };
 }
 
@@ -86,7 +91,7 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
       signInOptions: signInOptions(),
     } satisfies SessionData);
   }
-  if (pathname === '/api/account') return user ? ok(await toAccount(user)) : { status: 401 };
+  if (pathname === '/api/account') return user ? ok(await toAccount(user, cookieHeader)) : { status: 401 };
   if (pathname === '/api/for-you') return ok(await getForYou(taste));
   if (pathname === '/api/events') {
     return ok(await searchEvents(taste, searchParams.get('q') ?? ''));

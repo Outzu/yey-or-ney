@@ -2,7 +2,13 @@ import { DEMO_FANS } from '@/data/fans';
 import { LOCALES, type Locale } from '@/domain/api';
 import type { FanProfile } from '@/domain/types';
 
-export const COOKIES = { locale: 'locale', fan: 'demo-fan', session: 'session', oauth: 'oauth' } as const;
+export const COOKIES = {
+  locale: 'locale',
+  fan: 'demo-fan',
+  session: 'session',
+  oauth: 'oauth',
+  youtube: 'youtube',
+} as const;
 
 export interface Preferences {
   locale: Locale;

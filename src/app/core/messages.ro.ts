@@ -116,11 +116,12 @@ export const ro = {
       anulat: 'Autentificarea a fost anulată sau a expirat. Încearcă din nou.',
       'alt-cont': 'Serviciul acesta este deja legat de alt cont.',
       esuat: 'Autentificarea nu a reușit. Încearcă din nou.',
+      youtube: 'Nu am putut citi contul YouTube. Verifică dacă ai bifat permisiunea și încearcă din nou.',
     } as Record<string, string>,
     music: 'Muzica ta',
     noMusic: 'Nu ai ales încă niciun artist.',
     editMusic: 'Schimbă artiștii',
-    takeout: 'Importă din YouTube Music',
+    takeout: 'Importă istoricul YouTube Music',
     takeoutNote: 'În Google Takeout bifează YouTube și YouTube Music, iar la istoric alege formatul JSON. Încarcă aici watch-history.json. Fișierul rămâne pe dispozitivul tău; trimitem doar numele artiștilor și de câte ori i-ai ascultat.',
     takeoutFound: (count: number) =>
       count === 0
@@ -149,6 +150,48 @@ export const ro = {
     deleteConfirm: (handle: string) => `Scrie ${handle} ca să confirmi`,
     saved: 'Salvat.',
     failed: 'Nu a mers. Încearcă din nou.',
+  },
+  youtube: {
+    connect: 'Conectează YouTube',
+    note: 'Citim o singură dată, prin YouTube API Services, canalele la care ești abonat și clipurile apreciate, ca să bifăm artiștii. Tu confirmi lista, iar restul nu se salvează. Conectându-te, accepți',
+    terms: 'Termenii YouTube',
+    found: (count: number) =>
+      count === 0
+        ? 'Nu am găsit pe YouTube artiști din catalogul nostru. Alege-i manual mai jos.'
+        : count === 1
+          ? 'Am găsit pe YouTube un artist și l-am bifat. Verifică lista, apoi salvează.'
+          : `Am găsit pe YouTube ${artistCount(count)} și i-am bifat. Scoate-i pe cei care nu ți se potrivesc, apoi salvează.`,
+  },
+  privacy: {
+    title: 'Confidențialitate',
+    sections: [
+      {
+        title: 'Ce păstrăm',
+        text: 'Numele afișat, artiștii pe care îi alegi, setările profilului și identificatorul contului Google sau Spotify cu care intri. Datele stau în Firebase, iar baza de date este în Uniunea Europeană. Nu le vindem și nu le dăm rețelelor de publicitate.',
+      },
+      {
+        title: 'YouTube',
+        text: 'Aplicația folosește YouTube API Services. Dacă îți conectezi contul, citim o singură dată abonamentele și clipurile apreciate, ca să recunoaștem artiștii din catalogul nostru. Păstrăm doar artiștii pe care îi confirmi în chestionar. Artiștii propuși stau cel mult zece minute într-un cookie, iar accesul la contul tău nu se salvează. Îl poți retrage oricând din setările Google.',
+        links: [
+          { label: 'Termenii YouTube', href: 'https://www.youtube.com/t/terms' },
+          { label: 'Politica de confidențialitate Google', href: 'http://www.google.com/policies/privacy' },
+          { label: 'Retrage accesul din contul Google', href: 'https://security.google.com/settings/security/permissions' },
+        ],
+      },
+      {
+        title: 'Google Takeout și Spotify',
+        text: 'Istoricul din Google Takeout este citit în browserul tău. La server ajung doar numele artiștilor și numărul de redări. Din Spotify folosim doar identitatea, nu și ce asculți.',
+      },
+      {
+        title: 'Cookie-uri și hartă',
+        text: 'Folosim doar cookie-uri necesare: sesiunea, limba, fanul demo și pașii conectării. Când deschizi harta, imaginile ei vin de la OpenStreetMap, care îți vede adresa IP.',
+      },
+      {
+        title: 'Cum îți ștergi datele',
+        text: 'Din „Contul tău” poți șterge definitiv contul și tot ce ține de el. Profilul rămâne privat până când îl publici. Pentru întrebări, scrie-ne pe GitHub, fără date personale, pentru că mesajele de acolo sunt publice.',
+        links: [{ label: 'Scrie-ne pe GitHub', href: 'https://github.com/Outzu/yey-or-ney/issues' }],
+      },
+    ] as { title: string; text: string; links?: { label: string; href: string }[] }[],
   },
   interview: {
     title: 'Ce asculți?',

@@ -39,6 +39,9 @@ export function mergeTaste(a: Taste, b: Taste): Record<string, number> {
   return merged;
 }
 
+/** Canalele generate automat de YouTube se numesc „Artist - Topic”. */
+const withoutTopic = (channel: string) => channel.replace(/ - Topic$/, '').trim();
+
 /**
  * Numără redările pe artist din watch-history.json (Google Takeout). Rulează în
  * browser: istoricul rămâne la utilizator, iar serverul primește doar totalurile.
@@ -50,7 +53,7 @@ export function countTakeoutPlays(history: unknown): Record<string, number> {
     if (entry?.header !== 'YouTube Music') continue;
     const name = Array.isArray(entry.subtitles) ? entry.subtitles[0]?.name : undefined;
     if (typeof name !== 'string') continue;
-    const artist = name.replace(/ - Topic$/, '').trim();
+    const artist = withoutTopic(name);
     if (artist) counts.set(artist, (counts.get(artist) ?? 0) + 1);
   }
   // Serverul nu are nevoie de artiștii ascultați o dată, din întâmplare.
@@ -62,6 +65,36 @@ const normalise = (name: string) =>
   fold(name)
     .replace(/\b(official|vevo)\b|vevo$/g, '')
     .replace(/[^\p{L}\p{N}]/gu, '');
+
+export interface LikedVideo {
+  title: string;
+  channel: string;
+  /** Categoria YouTube; „10” este muzica. */
+  category: string;
+}
+
+/**
+ * Artiștii din catalog recunoscuți în abonamente și în clipurile apreciate,
+ * întâi cei mai des întâlniți. Casele de discuri publică pentru mulți artiști,
+ * deci la muzică citim și numele dinaintea liniuței din titlu.
+ */
+export function artistsFromYouTube(
+  channels: readonly string[],
+  liked: readonly LikedVideo[],
+  artists: Iterable<Artist>,
+): string[] {
+  const names = [...channels];
+  for (const { title, channel, category } of liked) {
+    if (category !== '10') continue;
+    const performers = title.includes(' - ') ? title.split(' - ')[0]! : '';
+    const each = performers.split(/,|&|\/| x | feat\.? | ft\.? /i).map((name) => name.trim());
+    names.push(...new Set([withoutTopic(channel), performers, ...each]));
+  }
+  const counts = new Map<string, number>();
+  for (const name of names.map(withoutTopic)) counts.set(name, (counts.get(name) ?? 0) + 1);
+  const taste = tasteFromPlays(Object.fromEntries(counts), artists);
+  return Object.keys(taste).sort((a, b) => taste[b]! - taste[a]!).slice(0, MAX_ARTISTS);
+}
 
 /** Leagă numele din istoric de catalog. 1 = artistul cel mai ascultat dintre cei găsiți. */
 export function tasteFromPlays(

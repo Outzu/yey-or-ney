@@ -39,6 +39,7 @@ import { Logo } from './logo';
         </nav>
         <nav [attr.aria-label]="t.project">
           <h2>{{ t.project }}</h2>
+          <a routerLink="/confidentialitate">{{ i18n.t().privacy.title }}</a>
           <a href="https://github.com/Outzu/yey-or-ney" target="_blank" rel="noopener noreferrer">{{ t.source }}</a>
         </nav>
       </div>

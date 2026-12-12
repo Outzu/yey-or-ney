@@ -22,7 +22,8 @@ Spotify completează cheile descrise în `.env.example`.
 
 Autentificarea are loc integral pe server, iar browserul primește doar un cookie `httpOnly`. Din Spotify
 folosim numai identitatea. Istoricul Google Takeout este citit în browser; serverul primește doar
-numărul de redări pe artist. Profilul este privat până când îl publici.
+numărul de redări pe artist. Conectarea YouTube citește o singură dată abonamentele și aprecierile, bifează
+artiștii în chestionar și nu salvează nici tokenul, nici datele YouTube. Profilul este privat până când îl publici.
 
 ## Cum e organizat
 

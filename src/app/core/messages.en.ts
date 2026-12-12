@@ -112,11 +112,12 @@ export const en: Messages = {
       anulat: 'Sign-in was cancelled or expired. Try again.',
       'alt-cont': 'That service is already linked to another account.',
       esuat: 'Sign-in did not work. Try again.',
+      youtube: 'We could not read your YouTube account. Check that you ticked the permission and try again.',
     },
     music: 'Your music',
     noMusic: 'You have not chosen any artists yet.',
     editMusic: 'Change artists',
-    takeout: 'Import from YouTube Music',
+    takeout: 'Import YouTube Music history',
     takeoutNote: 'In Google Takeout, tick YouTube and YouTube Music and choose JSON as the history format. Upload watch-history.json here. The file stays on your device; we only send artist names and how often you played them.',
     takeoutFound: (count) =>
       count === 0
@@ -145,6 +146,48 @@ export const en: Messages = {
     deleteConfirm: (handle) => `Type ${handle} to confirm`,
     saved: 'Saved.',
     failed: 'That did not work. Try again.',
+  },
+  youtube: {
+    connect: 'Connect YouTube',
+    note: 'We read your subscriptions and liked videos once, through YouTube API Services, to tick artists for you. You confirm the list and nothing else is saved. By connecting you accept the',
+    terms: 'YouTube Terms',
+    found: (count) =>
+      count === 0
+        ? 'We found no artists from our catalogue on YouTube. Choose them below.'
+        : count === 1
+          ? 'We found one artist on YouTube and ticked it. Check the list, then save.'
+          : `We found ${count} artists on YouTube and ticked them. Remove any that do not fit, then save.`,
+  },
+  privacy: {
+    title: 'Privacy',
+    sections: [
+      {
+        title: 'What we keep',
+        text: 'Your display name, the artists you choose, your profile settings and the identifier of the Google or Spotify account you sign in with. The data is in Firebase and the database is in the European Union. We do not sell it or give it to ad networks.',
+      },
+      {
+        title: 'YouTube',
+        text: 'The app uses YouTube API Services. If you connect your account, we read your subscriptions and liked videos once, to recognise artists from our catalogue. We only keep the artists you confirm in the questionnaire. Suggested artists stay in a cookie for up to ten minutes and access to your account is not saved. You can withdraw it at any time in your Google settings.',
+        links: [
+          { label: 'YouTube Terms', href: 'https://www.youtube.com/t/terms' },
+          { label: 'Google Privacy Policy', href: 'http://www.google.com/policies/privacy' },
+          { label: 'Withdraw access in your Google account', href: 'https://security.google.com/settings/security/permissions' },
+        ],
+      },
+      {
+        title: 'Google Takeout and Spotify',
+        text: 'Your Google Takeout history is read in your browser. The server only gets artist names and play counts. From Spotify we only use your identity, not what you listen to.',
+      },
+      {
+        title: 'Cookies and map',
+        text: 'We only use necessary cookies: your session, language, demo fan and the steps of connecting an account. When you open the map, its images come from OpenStreetMap, which sees your IP address.',
+      },
+      {
+        title: 'How to delete your data',
+        text: 'In “Your account” you can permanently delete your account and everything in it. Your profile stays private until you publish it. For questions, write to us on GitHub without personal data, because messages there are public.',
+        links: [{ label: 'Write to us on GitHub', href: 'https://github.com/Outzu/yey-or-ney/issues' }],
+      },
+    ],
   },
   interview: {
     title: 'What do you listen to?',

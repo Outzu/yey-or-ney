@@ -1,11 +1,12 @@
 import express, { Router, type CookieOptions, type Request, type Response } from 'express';
 import { accounts, signInOptions } from './accounts';
-import { finishOAuth, startOAuth, type PendingSignIn } from './accounts/oauth';
+import { finishOAuth, finishYouTube, providerOf, startOAuth, type OAuthService, type PendingOAuth } from './accounts/oauth';
 import { SESSION_MS } from './accounts/service';
 import { PROVIDERS, type UserChanges, type UserRecord } from './accounts/types';
 import { currentUser } from './api';
 import { env } from './env';
 import { COOKIES, readCookie } from './preferences';
+import { readYouTubeArtists } from './youtube';
 
 const cookie: CookieOptions = {
   httpOnly: true,
@@ -14,8 +15,24 @@ const cookie: CookieOptions = {
   path: '/',
 };
 
+const TEN_MINUTES = 10 * 60 * 1000;
+
 const cookiesOf = (req: Request) => req.headers.cookie ?? '';
 const parseProvider = (value: unknown) => PROVIDERS.find((provider) => provider === value);
+
+function beginOAuth(service: OAuthService, req: Request, res: Response) {
+  // Cookie-urile țin de host, deci pornim mereu de pe adresa pe care revine serviciul.
+  if (req.get('host') !== env.publicUrl.host) {
+    res.redirect(new URL(req.originalUrl, env.publicUrl).href);
+    return;
+  }
+  const { url, pending } = startOAuth(service);
+  res.cookie(COOKIES.oauth, Buffer.from(JSON.stringify(pending)).toString('base64url'), {
+    ...cookie,
+    maxAge: TEN_MINUTES,
+  });
+  res.redirect(url);
+}
 
 async function startSession(res: Response, userId: string) {
   const session = await accounts()!.createSession(userId);
@@ -63,23 +80,19 @@ function parseCounts(value: unknown): Record<string, number> | undefined {
 export const accountRoutes = Router();
 const json = express.json({ limit: '64kb' });
 
+accountRoutes.get('/auth/youtube/start', async (req, res) => {
+  if (!env.google) res.sendStatus(404);
+  else if (await currentUser(cookiesOf(req))) beginOAuth('youtube', req, res);
+  else res.redirect('/cont');
+});
+
 accountRoutes.get('/auth/:provider/start', (req, res) => {
   const provider = parseProvider(req.params.provider);
   if (!provider || !signInOptions().includes(provider)) {
     res.sendStatus(404);
     return;
   }
-  // Cookie-urile țin de host, deci pornim mereu de pe adresa pe care revine serviciul.
-  if (req.get('host') !== env.publicUrl.host) {
-    res.redirect(new URL(req.originalUrl, env.publicUrl).href);
-    return;
-  }
-  const { url, pending } = startOAuth(provider);
-  res.cookie(COOKIES.oauth, Buffer.from(JSON.stringify(pending)).toString('base64url'), {
-    ...cookie,
-    maxAge: 10 * 60 * 1000,
-  });
-  res.redirect(url);
+  beginOAuth(provider, req, res);
 });
 
 accountRoutes.get('/auth/:provider/callback', async (req, res) => {
@@ -91,9 +104,18 @@ accountRoutes.get('/auth/:provider/callback', async (req, res) => {
 
   const { code, state } = req.query;
   if (!saved || typeof code !== 'string' || typeof state !== 'string') return fail('anulat');
+  let service: OAuthService = provider;
   try {
-    const pending = JSON.parse(Buffer.from(saved, 'base64url').toString()) as PendingSignIn;
-    if (pending.provider !== provider || pending.state !== state) return fail('anulat');
+    const pending = JSON.parse(Buffer.from(saved, 'base64url').toString()) as PendingOAuth;
+    if (providerOf(pending.service) !== provider || pending.state !== state) return fail('anulat');
+    service = pending.service;
+    if (service === 'youtube') {
+      if (!(await currentUser(cookiesOf(req)))) return res.redirect('/cont');
+      const found = await readYouTubeArtists(await finishYouTube(code, pending.verifier));
+      // Tokenul se aruncă aici. Artiștii așteaptă confirmarea în chestionar; punctul ține lista goală vizibilă.
+      res.cookie(COOKIES.youtube, `.${found.join('.')}`, { ...cookie, maxAge: TEN_MINUTES });
+      return res.redirect('/gusturi');
+    }
     const identity = await finishOAuth(provider, code, pending.verifier);
     const user = await currentUser(cookiesOf(req));
     const result = await accounts()!.signIn(identity, user);
@@ -102,8 +124,8 @@ accountRoutes.get('/auth/:provider/callback', async (req, res) => {
     const ask = !user && (await accounts()!.needsTaste(result.userId));
     res.redirect(ask ? '/gusturi' : '/cont');
   } catch (error) {
-    console.error('Autentificare eșuată:', error instanceof Error ? error.message : error);
-    fail('esuat');
+    console.error(`Conectarea ${service} a eșuat:`, error instanceof Error ? error.message : error);
+    fail(service === 'youtube' ? 'youtube' : 'esuat');
   }
 });
 
@@ -115,13 +137,14 @@ accountRoutes.post('/auth/local', async (_req, res) => {
 
 accountRoutes.post('/auth/logout', withUser(async (user, _req, res) => {
   await accounts()!.endSessions(user.id);
-  res.clearCookie(COOKIES.session, cookie).sendStatus(204);
+  res.clearCookie(COOKIES.youtube, cookie).clearCookie(COOKIES.session, cookie).sendStatus(204);
 }));
 
 accountRoutes.put('/account/taste', json, withUser(async (user, req, res) => {
   const picked = strings(req.body?.picked);
   const favourites = strings(req.body?.favourites);
   const saved = picked && favourites && (await accounts()!.saveInterview(user, picked, favourites));
+  if (saved) res.clearCookie(COOKIES.youtube, cookie);
   res.sendStatus(saved ? 204 : 400);
 }));
 
@@ -146,5 +169,5 @@ accountRoutes.delete('/account/links/:provider', withUser(async (user, req, res)
 accountRoutes.delete('/account', json, withUser(async (user, req, res) => {
   if (req.body?.confirm !== user.handle) return void res.sendStatus(400);
   await accounts()!.delete(user);
-  res.clearCookie(COOKIES.session, cookie).sendStatus(204);
+  res.clearCookie(COOKIES.youtube, cookie).clearCookie(COOKIES.session, cookie).sendStatus(204);
 }));
