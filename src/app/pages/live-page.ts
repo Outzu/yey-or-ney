@@ -172,8 +172,7 @@ export class LivePage {
     afterNextRender(async () => {
       const L = await loadLeaflet();
       if (destroyRef.destroyed) return;
-      // Rotița derulează pagina, nu harta.
-      const map = L.map(this.element().nativeElement, { scrollWheelZoom: false });
+      const map = L.map(this.element().nativeElement);
       addTiles(L, map);
       map.createPane('heat').style.zIndex = '350';
       const group = () => L.layerGroup().addTo(map);

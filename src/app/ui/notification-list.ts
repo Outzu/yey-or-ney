@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideCoins, LucideHeart, LucideMessageCircle } from '@lucide/angular';
+import { LucideCoins, LucideHeart, LucideMapPinCheck, LucideMessageCircle } from '@lucide/angular';
 import type { NotificationData } from '@/domain/api';
 import { ago, feedTexts } from '../core/feed-texts';
 import { I18n } from '../core/i18n';
@@ -8,7 +8,7 @@ import { I18n } from '../core/i18n';
 /** Notificările, pe pagina lor și în panoul clopoțelului. */
 @Component({
   selector: 'app-notification-list',
-  imports: [LucideCoins, LucideHeart, LucideMessageCircle, RouterLink],
+  imports: [LucideCoins, LucideHeart, LucideMapPinCheck, LucideMessageCircle, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.compact]': 'compact()' },
   template: `
@@ -22,6 +22,7 @@ import { I18n } from '../core/i18n';
               @case ('like') { <svg lucideHeart [size]="18"></svg> }
               @case ('comment') { <svg lucideMessageCircle [size]="18"></svg> }
               @case ('points') { <svg lucideCoins [size]="18"></svg> }
+              @case ('arrived') { <svg lucideMapPinCheck [size]="18"></svg> }
             }
           </span>
           <div>
@@ -30,11 +31,13 @@ import { I18n } from '../core/i18n';
                 @case ('like') { {{ t.like(n.actor) }} }
                 @case ('comment') { {{ t.comment(n.actor) }} }
                 @case ('points') { {{ t.points(n.points ?? 0, t.reasons[n.reason ?? ''] ?? '') }} }
+                @case ('arrived') { {{ t.arrived(n.actor, n.event ?? '') }} }
               }
             </p>
             <p class="muted small">
               <time [attr.datetime]="n.createdAt">{{ ago(n.createdAt, locale) }}</time>
               @if (n.kind === 'points') { · <a routerLink="/puncte">{{ t.points_link }}</a> }
+              @else if (n.kind === 'arrived') { · <a [routerLink]="['/evenimente', n.slug, 'live']">{{ t.openLive }}</a> }
               @else { · <a routerLink="/feed" [queryParams]="n.slug ? { eveniment: n.slug } : {}">{{ t.open }}</a> }
             </p>
           </div>
@@ -52,6 +55,7 @@ import { I18n } from '../core/i18n';
     .icon.like { color: var(--color-no); }
     .icon.comment { color: var(--color-go); }
     .icon.points { color: var(--color-maybe); }
+    .icon.arrived { color: var(--color-go); }
     :host(.compact) ul { gap: 2px; }
     :host(.compact) li { padding: 9px 10px; border: 0; border-radius: 14px; background: none; box-shadow: none; font-size: var(--text-sm); }
     :host(.compact) li.unread { background: color-mix(in srgb, var(--color-no) 10%, transparent); }

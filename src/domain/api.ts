@@ -379,14 +379,16 @@ export interface FeedData {
   signedIn: boolean;
 }
 
-export type NotificationKind = 'like' | 'comment' | 'points';
+export type NotificationKind = 'like' | 'comment' | 'points' | 'arrived';
 
 export interface NotificationData {
   id: string;
   kind: NotificationKind;
-  /** Cine a apreciat sau a comentat. */
+  /** Cine a apreciat, a comentat sau a ajuns. */
   actor: string;
   slug: string | null;
+  /** Numele evenimentului, pentru sosiri. */
+  event: string | null;
   /** Pentru puncte: câte și pentru ce. */
   points: number | null;
   reason: string | null;

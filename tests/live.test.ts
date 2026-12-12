@@ -68,3 +68,15 @@ describe('/api/events/:slug/live', () => {
     expect((await get('/api/events/nu-exista/live')).status).toBe(404);
   });
 });
+
+describe('prietenii de pe harta live', () => {
+  it('se mișcă încet: câțiva metri între două actualizări, cât stau în incintă', () => {
+    for (const now of [0, 400_000, 1_300_000]) {
+      const [a, b] = [simulate(center, site, 6000, 5, now).friends, simulate(center, site, 6000, 5, now + 3000).friends];
+      a.forEach((friend, i) => {
+        if (friend.status !== 'here' || b[i]!.status !== 'here') return;
+        expect(Math.hypot(friend.lat - b[i]!.lat, friend.lng - b[i]!.lng) * 111_320).toBeLessThan(15);
+      });
+    }
+  });
+});

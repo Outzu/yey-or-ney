@@ -103,6 +103,8 @@ function noise(seed: number): number {
 
 /** Cât ține o tură: plecat de acasă, drum, eveniment. */
 export const CYCLE_MS = 6 * 60 * 1000;
+/** Prietenii au o tură mai lungă: un punct cu nume care aleargă pe hartă nu se poate urmări. */
+export const FRIEND_CYCLE_MS = 40 * 60 * 1000;
 const AGENTS = 600;
 const HOME = 0.24;
 const ROAD = 0.16;
@@ -117,8 +119,8 @@ export const FROM_WEST: Arc = [Math.PI * 0.55, Math.PI * 1.45];
 
 interface Agent extends Point { status: FriendStatus; zone: number; soon: boolean }
 
-function agent(seed: number, center: Point, site: Site, now: number, [from, to]: Arc): Agent {
-  const phase = (now / CYCLE_MS + noise(seed)) % 1;
+function agent(seed: number, center: Point, site: Site, now: number, [from, to]: Arc, cycle = CYCLE_MS): Agent {
+  const phase = (now / cycle + noise(seed)) % 1;
   const angle = from + noise(seed + 1) * (to - from);
   const far = 2_000 + noise(seed + 2) ** 2 * 38_000;
   const home = offset(center, Math.cos(angle) * far, Math.sin(angle) * far);
@@ -126,12 +128,13 @@ function agent(seed: number, center: Point, site: Site, now: number, [from, to]:
 
   // Fiecare își alege o zonă după cât atrage ea, și stă lângă ea.
   const total = site.zones.reduce((sum, zone) => sum + PULL[zone.kind], 0);
-  let pick = noise(seed + 3 + Math.floor((now / CYCLE_MS + noise(seed)) * 3)) * total;
+  let pick = noise(seed + 3 + Math.floor(now / cycle + noise(seed))) * total;
   let zone = site.zones.findIndex((z) => (pick -= PULL[z.kind]) < 0);
   if (zone < 0) zone = site.zones.length - 1;
   const base = site.zones[zone] ?? center;
   const spread = 12 + noise(seed + 5) * 38;
-  const drift = (now / 9_000 + noise(seed + 6) * 6.28) % 6.28;
+  // Fără rest la împărțire: altfel punctul ar sări la fiecare tur complet.
+  const drift = now / (cycle / 40) + noise(seed + 6) * 6.28;
   const spot = offset(base, Math.cos(noise(seed + 7) * 6.28 + drift / 6) * spread, Math.sin(noise(seed + 8) * 6.28 + drift / 6) * spread);
   if (phase >= HOME + ROAD) return { ...spot, status: 'here', zone, soon: false };
 
@@ -172,7 +175,7 @@ export function simulate(center: Point, site: Site, people: number, friends: num
     travelling: cluster(agents.filter((a) => a.status === 'coming'), 0.045, each),
     zones: site.zones.map((_, i) => Math.round(here.filter((a) => a.zone === i).length * each)),
     friends: Array.from({ length: friends }, (_, i) => {
-      const { lat, lng, status } = agent(900_001 + i * 7_919, center, site, now, arc);
+      const { lat, lng, status } = agent(900_001 + i * 7_919, center, site, now, arc, FRIEND_CYCLE_MS);
       return { lat: round(lat), lng: round(lng), status };
     }),
   };

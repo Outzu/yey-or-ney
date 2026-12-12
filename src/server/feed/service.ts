@@ -54,6 +54,8 @@ const SOURCES = ['profile', 'quiz', 'groups', 'review', 'post', 'comment', 'like
 export class Feed {
   private seeded?: Promise<void>;
   private readonly writes = new Map<string, number[]>();
+  /** Sosirile deja anunțate de acest server, ca harta live să nu întrebe baza la fiecare actualizare. */
+  private readonly announced = new Set<string>();
 
   constructor(
     private readonly store: FeedStore,
@@ -209,16 +211,33 @@ export class Feed {
   async notifications(user: UserRecord): Promise<NotificationData[]> {
     const notes = (await this.store.notifications(user.id)).slice(0, SHOWN);
     const authors = await this.authors(notes.map((note) => note.actorId).filter(Boolean));
+    const titles = new Map((await listAllEvents()).map((event) => [event.slug, event.title]));
     return notes.map((note) => ({
       id: note.id,
       kind: note.kind,
       actor: note.actorId ? authors(note.actorId).name : '',
       slug: note.slug ?? null,
+      event: (note.kind === 'arrived' && titles.get(note.slug ?? '')) || null,
       points: note.points ?? null,
       reason: note.reason ?? null,
       read: note.read,
       createdAt: note.createdAt,
     }));
+  }
+
+  /**
+   * „Prietenul tău a ajuns la eveniment”, o singură dată pentru fiecare prieten și eveniment.
+   * Deocamdată prietenii de pe harta live sunt fanii demo.
+   */
+  async arrived(user: UserRecord, fanId: string, slug: string): Promise<void> {
+    const id = `arrived-${user.id}-${fanId}-${slug}`;
+    if (this.announced.has(id)) return;
+    this.announced.add(id);
+    if ((await this.store.notifications(user.id)).some((note) => note.id === id)) return;
+    await this.store.notify({
+      id, userId: user.id, kind: 'arrived', actorId: `${DEMO}${fanId}`, slug,
+      read: false, createdAt: new Date(this.now()).toISOString(),
+    });
   }
 
   async unread(user: UserRecord): Promise<number> {

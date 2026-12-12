@@ -3,6 +3,7 @@ import { SITES } from '@/data/sites';
 import { defaultSite, FROM_WEST, simulate, type LiveData } from '@/domain/live';
 import type { UserRecord } from './accounts/types';
 import { findEvent, hasEnded } from './catalog';
+import { feed } from './feed';
 import { fanPhoto } from './photos';
 import { listFans } from './preferences';
 
@@ -24,6 +25,11 @@ export async function getLive(slug: string, user: UserRecord | undefined, now = 
   const people = SALES[slug]?.types.reduce((sum, type) => sum + type.capacity, 0) ?? DEFAULT_CROWD;
   const fans = user ? listFans() : [];
   const crowd = simulate({ lat, lng }, site, people, fans.length, now.getTime(), SEASIDE.has(city) ? FROM_WEST : undefined);
+  const friends = fans.map(({ id, name }, i) => ({ id, name, photo: fanPhoto(id), ...crowd.friends[i]! }));
+  if (user) {
+    const notes = feed();
+    for (const friend of friends) if (friend.status === 'here') await notes?.arrived(user, friend.id, slug);
+  }
   return {
     event: { slug, title, venue, city, lat, lng },
     site,
@@ -33,7 +39,7 @@ export async function getLive(slug: string, user: UserRecord | undefined, now = 
     heat: crowd.heat,
     travelling: crowd.travelling,
     zones: site.zones.map((zone, i) => ({ ...zone, people: crowd.zones[i]! })),
-    friends: user ? fans.map(({ id, name }, i) => ({ id, name, photo: fanPhoto(id), ...crowd.friends[i]! })) : null,
+    friends: user ? friends : null,
     every: 3,
   };
 }

@@ -62,9 +62,11 @@ const ro = {
   },
   notifications: {
     title: 'Notificări',
-    empty: 'Nicio notificare încă. Apar aici aprecierile, comentariile și punctele primite.',
+    empty: 'Nicio notificare încă. Apar aici aprecierile, comentariile, punctele primite și prietenii care ajung la un eveniment.',
     like: (actor: string) => `${actor} ți-a apreciat postarea`,
     comment: (actor: string) => `${actor} ți-a comentat postarea`,
+    arrived: (actor: string, event: string) => `${actor} a ajuns la ${event}`,
+    openLive: 'Vezi harta live',
     points: (points: number, reason: string) => `Ai primit ${many(points, 'un punct', 'puncte')}: ${reason}`,
     reasons: {
       photo: 'poză de profil', taste: 'artiștii preferați', city: 'orașul tău',
@@ -182,9 +184,11 @@ const en: FeedTexts = {
   },
   notifications: {
     title: 'Notifications',
-    empty: 'No notifications yet. Likes, comments and points show up here.',
+    empty: 'No notifications yet. Likes, comments, points and friends arriving at an event show up here.',
     like: (actor) => `${actor} liked your post`,
     comment: (actor) => `${actor} commented on your post`,
+    arrived: (actor, event) => `${actor} has arrived at ${event}`,
+    openLive: 'See the live map',
     points: (points, reason) => `You earned ${points} points: ${reason}`,
     reasons: {
       photo: 'profile photo', taste: 'favourite artists', city: 'your city', public: 'public profile',
