@@ -3,7 +3,7 @@
   <a class="back" routerLink="/evenimente"><svg lucideArrowLeft [size]="16" aria-hidden="true"></svg> {{ t.back }}</a>
 
   <div class="ticket-shadow">
-    <section class="hero ticket" [class.plain]="!session.scored()">
+    <section class="hero ticket">
       <app-poster [event]="e" />
       <div class="body">
         @if (e.fictional) { <span class="badge">{{ t.fictional }}</span> }
@@ -18,7 +18,7 @@
         <ul class="reasons">
           @for (reason of reasons(); track reason) { <li>{{ reason }}</li> }
         </ul>
-        } @else { <ng-container [ngTemplateOutlet]="cost" /> }
+        }
         <div class="actions">
           @if (e.onSale) {
             <a class="button primary" [routerLink]="['/evenimente', e.slug, 'bilete']"><svg lucideTicket [size]="18" aria-hidden="true"></svg> {{ i18n.t().tickets.buy }}</a>
@@ -38,19 +38,14 @@
           @if (e.onSale && !e.fictional) { {{ shop().shop.demoEvent(true) }} }
         </p>
       </div>
-      @if (session.scored()) {
       <div class="stub">
-        <app-score-orb [score]="e.score" [verdict]="e.verdict" [large]="true" />
-        <ng-container [ngTemplateOutlet]="cost" />
-        <span class="admit" aria-hidden="true">Admit one</span>
-      </div>
-      }
-      <ng-template #cost>
+        @if (session.scored()) { <app-score-orb [score]="e.score" [verdict]="e.verdict" [large]="true" /> }
         <p class="price">
           @if (e.price; as price) { <small>{{ t.from }}</small>{{ i18n.amount(price) }}@if (price.plusFees) { <small>{{ t.plusFees }}</small> } }
           @else { <small>{{ t.noPrice }}</small> }
         </p>
-      </ng-template>
+        <span class="admit" aria-hidden="true">Admit one</span>
+      </div>
     </section>
   </div>
 
