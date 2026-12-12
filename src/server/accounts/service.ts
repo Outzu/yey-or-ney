@@ -52,6 +52,12 @@ export class Accounts {
     return userId;
   }
 
+  /** Chestionarul se deschide după autentificare cât timp nu știm ce ascultă. */
+  async needsTaste(userId: string): Promise<boolean> {
+    const user = await this.users.get(userId);
+    return !!user && Object.keys(user.taste).length === 0;
+  }
+
   createSession(userId: string) {
     return this.auth.createSession(userId);
   }

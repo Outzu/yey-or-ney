@@ -54,6 +54,13 @@ describe('Accounts', () => {
     expect((await enter(google('g1'))).taste).toEqual({ ian: 1, azteca: 0.45, deliric: 0.45 });
   });
 
+  it('cere chestionarul doar cât timp nu știe ce ascultă utilizatorul', async () => {
+    const user = await enter(google('g1'));
+    expect(await service.needsTaste(user.id)).toBe(true);
+    await service.saveInterview(user, ['ian', 'azteca', 'deliric'], []);
+    expect(await service.needsTaste(user.id)).toBe(false);
+  });
+
   it('ține profilul privat până când utilizatorul îl publică', async () => {
     const user = await enter(google('g1'));
     expect(user.handle).toMatch(/^ana-[0-9a-f]{6}$/);

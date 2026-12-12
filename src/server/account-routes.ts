@@ -99,7 +99,8 @@ accountRoutes.get('/auth/:provider/callback', async (req, res) => {
     const result = await accounts()!.signIn(identity, user);
     if ('error' in result) return fail('alt-cont');
     if (!user) await startSession(res, result.userId);
-    res.redirect('/cont');
+    const ask = !user && (await accounts()!.needsTaste(result.userId));
+    res.redirect(ask ? '/gusturi' : '/cont');
   } catch (error) {
     console.error('Autentificare eșuată:', error instanceof Error ? error.message : error);
     fail('esuat');

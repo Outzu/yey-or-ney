@@ -60,8 +60,10 @@ export class AccountPage {
     effect(() => title.setTitle(`${this.i18n.t().account.title} · Yey or Ney`));
   }
 
-  protected signInLocally() {
-    return this.run(() => this.http.post('/api/auth/local', {}));
+  protected async signInLocally() {
+    if (await this.run(() => this.http.post('/api/auth/local', {}))) {
+      await this.router.navigateByUrl('/gusturi');
+    }
   }
 
   protected change(changes: Changes) {
