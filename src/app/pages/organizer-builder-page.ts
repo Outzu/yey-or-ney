@@ -315,10 +315,19 @@ export class OrganizerBuilderPage {
   protected readonly plan = linkedSignal<DraftContent | null>(() => {
     const draft = this.draft();
     if (!draft) return null;
-    return draft;
+    // Discuția stă separat de plan: se salvează cu el, dar nu pleacă înapoi spre asistent.
+    const plan: DraftData = { ...draft };
+    delete plan.chat;
+    return plan;
   });
   protected readonly savedId = linkedSignal(() => this.draft()?.id ?? null);
-  protected readonly chat = signal<{ mine: boolean; blocks: ReplyBlock[]; steps: string[] }[]>([]);
+  /** Discuția salvată cu ciorna reapare la deschidere; text e forma în care se salvează. */
+  protected readonly chat = linkedSignal<{ mine: boolean; text: string; blocks: ReplyBlock[]; steps: string[] }[]>(() =>
+    (this.draft()?.chat ?? []).map(({ mine, text }) => ({ mine, text, blocks: mine ? [{ kind: 'p', parts: [{ text, bold: false }] }] : replyBlocks(text), steps: [] })));
+  private content(): DraftContent {
+    const chat = this.chat().slice(-DRAFT_LIMITS.chat).map(({ mine, text }) => ({ mine, text: text.slice(0, DRAFT_LIMITS.chatLine) }));
+    return { ...this.plan()!, ...(chat.length && { chat }) };
+  }
   /** Ce e scris în căsuța de mesaj. */
   protected readonly text = signal('');
   /** La al câtelea pas a ajuns asistentul, cât timp lucrează. */
@@ -395,7 +404,7 @@ export class OrganizerBuilderPage {
     this.thinking.set(true);
     this.step.set(0);
     this.aiMessage.set('');
-    this.chat.update((lines) => [...lines, { mine: true, blocks: [{ kind: 'p', parts: [{ text: message, bold: false }] }], steps: [] }]);
+    this.chat.update((lines) => [...lines, { mine: true, text: message, blocks: [{ kind: 'p', parts: [{ text: message, bold: false }] }], steps: [] }]);
     this.scroll();
     // Pașii arată ce face serverul cu cererea; nu vin de la model.
     const ticking = setInterval(() => this.step.update((step) => Math.min(step + 1, this.ui().steps.length - 1)), 2500);
@@ -404,7 +413,7 @@ export class OrganizerBuilderPage {
       const built = await firstValueFrom(this.http.post<BuildData>('/api/organizer/build', { message, plan: plan?.title ? plan : undefined }));
       const moved = JSON.stringify(plan?.sets) !== JSON.stringify(built.draft.sets);
       const [search, update, times] = this.ui().steps;
-      this.chat.update((lines) => [...lines, { mine: false, blocks: replyBlocks(built.reply), steps: moved ? [search!, update!, times!] : [update!] }]);
+      this.chat.update((lines) => [...lines, { mine: false, text: built.reply, blocks: replyBlocks(built.reply), steps: moved ? [search!, update!, times!] : [update!] }]);
       // Asistentul nu știe de hartă: incinta desenată rămâne.
       this.change(plan?.site ? { ...built.draft, site: plan.site } : built.draft);
     } catch (error) {
@@ -486,9 +495,9 @@ export class OrganizerBuilderPage {
     this.message.set('');
     try {
       const id = this.savedId();
-      if (id) await firstValueFrom(this.http.put(`/api/organizer/drafts/${id}`, this.plan()));
+      if (id) await firstValueFrom(this.http.put(`/api/organizer/drafts/${id}`, this.content()));
       else {
-        const saved = await firstValueFrom(this.http.post<{ id: string }>('/api/organizer/drafts', this.plan()));
+        const saved = await firstValueFrom(this.http.post<{ id: string }>('/api/organizer/drafts', this.content()));
         this.savedId.set(saved.id);
       }
       this.dirty.set(false);

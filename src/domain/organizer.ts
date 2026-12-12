@@ -54,7 +54,11 @@ export interface DraftContent {
   prices?: PriceTier[];
   /** Conturul și zonele desenate pe hartă; lipsește până desenează organizatorul. */
   site?: Site;
+  /** Discuția cu asistentul din care a ieșit planul, ca să poată fi reluată; doar ultimele replici. */
+  chat?: ChatLine[];
 }
+
+export interface ChatLine { mine: boolean; text: string }
 
 export interface Attendance { low: number; mid: number; high: number }
 export interface PriceTier { label: string; price: number }
@@ -62,7 +66,7 @@ export interface PriceTier { label: string; price: number }
 export const DRAFT_LIMITS = {
   title: 80, description: 1200, city: 40, venue: 80, stage: 40, capacity: 200_000, price: 10_000,
   days: 4, sets: 60, budget: 12, label: 60, amount: 100_000_000, ideas: 8, idea: 200, setMinutes: 360,
-  tiers: 3, tier: 30,
+  tiers: 3, tier: 30, chat: 40, chatLine: 1500,
 } as const;
 
 /** Cât poate scrie organizatorul într-un mesaj către asistent. */
@@ -143,8 +147,18 @@ export function parseDraft(body: unknown, artistExists: (id: string) => boolean)
     site = parseSite(b['site']);
     if (!site) return 'invalid';
   }
+  let chat: ChatLine[] | undefined;
+  if (b['chat'] != null) {
+    // Păstrăm sfârșitul discuției; replicile sunt text simplu, afișat ca text.
+    chat = list(Array.isArray(b['chat']) ? b['chat'].slice(-L.chat) : b['chat'], L.chat, (item): ChatLine | undefined => {
+      const line = text(fields(item)['text'], L.chatLine);
+      return line && typeof fields(item)['mine'] === 'boolean' ? { mine: fields(item)['mine'] as boolean, text: line } : undefined;
+    });
+    if (!chat) return 'invalid';
+  }
   return {
     title, description, city, venue, startDate, capacity, price, sets, budget, sponsors, tips,
+    ...(chat?.length && { chat }),
     ...(attendance && { attendance }), ...(prices?.length && { prices }),
     ...(site && (site.perimeter.length || site.zones.length) && { site }),
   };

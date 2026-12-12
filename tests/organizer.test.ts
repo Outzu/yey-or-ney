@@ -173,6 +173,16 @@ describe('ciorna', () => {
     ]) expect(read(bad), JSON.stringify(bad).slice(0, 80)).toBe('invalid');
     expect(read({ sets: [set('a', 'coma', 'A', '18:00', '19:00'), set('b', 'ian', 'A', '18:30', '19:30')] })).toBe('overlap');
   });
+  it('păstrează sfârșitul discuției cu asistentul și refuză replici stricate', () => {
+    const chat = Array.from({ length: 45 }, (_, i) => ({ mine: i % 2 === 0, text: ` mesaj ${i} `, altceva: 1 }));
+    const kept = (read({ chat }) as { chat: unknown[] }).chat;
+    expect(kept).toHaveLength(40);
+    expect(kept[0]).toEqual({ mine: false, text: 'mesaj 5' });
+    expect(read({ chat: [] })).toEqual(draft());
+    for (const bad of [{ chat: 'salut' }, { chat: [{ mine: true, text: '' }] }, { chat: [{ mine: 'da', text: 'x' }] }, { chat: [{ mine: true, text: 'x'.repeat(1501) }] }]) {
+      expect(read(bad), JSON.stringify(bad).slice(0, 60)).toBe('invalid');
+    }
+  });
   it('spune câte bilete acoperă bugetul', () => {
     expect(breakEven({ price: 70, budget: [{ label: 'a', amount: 100 }, { label: 'b', amount: 50 }] })).toBe(3);
     expect(breakEven({ price: 0, budget: [] })).toBeNull();
