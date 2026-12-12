@@ -1,23 +1,21 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import {
-  LucideArrowLeft, LucideCalendarDays, LucideCalendarPlus, LucideCheck,
-  LucideExternalLink, LucideMapPin, LucideTicket,
+  LucideArrowLeft, LucideCalendar, LucideCalendarPlus, LucideExternalLink, LucideMapPin,
 } from '@lucide/angular';
 import type { EventDetailsData, SetRow } from '@/domain/api';
 import { I18n } from '../core/i18n';
 import { Poster } from '../ui/poster';
-import { ScoreRing } from '../ui/score-ring';
+import { ScoreOrb } from '../ui/score-orb';
 import { SetRowItem } from '../ui/set-row';
-import { VerdictBadge } from '../ui/verdict-badge';
 import { NotFound } from './not-found';
 
 @Component({
   selector: 'app-event-page',
   imports: [
-    LucideArrowLeft, LucideCalendarDays, LucideCalendarPlus, LucideCheck, LucideExternalLink,
-    LucideMapPin, LucideTicket, NotFound, Poster, RouterLink, ScoreRing, SetRowItem, VerdictBadge,
+    LucideArrowLeft, LucideCalendar, LucideCalendarPlus, LucideExternalLink, LucideMapPin,
+    NotFound, Poster, RouterLink, ScoreOrb, SetRowItem,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './event-page.css',
@@ -26,6 +24,13 @@ import { NotFound } from './not-found';
 export class EventPage {
   readonly event = input.required<EventDetailsData | null>();
   protected readonly i18n = inject(I18n);
+  /** Motivele celor mai potriviți trei artiști, fără repetiții. */
+  protected readonly reasons = computed(() => {
+    const event = this.event();
+    const matched = event?.artists.slice(0, 3).filter((artist) => artist.reason.kind !== 'none');
+    const reasons = matched?.length ? matched.map((artist) => artist.reason) : event ? [event.reason] : [];
+    return [...new Set(reasons.map((reason) => this.i18n.reason(reason)))];
+  });
 
   constructor() {
     const title = inject(Title);

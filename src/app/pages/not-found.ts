@@ -12,7 +12,7 @@ import { I18n } from '../core/i18n';
     <p>{{ i18n.t().event.notFound }} <a routerLink="/">{{ i18n.t().event.back }}</a></p>
   `,
   styles: `
-    h1 { font-size: var(--text-hero); font-weight: 800; }
+    h1 { font-size: var(--text-title); font-weight: 800; }
     p { margin-top: var(--space-4); font-size: var(--text-lg); }
   `,
 })

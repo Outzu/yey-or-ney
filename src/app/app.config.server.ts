@@ -24,7 +24,7 @@ class InProcessBackend implements HttpBackend {
 
   handle(request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> {
     const url = request.urlWithParams;
-    return from(handleGet(new URL(url, 'http://localhost').pathname, this.cookies)).pipe(
+    return from(handleGet(url, this.cookies)).pipe(
       map((result) => {
         if (result.status !== 200) throw new HttpErrorResponse({ status: result.status, url });
         return new HttpResponse({ status: 200, body: result.body, url });

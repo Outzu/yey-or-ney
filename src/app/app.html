@@ -1,0 +1,50 @@
+@let t = i18n.t().nav;
+@let user = session.current().user;
+<a class="skip" href="#continut" (click)="skip($event)">{{ t.skip }}</a>
+
+<header>
+  <div class="bar">
+    <a class="logo" routerLink="/" [attr.aria-label]="t.home"><app-logo /></a>
+    <nav [attr.aria-label]="t.explore">
+      <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="exact">{{ t.forYou }}</a>
+      <a routerLink="/evenimente" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="exact">{{ t.events }}</a>
+    </nav>
+    <div class="right">
+      @if (user) {
+        <a class="round avatar" routerLink="/cont" [attr.aria-label]="t.account(user.name)"><svg lucideUser [size]="20" aria-hidden="true"></svg></a>
+      } @else {
+        <a class="cta" routerLink="/cont">{{ t.signIn }}</a>
+      }
+      <button class="round toggle" type="button" aria-haspopup="dialog" [attr.aria-label]="t.openMenu" (click)="menu.showModal()">
+        <svg lucideMenu [size]="22" aria-hidden="true"></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- <dialog> ține focusul înăuntru și se închide cu Escape fără cod în plus. -->
+<dialog #menu [attr.aria-label]="t.menu" (click)="$event.target === menu && menu.close()">
+  <div class="sheet">
+    <div class="sheet-head">
+      <app-logo />
+      <button class="round" type="button" [attr.aria-label]="t.closeMenu" (click)="menu.close()"><svg lucideX [size]="20" aria-hidden="true"></svg></button>
+    </div>
+    <nav [attr.aria-label]="t.explore">
+      <p>{{ t.explore }}</p>
+      <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="exact" (click)="menu.close()">
+        <span class="icon"><svg lucideSparkles [size]="18" aria-hidden="true"></svg></span> {{ t.forYou }}
+        <svg class="chevron" lucideChevronRight [size]="16" aria-hidden="true"></svg>
+      </a>
+      <a routerLink="/evenimente" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="exact" (click)="menu.close()">
+        <span class="icon"><svg lucideCalendarDays [size]="18" aria-hidden="true"></svg></span> {{ t.events }}
+        <svg class="chevron" lucideChevronRight [size]="16" aria-hidden="true"></svg>
+      </a>
+    </nav>
+    <div class="sheet-foot">
+      <a class="cta" routerLink="/cont" (click)="menu.close()">{{ user ? t.account(user.name) : t.signIn }}</a>
+    </div>
+  </div>
+</dialog>
+
+<main id="continut" tabindex="-1"><router-outlet /></main>
+<app-site-footer />

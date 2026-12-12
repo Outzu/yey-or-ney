@@ -1,3 +1,4 @@
+import { fold } from './text';
 import type { Artist, Taste } from './types';
 
 export const MIN_ARTISTS = 3;
@@ -58,10 +59,7 @@ export function countTakeoutPlays(history: unknown): Record<string, number> {
 }
 
 const normalise = (name: string) =>
-  name
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
+  fold(name)
     .replace(/\b(official|vevo)\b|vevo$/g, '')
     .replace(/[^\p{L}\p{N}]/gu, '');
 

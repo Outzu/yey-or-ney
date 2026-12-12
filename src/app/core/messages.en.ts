@@ -11,7 +11,12 @@ export const en: Messages = {
   nav: {
     home: 'Yey or Ney, home page',
     language: 'Language',
-    listeningAs: 'Listening as',
+    explore: 'Explore',
+    forYou: 'For you',
+    events: 'Events',
+    menu: 'Menu',
+    openMenu: 'Open menu',
+    closeMenu: 'Close menu',
     skip: 'Skip to content',
     failed: 'We could not save your choice. Try again.',
     signIn: 'Sign in',
@@ -20,7 +25,14 @@ export const en: Messages = {
   genres,
   verdict: { go: 'Yey', maybe: 'Maybe', no: 'Ney' },
   forYou: {
-    title: 'For You',
+    title: 'For you',
+    question: 'or',
+    heading: 'Events in Romania',
+    headingMatch: 'that match you',
+    lead: 'We know what you listen to and only show events worth your night and your money.',
+    upcoming: 'Coming up soon',
+    demoTitle: 'Try a demo fan',
+    demoNote: 'The quickest way to see how it works. Switch between them and watch the events reorder.',
     goCount: (count, name) =>
       count === 0
         ? `No event is a clear Yey for ${name}.`
@@ -28,7 +40,7 @@ export const en: Messages = {
           ? `One event is a Yey for ${name}.`
           : `${count} events are a Yey for ${name}.`,
     all: 'All',
-    onlyGo: 'GO only',
+    onlyGo: 'Yey only',
     filter: 'Filter',
     view: 'View',
     list: 'List',
@@ -44,11 +56,12 @@ export const en: Messages = {
     match: (score) => `${score}% match`,
     fictional: 'Demo event',
     fictionalNote: 'This event, its venue and its artists are invented for demos.',
-    from: (price) => `from ${price}`,
+    from: 'Tickets from',
+    matchLabel: 'match',
     plusFees: '+ fees',
     noPrice: 'Price on site',
-    moreArtists: (count) => `and ${count} more`,
-    back: 'Back to For You',
+    moreArtists: (count) => `+${count} more`,
+    back: 'All events',
     addToCalendar: 'Add to calendar',
     officialSite: 'Official site',
     lineup: 'Artists',
@@ -64,6 +77,28 @@ export const en: Messages = {
       `Partial line-up, checked on ${date}. Prices and artists can change, so check the official site.`,
     notFound: 'We could not find that page.',
     poster: (title) => `${title} poster`,
+  },
+  search: {
+    label: 'Search events',
+    placeholder: 'Try “untold”, “techno” or “Cluj”…',
+    submit: 'Search',
+    title: 'Events',
+    results: (count, query) =>
+      count === 0
+        ? `No events for “${query}”.`
+        : count === 1
+          ? `One event for “${query}”.`
+          : `${count} events for “${query}”.`,
+    byDate: 'All events, by date.',
+  },
+  footer: {
+    tagline: 'Your music taste vs. every festival and concert in Romania: Yey or Ney?',
+    discover: 'Discover',
+    account: 'Account',
+    taste: 'Music profile',
+    project: 'Project',
+    source: 'Source code on GitHub',
+    licence: 'Open source, MIT licence.',
   },
   account: {
     title: 'Your account',

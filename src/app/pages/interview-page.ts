@@ -14,11 +14,10 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { AccountData, ArtistOption } from '@/domain/api';
 import { MAX_FAVOURITES, MIN_ARTISTS } from '@/domain/taste';
+import { fold } from '@/domain/text';
 import { GENRES, type Genre } from '@/domain/types';
 import { I18n } from '../core/i18n';
 import { Session } from '../core/session';
-
-const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 @Component({
   selector: 'app-interview-page',
@@ -27,7 +26,7 @@ const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toL
   styleUrl: './interview-page.css',
   template: `
     @let t = i18n.t().interview;
-    <h1>{{ t.title }}</h1>
+    <h1 class="gradient-text">{{ t.title }}</h1>
     @if (!account()) {
       <p class="note"><a class="button primary" routerLink="/cont">{{ i18n.t().nav.signIn }}</a></p>
     } @else {
@@ -42,7 +41,7 @@ const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toL
 
       <fieldset>
         <legend>{{ t.artistsTitle }}</legend>
-        <input #search type="search" [attr.aria-label]="t.search" [placeholder]="t.search" (input)="query.set(search.value)" />
+        <input #search class="field" type="search" [attr.aria-label]="t.search" [placeholder]="t.search" (input)="query.set(search.value)" />
         <div class="chips">
           @for (artist of visible(); track artist.id) {
             <label><input type="checkbox" [checked]="picked().has(artist.id)" (change)="togglePicked(artist.id)" /><span>{{ artist.name }}</span></label>
@@ -105,11 +104,11 @@ export class InterviewPage {
   );
   /** Căutarea ignoră genurile; artiștii deja aleși rămân la vedere. */
   protected readonly visible = computed(() => {
-    const query = plain(this.query().trim());
+    const query = fold(this.query().trim());
     const genres = this.chosenGenres();
     return this.artists().filter((artist) =>
       query
-        ? plain(artist.name).includes(query)
+        ? fold(artist.name).includes(query)
         : genres.size === 0 ||
           this.picked().has(artist.id) ||
           artist.genres.some((genre) => genres.has(genre)),

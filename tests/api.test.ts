@@ -27,6 +27,17 @@ describe('/api', () => {
     expect(scores).toEqual([...scores].sort((a, b) => b - a));
   });
 
+  it('caută fără diacritice în titlu, oraș, artiști și genuri, cronologic', async () => {
+    const all = await get<EventCardData[]>('/api/events');
+    const dates = all.map((event) => event.startDate);
+    expect(dates).toEqual([...dates].sort());
+    const slugs = async (q: string) =>
+      (await get<EventCardData[]>(`/api/events?q=${encodeURIComponent(q)}`)).map((e) => e.slug);
+    expect(await slugs('BUCURESTI manele')).toContain('manele-la-subsol');
+    expect(await slugs('nelu subsol')).toEqual(['manele-la-subsol', 'neon-pe-bega']);
+    expect(await slugs('nu exista asa ceva')).toEqual([]);
+  });
+
   it('dă detaliile unui eveniment și 404 pentru unul necunoscut', async () => {
     const event = await get<EventDetailsData>('/api/events/neon-pe-bega', 'demo-fan=denis');
     expect(event.schedule).toHaveLength(2);

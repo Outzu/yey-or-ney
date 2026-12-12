@@ -15,7 +15,12 @@ export const ro = {
   nav: {
     home: 'Yey or Ney, pagina principală',
     language: 'Limba',
-    listeningAs: 'Asculți ca',
+    explore: 'Explorează',
+    forYou: 'Pentru tine',
+    events: 'Evenimente',
+    menu: 'Meniu',
+    openMenu: 'Deschide meniul',
+    closeMenu: 'Închide meniul',
     skip: 'Sari la conținut',
     failed: 'Nu am putut salva alegerea. Încearcă din nou.',
     signIn: 'Intră în cont',
@@ -24,7 +29,14 @@ export const ro = {
   genres,
   verdict: { go: 'Yey', maybe: 'Maybe', no: 'Ney' },
   forYou: {
-    title: 'For You',
+    title: 'Pentru tine',
+    question: 'sau',
+    heading: 'Evenimente din România',
+    headingMatch: 'care ți se potrivesc',
+    lead: 'Știm ce muzică asculți și îți arătăm doar evenimentele care merită seara și banii.',
+    upcoming: 'Urmează în curând',
+    demoTitle: 'Încearcă un fan demo',
+    demoNote: 'Cel mai rapid mod de a vedea cum merge. Schimbă între ei și vezi cum se reordonează evenimentele.',
     goCount: (count: number, name: string) =>
       count === 0
         ? `Niciun eveniment nu e un Yey clar pentru ${name}.`
@@ -32,7 +44,7 @@ export const ro = {
           ? `Un eveniment e Yey pentru ${name}.`
           : `${count} ${plural.select(count) === 'few' ? '' : 'de '}evenimente sunt Yey pentru ${name}.`,
     all: 'Toate',
-    onlyGo: 'Doar GO',
+    onlyGo: 'Doar Yey',
     filter: 'Filtru',
     view: 'Vizualizare',
     list: 'Listă',
@@ -48,11 +60,12 @@ export const ro = {
     match: (score: number) => `Potrivire ${score}%`,
     fictional: 'Eveniment demo',
     fictionalNote: 'Evenimentul, locul și artiștii sunt inventați, pentru demonstrații.',
-    from: (price: string) => `de la ${price}`,
+    from: 'Bilete de la',
+    matchLabel: 'potrivire',
     plusFees: '+ taxe',
     noPrice: 'Preț pe site',
-    moreArtists: (count: number) => `și încă ${count}`,
-    back: 'Înapoi la For You',
+    moreArtists: (count: number) => `+${count} în plus`,
+    back: 'Toate evenimentele',
     addToCalendar: 'Adaugă în calendar',
     officialSite: 'Site oficial',
     lineup: 'Artiști',
@@ -68,6 +81,28 @@ export const ro = {
       `Line-up parțial, verificat pe ${date}. Prețurile și artiștii se pot schimba, verifică pe site-ul oficial.`,
     notFound: 'Nu am găsit pagina.',
     poster: (title: string) => `Afiș ${title}`,
+  },
+  search: {
+    label: 'Caută evenimente',
+    placeholder: 'Încearcă „untold”, „techno” sau „Cluj”…',
+    submit: 'Caută',
+    title: 'Evenimente',
+    results: (count: number, query: string) =>
+      count === 0
+        ? `Niciun eveniment pentru „${query}”.`
+        : count === 1
+          ? `Un eveniment pentru „${query}”.`
+          : `${count} ${plural.select(count) === 'few' ? '' : 'de '}evenimente pentru „${query}”.`,
+    byDate: 'Toate evenimentele, în ordinea datei.',
+  },
+  footer: {
+    tagline: 'Gusturile tale muzicale vs. fiecare festival și concert din România: Yey sau Ney?',
+    discover: 'Descoperă',
+    account: 'Cont',
+    taste: 'Profil muzical',
+    project: 'Proiect',
+    source: 'Cod sursă pe GitHub',
+    licence: 'Open source, licență MIT.',
   },
   account: {
     title: 'Contul tău',

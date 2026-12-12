@@ -9,7 +9,7 @@ export type Locale = (typeof LOCALES)[number];
 export interface SessionData {
   locale: Locale;
   fan: { id: string; name: string };
-  fans: { id: string; name: string }[];
+  fans: { id: string; name: string; artists: string[] }[];
   /** null pentru vizitatori, care folosesc fanii demo. */
   user: { name: string; hasTaste: boolean } | null;
   signInOptions: SignInOption[];
@@ -41,6 +41,9 @@ export interface ProfileData {
   events: { slug: string; title: string }[] | null;
 }
 
+/** direct: îl asculți; close: artist sau gen apropiat. */
+export type ArtistKind = 'direct' | 'close' | 'none';
+
 export interface EventCardData {
   slug: string;
   title: string;
@@ -55,7 +58,7 @@ export interface EventCardData {
   score: number;
   verdict: Verdict;
   reason: Reason;
-  topArtists: string[];
+  topArtists: { name: string; kind: ArtistKind }[];
   moreArtists: number;
 }
 

@@ -28,4 +28,4 @@ export function readPreferences(cookieHeader: string): Preferences {
   };
 }
 
-export const listFans = () => DEMO_FANS.map(({ id, name }) => ({ id, name }));
+export const listFans = (): readonly FanProfile[] => DEMO_FANS;

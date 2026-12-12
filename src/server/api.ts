@@ -3,7 +3,7 @@ import type { Taste } from '@/domain/types';
 import { accounts, signInOptions } from './accounts';
 import type { UserRecord } from './accounts/types';
 import { findEvent, getArtists } from './catalog';
-import { getEventDetails, getForYou } from './events';
+import { getEventDetails, getForYou, searchEvents } from './events';
 import { COOKIES, listFans, readCookie, readPreferences } from './preferences';
 
 export type ApiResult = { status: 200; body: object } | { status: 401 | 404 };
@@ -55,7 +55,8 @@ async function listArtistOptions(): Promise<ArtistOption[]> {
  * Rutele GET din /api. Le apelează atât Express (pentru browser), cât și
  * randarea de pe server, direct, fără un drum în plus prin rețea.
  */
-export async function handleGet(pathname: string, cookieHeader: string): Promise<ApiResult> {
+export async function handleGet(url: string, cookieHeader: string): Promise<ApiResult> {
+  const { pathname, searchParams } = new URL(url, 'http://localhost');
   if (pathname === '/api/artists') return ok(await listArtistOptions());
 
   const handle = /^\/api\/profiles\/([a-z0-9-]+)$/.exec(pathname)?.[1];
@@ -72,7 +73,13 @@ export async function handleGet(pathname: string, cookieHeader: string): Promise
     return ok({
       locale,
       fan: { id: fan.id, name: fan.name },
-      fans: listFans(),
+      fans: await Promise.all(
+        listFans().map(async ({ id, name, taste }) => ({
+          id,
+          name,
+          artists: (await sortedArtists(taste)).slice(0, 3).map((artist) => artist.name),
+        })),
+      ),
       user: user
         ? { name: user.displayName, hasTaste: Object.keys(user.taste).length > 0 }
         : null,
@@ -81,6 +88,9 @@ export async function handleGet(pathname: string, cookieHeader: string): Promise
   }
   if (pathname === '/api/account') return user ? ok(await toAccount(user)) : { status: 401 };
   if (pathname === '/api/for-you') return ok(await getForYou(taste));
+  if (pathname === '/api/events') {
+    return ok(await searchEvents(taste, searchParams.get('q') ?? ''));
+  }
 
   const slug = /^\/api\/events\/([a-z0-9-]+)$/.exec(pathname)?.[1];
   const event = slug && (await getEventDetails(slug, taste));

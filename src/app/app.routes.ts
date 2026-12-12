@@ -11,6 +11,7 @@ import type {
 } from '@/domain/api';
 import { AccountPage } from './pages/account-page';
 import { EventPage } from './pages/event-page';
+import { EventsPage } from './pages/events-page';
 import { ForYouPage } from './pages/for-you-page';
 import { InterviewPage } from './pages/interview-page';
 import { NotFound } from './pages/not-found';
@@ -29,6 +30,11 @@ const getOrNull = <T>(url: string) =>
 const forYou: ResolveFn<EventCardData[]> = () =>
   inject(HttpClient).get<EventCardData[]>('/api/for-you');
 
+const allEvents: ResolveFn<EventCardData[]> = (route) =>
+  inject(HttpClient).get<EventCardData[]>('/api/events', {
+    params: { q: route.queryParams['q'] ?? '' },
+  });
+
 const artists: ResolveFn<ArtistOption[]> = () =>
   inject(HttpClient).get<ArtistOption[]>('/api/artists');
 
@@ -42,6 +48,12 @@ const profile: ResolveFn<ProfileData | null> = (route) =>
 
 export const routes: Routes = [
   { path: '', component: ForYouPage, resolve: { events: forYou }, runGuardsAndResolvers: 'always' },
+  {
+    path: 'evenimente',
+    component: EventsPage,
+    resolve: { events: allEvents },
+    runGuardsAndResolvers: 'always',
+  },
   {
     path: 'evenimente/:slug',
     component: EventPage,

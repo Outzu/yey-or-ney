@@ -20,6 +20,17 @@ export class I18n {
       : this.dateFormat(LONG).formatRange(noon(start), noon(end));
   }
 
+  /** Pentru bilete mici: „22 iul. – 24 iul. 2027”. */
+  shortDates(start: string, end: string): string {
+    const format = this.dateFormat({ day: 'numeric', month: 'short', year: 'numeric' });
+    return start === end ? format.format(noon(start)) : format.formatRange(noon(start), noon(end));
+  }
+
+  /** Pentru afișe: „22.07.2027”. */
+  numericDate(day: string): string {
+    return this.date(noon(day), { day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
+
   day(day: string): string {
     return this.date(noon(day), { weekday: 'long', day: 'numeric', month: 'long' });
   }
@@ -32,15 +43,12 @@ export class I18n {
     return this.date(new Date(iso), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   }
 
-  price(price: Price | null): string {
-    const t = this.t().event;
-    if (!price) return t.noPrice;
-    const amount = new Intl.NumberFormat(this.tag(), {
+  amount(price: Price): string {
+    return new Intl.NumberFormat(this.tag(), {
       style: 'currency',
       currency: price.currency,
       maximumFractionDigits: 0,
     }).format(price.amount);
-    return t.from(amount) + (price.plusFees ? ` ${t.plusFees}` : '');
   }
 
   reason(reason: Reason): string {

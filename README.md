@@ -28,7 +28,7 @@ numărul de redări pe artist. Profilul este privat până când îl publici.
 
 | Folder | Ce conține |
 | --- | --- |
-| `src/styles/tokens.css` | Design tokens, singura sursă de culori și spații |
+| `src/styles/tokens.css` | Design tokens, singura sursă de culori și spații (designul vine din proto.gono.ro) |
 | `src/domain` | Logica pură: matching, program fără suprapuneri, calendar |
 | `src/data` | Catalogul de artiști, evenimentele și fanii demo |
 | `src/server`, `src/server.ts` | API-ul Express; singurul cod care citește datele |

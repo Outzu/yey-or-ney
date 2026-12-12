@@ -75,7 +75,7 @@ app.get('/api/events/:slug/calendar.ics', async (req, res) => {
 app.use('/api', async (req, res) => {
   const result =
     req.method === 'GET'
-      ? await handleGet(req.baseUrl + req.path, req.headers.cookie ?? '')
+      ? await handleGet(req.originalUrl, req.headers.cookie ?? '')
       : ({ status: 404 } as const);
   if (result.status === 200) res.json(result.body);
   else res.sendStatus(result.status);

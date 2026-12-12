@@ -1,6 +1,7 @@
 /*
- * Singura sursă pentru culori, spații, fonturi și raze.
- * Componentele folosesc doar var(--…), niciodată culori brute.
+ * Singura sursă pentru culori, spații, fonturi și raze, preluate din proto.gono.ro.
+ * Componentele folosesc doar var(--…), niciodată culori brute. Excepție: luminile
+ * albe/negre translucide din globul de scor și din afiș, care țin de desen.
  */
 @layer tokens {
   :root {
@@ -8,26 +9,36 @@
 
     /* Suprafețe */
     --color-bg: #000;
-    --color-surface: #0e0d12;
-    --color-surface-raised: #1a1822;
-    --color-line: #2d2a38;
+    --color-surface: #121217;
+    --color-surface-raised: #1a1a21;
+    --color-surface-active: #22222b;
+    --color-line: rgb(255 255 255 / 0.07);
+    --color-line-strong: rgb(255 255 255 / 0.13);
+    --color-perforation: rgb(255 255 255 / 0.14);
+    --color-overlay: rgb(0 0 0 / 0.65);
 
     /* Text */
-    --color-text: #f5f3fa;
-    --color-text-muted: #a9a4b8;
-    --color-on-neon: #050308;
+    --color-text: #f4f4f6;
+    --color-text-soft: #c9c6d8;
+    --color-text-muted: #8e8e9a;
+    --color-on-neon: #06140b;
+    --color-on-light: #0b0b0e;
 
-    /* Verdict: verde = GO, galben-ambră = MAYBE, mov = NO. Doar pentru verdict. */
-    --color-go: #2bff88;
-    --color-maybe: #ffb81f;
-    --color-no: #b678ff;
+    /* Verdict: verde = GO, ambră = MAYBE, mov = NO. Verdele și movul sunt și culorile mărcii. */
+    --color-go: #2ee06f;
+    --color-maybe: #ffb547;
+    --color-no: #c58cff;
+    --gradient-brand: linear-gradient(90deg, var(--color-go), var(--color-no));
+
+    /* Butoanele serviciilor, în culorile lor */
+    --color-google: #fff;
+    --color-spotify: #1db954;
 
     /* Afișe generate, separate de culorile de verdict */
-    --poster-1: #ff3d7f;
-    --poster-2: #26d9ff;
-    --poster-3: #ff6a3d;
-    --poster-4: #5a7bff;
-    --poster-shade: linear-gradient(to bottom, rgb(0 0 0 / 0.75), rgb(0 0 0 / 0.1) 75%);
+    --poster-1: #ff5fa8;
+    --poster-2: #26c9f0;
+    --poster-3: #ff8a5c;
+    --poster-4: #6f7dff;
 
     /* Spații */
     --space-1: 0.25rem;
@@ -36,26 +47,33 @@
     --space-4: 1rem;
     --space-5: 1.5rem;
     --space-6: 2rem;
-    --space-7: 3rem;
-    --space-8: 4.5rem;
+    --space-7: 2.5rem;
+    --space-8: 6rem;
 
     /* Tipografie (fonturile sunt găzduite de noi, din @fontsource) */
     --font-display: "Unbounded Variable", system-ui, sans-serif;
-    --font-body: "Figtree Variable", system-ui, sans-serif;
+    --font-body: "Bricolage Grotesque Variable", system-ui, sans-serif;
+    --text-xs: 0.78rem;
     --text-sm: 0.875rem;
-    --text-md: 1rem;
+    --text-md: 0.95rem;
     --text-lg: 1.25rem;
-    --text-xl: 1.625rem;
-    --text-hero: clamp(2rem, 1.2rem + 3.6vw, 4rem);
+    --text-xl: 1.75rem;
+    --text-title: clamp(1.75rem, 3.4vw, 2.5rem);
+    --text-hero: clamp(2.25rem, 6vw, 3.75rem);
 
     /* Forme */
-    --radius-sm: 0.5rem;
-    --radius-md: 1rem;
+    --radius-sm: 0.75rem;
+    --radius-md: 1.125rem;
+    --radius-lg: 1.375rem;
     --radius-pill: 999px;
     --tap: 2.75rem;
-    --page: 75rem;
+    --page: 73.75rem;
+    --nav-height: 3.375rem;
 
-    /* Mișcare */
-    --ease: 160ms ease-out;
+    /* Mișcare și umbre */
+    --ease: 160ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 10px 30px -18px rgb(0 0 0 / 0.8);
+    --shadow-ticket: drop-shadow(0 0 0.6px rgb(255 255 255 / 0.16)) drop-shadow(0 12px 18px rgb(0 0 0 / 0.45));
+    --glow-brand: 0 6px 20px -8px color-mix(in srgb, var(--color-no) 70%, transparent);
   }
 }
