@@ -242,11 +242,12 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
     const organizer = tools.at(record, visitorOf(cookieHeader), '');
     if (pathname === '/api/organizer') return ok(await tools.panel(organizer, user!));
     if (pathname === '/api/organizer/sales') return ok(await tools.sales(organizer));
-    const [, kind, id] = /^\/api\/organizer\/(drafts|programs|finished)\/([a-z0-9-]+)$/.exec(pathname) ?? [];
+    const [, kind, id] = /^\/api\/organizer\/(drafts|programs|finished|audience)\/([a-z0-9-]+)$/.exec(pathname) ?? [];
     const found =
       kind === 'drafts' ? await tools.draft(organizer, id!)
       : kind === 'programs' ? await tools.program(organizer, id!)
       : kind === 'finished' ? await tools.finished(organizer, id!)
+      : kind === 'audience' ? await tools.audience(organizer, id!)
       : undefined;
     return found ? ok(found) : NOT_FOUND;
   }

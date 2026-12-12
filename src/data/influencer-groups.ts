@@ -9,6 +9,8 @@ export interface InfluencerGroup {
   description: Translated;
   /** Câți membri simulăm; oamenii care intră cu adevărat se adaugă peste. */
   simulatedMembers: number;
+  /** Din ce orașe vin membrii simulați; ponderile dau împreună 1. */
+  cities: Record<string, number>;
   /** Gustul de ansamblu al membrilor simulați. */
   taste: Taste;
   /** Evenimentele la care merge influencerul. */
@@ -40,6 +42,7 @@ export const INFLUENCER_GROUPS: readonly InfluencerGroup[] = [
       en: 'Example group: this is how a creator’s community would look on Yey or Ney. Fans find their concert crew, a ride and a place to stay.',
     },
     simulatedMembers: 48210,
+    cities: { 'București': 0.34, Craiova: 0.2, 'Cluj-Napoca': 0.16, 'Iași': 0.12, 'Timișoara': 0.1, 'Constanța': 0.08 },
     taste: { ian: 1, azteca: 0.9, 'killa-fonic': 0.8, babasha: 0.7, inna: 0.6, smiley: 0.5 },
     going: [],
     posts: [
@@ -86,6 +89,7 @@ export const INFLUENCER_GROUPS: readonly InfluencerGroup[] = [
       en: 'Festivals with a tent, trap and long drives. Who is going, in which car, and who brings the speaker.',
     },
     simulatedMembers: 8214,
+    cities: { 'Ploiești': 0.3, 'București': 0.3, 'Constanța': 0.2, 'Brașov': 0.2 },
     taste: {
       'travis-scott': 1, ian: 0.9, azteca: 0.8, 'playboi-carti': 0.7, yeat: 0.5, inna: 0.5, 'grasu-xxl': 0.4, babasha: 0.3,
     },
@@ -133,6 +137,7 @@ export const INFLUENCER_GROUPS: readonly InfluencerGroup[] = [
       en: 'Techno, small rooms and long nights. Meet us in front of the left speaker.',
     },
     simulatedMembers: 5630,
+    cities: { 'București': 0.45, 'Cluj-Napoca': 0.3, 'Timișoara': 0.25 },
     taste: {
       'charlotte-de-witte': 1, 'boris-brejcha': 0.9, 'amelie-lens': 0.9, 'holy-priest': 0.6, noisia: 0.4, 'padre-guilherme': 0.4,
     },
@@ -171,6 +176,7 @@ export const INFLUENCER_GROUPS: readonly InfluencerGroup[] = [
       en: 'Guitars, black T-shirts and opinions about every solo. Beginners welcome.',
     },
     simulatedMembers: 3187,
+    cities: { 'Cluj-Napoca': 0.35, 'Sibiu': 0.25, 'Brașov': 0.2, 'Iași': 0.2 },
     taste: {
       metallica: 1, korn: 0.8, 'linkin-park': 0.8, coma: 0.7, alternosfera: 0.6, 'guns-n-roses': 0.6, 'arctic-monkeys': 0.5, 'vita-de-vie': 0.4,
     },

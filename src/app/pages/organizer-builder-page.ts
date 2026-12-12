@@ -7,7 +7,7 @@ import { firstValueFrom } from 'rxjs';
 import type { ArtistOption } from '@/domain/api';
 import {
   addDays, DRAFT_LIMITS, MAX_BRIEF,
-  type AiError, type ArtistNames, type BuildData, type DraftContent, type DraftData,
+  type AiError, type ArtistNames, type BuildData, type DraftContent, type DraftData, type OrganizerData,
 } from '@/domain/organizer';
 import { planReport, replyBlocks, type ReplyBlock } from '@/domain/plan-report';
 import { CHANGEOVER, toLocal, toMinutes, type ProgramSet } from '@/domain/program';
@@ -36,6 +36,25 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
       <h1>{{ b.title }}</h1>
       <p class="muted">{{ b.lead }}</p>
     </section>
+
+    <details class="eb-plans" [open]="!p">
+      <summary>{{ b.plans }} <span>{{ saved().length }}</span></summary>
+      @if (saved().length) {
+        <ul>
+          @for (one of saved(); track one.id) {
+            <li [class.on]="one.id === savedId()">
+              <a [href]="'/organizator/constructor?ciorna=' + one.id">
+                <strong>{{ one.title }}</strong>
+                <span class="muted small">{{ i18n.fullDate(one.startDate) }}@if (one.city) { · {{ one.city }} } · {{ texts().panel.sets(one.sets) }}</span>
+              </a>
+              @if (one.id === savedId()) { <em>{{ b.plansOpen }}</em> }
+              @if (one.sets) { <a class="button" [routerLink]="['/organizator/public', one.id]">{{ b.plansAudience }}</a> }
+            </li>
+          }
+        </ul>
+      } @else { <p class="muted small">{{ b.plansEmpty }}</p> }
+      <p class="muted small">{{ b.plansNote }} <a routerLink="/organizator">{{ b.plansPanel }}</a></p>
+    </details>
 
     <div class="eb">
       <section class="eb-chat" [attr.aria-label]="b.chat" [attr.aria-busy]="thinking()">
@@ -263,6 +282,9 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
           @if (savedId() && !dirty() && p && p.sets.length > 1) {
             <a class="button" [routerLink]="['/organizator/program', savedId()]">{{ t.optimize }}</a>
           }
+          @if (savedId() && !dirty() && p && p.sets.length) {
+            <a class="button" [routerLink]="['/organizator/public', savedId()]">{{ b.plansAudience }}</a>
+          }
         </div>
       </aside>
     </div>
@@ -272,6 +294,9 @@ export class OrganizerBuilderPage {
   /** Ciorna deschisă din panou; null pentru un plan nou. */
   readonly draft = input.required<DraftData | null>();
   readonly artists = input.required<ArtistOption[]>();
+  readonly organizer = input.required<OrganizerData>();
+  /** Ciornele salvate, cu cea tocmai salvată pusă prima, fără să reîncărcăm pagina. */
+  protected readonly saved = linkedSignal(() => this.organizer().drafts);
 
   protected readonly i18n = inject(I18n);
   protected readonly texts = organizerTexts();
@@ -468,6 +493,9 @@ export class OrganizerBuilderPage {
       }
       this.dirty.set(false);
       this.message.set(t.builder.saved);
+      const { title, city, startDate, sets } = this.plan()!;
+      const now = this.savedId()!;
+      this.saved.update((list) => [{ id: now, title, city, startDate, sets: sets.length }, ...list.filter((one) => one.id !== now)]);
       // La reîncărcarea paginii se deschide ciorna, nu un plan gol.
       if (!id) void this.router.navigate([], { queryParams: { ciorna: this.savedId() }, replaceUrl: true });
     } catch (error) {

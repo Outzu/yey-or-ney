@@ -323,3 +323,30 @@ describe("parsePrefs", () => {
     expect(parsePrefs({ travel: "far", admin: true })).toEqual({ travel: "far" });
   });
 });
+
+describe('publicul potrivit', () => {
+  it('numără doar comunitățile care trec pragul și împarte publicul pe orașe', async () => {
+    const { audienceFor } = await import('@/domain/audience');
+    const { ARTISTS } = await import('@/data/artists');
+    const catalog = new Map(ARTISTS.map((artist) => [artist.id, artist]));
+    const [first, second] = ARTISTS;
+    const far = ARTISTS.find((artist) => !artist.genres.some((genre) => first!.genres.includes(genre)) && !artist.similar.includes(first!.id))!;
+    const found = audienceFor(
+      [first!.id, first!.id, 'nu-exista'],
+      [
+        { id: 'fani', name: 'Fani', members: 1000, taste: { [first!.id]: 1, [second!.id]: 0.5 }, cities: { Cluj: 0.75, Iași: 0.25 } },
+        { id: 'altii', name: 'Alții', members: 500, taste: { [far.id]: 1 }, cities: { Sibiu: 1 } },
+      ],
+      catalog,
+    );
+    const fans = found.segments.find((one) => one.id === 'fani')!;
+    expect(found.pool).toBe(1500);
+    expect(fans.score).toBeGreaterThanOrEqual(70);
+    expect(fans.reach).toBe(Math.round(1000 * fans.score / 100));
+    expect(found.segments.find((one) => one.id === 'altii')!.reach).toBe(0);
+    expect(found.reach).toBe(fans.reach);
+    expect(found.artists).toEqual([{ artistId: first!.id, reach: fans.reach }]);
+    expect(found.cities.map((one) => one.city)).toEqual(['Cluj', 'Iași']);
+    expect(found.cities[0]!.reach).toBe(Math.round(fans.reach * 0.75));
+  });
+});

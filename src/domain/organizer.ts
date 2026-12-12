@@ -1,3 +1,4 @@
+import type { Audience } from './audience';
 import { parseSite, type Site } from './live';
 import { isLocalTime, isPlayable, programDay, realMinutes, toLocal, toMinutes, wallClock, CHANGEOVER, type ProgramSet } from './program';
 import type { StageSet } from './types';
@@ -222,6 +223,15 @@ export interface OrganizerData {
   demo: boolean;
   events: OrganizerEvent[];
   drafts: { id: string; title: string; city: string; startDate: string; sets: number }[];
+}
+
+/** Publicul potrivit pentru line-up-ul unei ciorne sau al unui eveniment. Numele artiștilor sunt deja puse. */
+export interface AudienceData extends Omit<Audience, 'artists'> {
+  id: string;
+  draft: boolean;
+  title: string;
+  city: string;
+  artists: { name: string; reach: number }[];
 }
 
 export interface DraftData extends DraftContent {

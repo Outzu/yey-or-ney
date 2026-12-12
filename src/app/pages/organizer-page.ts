@@ -73,6 +73,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
               <div class="od-draft-actions">
                 <a class="button" routerLink="/organizator/constructor" [queryParams]="{ ciorna: draft.id }">{{ t.edit }}</a>
                 @if (draft.sets > 1) { <a class="button" [routerLink]="['/organizator/program', draft.id]">{{ t.program }}</a> }
+                @if (draft.sets) { <a class="button" [routerLink]="['/organizator/public', draft.id]">{{ panel().audience.open }}</a> }
                 <button class="button" type="button" [disabled]="busy()" (click)="remove(draft)">{{ t.remove }}</button>
               </div>
             </article>

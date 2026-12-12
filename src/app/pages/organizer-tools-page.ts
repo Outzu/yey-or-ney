@@ -46,6 +46,8 @@ interface Tool { id: Icon; ai: boolean; link: string[] | null }
                   @case ('builder') { <svg lucideWandSparkles aria-hidden="true"></svg> }
                   @case ('program') { <svg lucideCalendarRange aria-hidden="true"></svg> }
                   @case ('report') { <svg lucideFileChartColumn aria-hidden="true"></svg> }
+                  @case ('audience') { <svg lucideTarget aria-hidden="true"></svg> }
+                  @case ('map') { <svg lucideMap aria-hidden="true"></svg> }
                   @default { <svg lucideWallet aria-hidden="true"></svg> }
                 }
               </span>
@@ -68,9 +70,7 @@ interface Tool { id: Icon; ai: boolean; link: string[] | null }
               <span class="tl-icon">
                 @switch (tool.id) {
                   @case ('publish') { <svg lucideSend aria-hidden="true"></svg> }
-                  @case ('tickets') { <svg lucideTicket aria-hidden="true"></svg> }
-                  @case ('map') { <svg lucideMap aria-hidden="true"></svg> }
-                  @default { <svg lucideTarget aria-hidden="true"></svg> }
+                  @default { <svg lucideTicket aria-hidden="true"></svg> }
                 }
               </span>
               <span class="tl-badges"><span class="tl-badge soon">{{ t.badgeSoon }}</span></span>
@@ -144,17 +144,21 @@ interface Tool { id: Icon; ai: boolean; link: string[] | null }
 export class OrganizerToolsPage {
   readonly organizer = input.required<OrganizerData>();
   protected readonly texts = organizerPanelTexts();
-  protected readonly lab: Tool[] = (['publish', 'tickets', 'map', 'audience'] as const).map((id) => ({ id, ai: false, link: null }));
+  protected readonly lab: Tool[] = (['publish', 'tickets'] as const).map((id) => ({ id, ai: false, link: null }));
 
   /** Fiecare unealtă se deschide pe primul eveniment potrivit; fără unul, optimizatorul și raportul nu apar. */
   protected readonly live = computed<Tool[]>(() => {
     const events = this.organizer().events;
     const program = events.find((event) => !event.ended && event.hasProgram);
     const ended = [...events].reverse().find((event) => event.ended);
+    // Publicul se calculează pe cea mai nouă ciornă cu artiști sau, fără una, pe primul eveniment care urmează.
+    const lineup = this.organizer().drafts.find((draft) => draft.sets > 0)?.id ?? events.find((event) => !event.ended)?.slug;
     return [
       { id: 'builder', ai: true, link: ['/organizator/constructor'] },
       ...(program ? [{ id: 'program', ai: true, link: ['/organizator/program', program.slug] } satisfies Tool] : []),
       ...(ended ? [{ id: 'report', ai: true, link: ['/organizator/raport', ended.slug] } satisfies Tool] : []),
+      ...(lineup ? [{ id: 'audience', ai: false, link: ['/organizator/public', lineup] } satisfies Tool] : []),
+      { id: 'map', ai: false, link: ['/organizator/constructor'] },
       { id: 'sales', ai: false, link: ['/organizator/vanzari'] },
     ];
   });

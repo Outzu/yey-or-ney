@@ -23,7 +23,7 @@ import type {
   SalesReport,
 } from '@/domain/api';
 import { Session } from './core/session';
-import type { DraftData, FinishedData, OrganizerData, ProgramData } from '@/domain/organizer';
+import type { AudienceData, DraftData, FinishedData, OrganizerData, ProgramData } from '@/domain/organizer';
 import { NotFound } from './pages/not-found';
 
 /** null când resursa lipsește; restul erorilor rămân erori. */
@@ -199,6 +199,11 @@ export const routes: Routes = [
     path: 'organizator/program/:id',
     loadComponent: () => import('./pages/organizer-program-page').then((m) => m.OrganizerProgramPage),
     resolve: { program: owned<ProgramData>('programs') },
+  },
+  {
+    path: 'organizator/public/:id',
+    loadComponent: () => import('./pages/organizer-audience-page').then((m) => m.OrganizerAudiencePage),
+    resolve: { audience: owned<AudienceData>('audience') },
   },
   {
     path: 'organizator/raport/:id',

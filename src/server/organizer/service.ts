@@ -1,9 +1,11 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { INFLUENCER_GROUPS } from '@/data/influencer-groups';
 import { isOnSale } from '@/data/sales';
+import { audienceFor } from '@/domain/audience';
 import type { FeedData, Locale, SalesReport } from '@/domain/api';
 import {
   DEMO_ORGANIZER, isDemoEmail, toProgram, wallClock,
-  type AiError, type BuildData, type DraftContent, type DraftData, type EventSummary, type FinishedData,
+  type AiError, type AudienceData, type BuildData, type DraftContent, type DraftData, type EventSummary, type FinishedData,
   type OptimizedData, type OrganizerData, type ProgramData,
 } from '@/domain/organizer';
 import { withDemoSales } from '@/domain/demo-sales';
@@ -310,6 +312,26 @@ export class Organizers {
       names: Object.fromEntries(sets.map((set) => [set.artistId, artists.get(set.artistId)?.name ?? set.artistId])),
       started: sets.filter((set) => set.start <= wallClock(this.now())).map((set) => set.id),
       clashes: found, score: clashScore(found),
+    };
+  }
+
+  /** Publicul potrivit: comunitățile publice (deocamdată cele demo), trecute prin algoritmul de potrivire. */
+  async audience(organizer: Desk, id: string): Promise<AudienceData | undefined> {
+    const draft = await this.draft(organizer, id);
+    const event = draft ? undefined : (await this.events(organizer)).find((one) => one.slug === id);
+    if (!draft && !event) return undefined;
+    const artists = await getArtists();
+    const lineup = draft ? draft.sets.map((set) => set.artistId) : event!.lineup.map((entry) => entry.artistId);
+    const found = audienceFor(
+      lineup,
+      INFLUENCER_GROUPS.map((group) => ({
+        id: group.id, name: group.name, members: group.simulatedMembers, taste: group.taste, cities: group.cities,
+      })),
+      artists,
+    );
+    return {
+      ...found, id, draft: !!draft, title: (draft ?? event)!.title, city: (draft ?? event)!.city,
+      artists: found.artists.map(({ artistId, reach }) => ({ name: artists.get(artistId)?.name ?? artistId, reach })),
     };
   }
 
