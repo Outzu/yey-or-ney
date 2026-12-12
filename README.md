@@ -1,81 +1,117 @@
 # Yey or Ney
 
-Îți spune dacă un concert sau un festival din România merită, în funcție de muzica pe care o asculți.
+**Should you go?** Yey or Ney tells you whether a concert, festival or match in Romania is worth it for *you*,
+based on the music you actually listen to, and then helps you get there with your friends.
 
-**Demo live:** https://yey-or-ney--yeyney.europe-west4.hosted.app/
+**Live demo:** https://yey-or-ney--yeyney.europe-west4.hosted.app/ · Română: [README.ro.md](README.ro.md)
 
-## Pornire
+Built from scratch during HACKSTAGE 2026 (12–13 December 2026, Bucharest). Every commit in this repository
+is from the event.
 
-Ai nevoie de Node.js 22.22.3, 24.15 sau 26, ori mai nou.
+| | |
+| --- | --- |
+| ![Event page with the match score](docs/event.jpg) | ![Live crowd map](docs/live-map.jpg) |
+| **A score for every event**, with the reasons behind it and a personal timetable without clashes | **Live map**: the venue split into 1 m² squares coloured by people per m², plus where your friends are |
+| ![Groups](docs/groups.jpg) | ![Organiser dashboard](docs/organizer.jpg) |
+| **Groups**: one score for the whole gang, public or private, with its own posts | **Organisers**: sales, AI event builder, timetable optimiser and post-event report |
+
+## What it does
+
+**For fans**
+
+- A 0–100 match score for every event: **Yey** from 70, **Maybe** from 40, **Ney** below, always with the reason
+  ("you listen to this artist often", "similar to an artist you like").
+- Taste comes from a short quiz, from Spotify or YouTube (read once, nothing stored), or from a Google Takeout
+  history that is counted in the browser and never uploaded.
+- A personal festival timetable that picks your best artists without overlaps, and a calendar export.
+- Groups: a shared score (60% average + 40% the least happy member, so nobody is dragged along), a group
+  chemistry orb, invite codes and group posts.
+- Tickets with real stock control, 10-minute reservations, a waiting room and promo codes; Stripe in test mode.
+- A feed with posts and star reviews, open only to people who hold a ticket, and points that turn into discounts.
+- A live map of the venue: crowd density per square metre, busiest zones, people on their way, friends arriving.
+
+**For organisers**
+
+- A dashboard with sales, reservations and net revenue per event.
+- An AI event builder (Gemini): you talk to an assistant and it builds the plan, with a line-up from our artist
+  catalogue, a timetable without clashes and ticket prices.
+- A timetable optimiser that reduces clashes between artists the same fans want to see.
+- A post-event report with an AI summary of what attendees wrote.
+
+## How the score works
+
+Each artist in a line-up gets the strongest of these signals: you already listen to them (70–100), they are
+similar to an artist you like (45–80), they play your genres (0–60), or you ticked their genre in the quiz (45).
+The event score is a weighted average in which the n-th best artist weighs 0.6ⁿ, so your favourites matter more
+than the average of the whole line-up. Practical answers then adjust it by a few points, each with an
+explanation: the kind of night you like, how far you are willing to travel, your ticket budget.
+
+The code is in [`src/domain/matching.ts`](src/domain/matching.ts) and [`src/domain/group.ts`](src/domain/group.ts),
+covered by tests in [`tests/`](tests).
+
+## Tech stack
+
+- **Angular 22** (zoneless, signals, server-side rendering) and **Express 5**, in TypeScript
+- **Firebase**: Firestore (EU region) through `firebase-admin`, Firebase App Hosting for deployment
+- **Stripe** Checkout in test mode · **Google Gemini** API for the organiser tools
+- **Leaflet** with OpenStreetMap tiles · **Lucide** icons · Bricolage Grotesque and Unbounded fonts (Fontsource)
+- `qrcode` for tickets · **Vitest** (281 tests) · **ESLint**
+
+The browser never talks to the database: everything goes through `/api`, and an ESLint rule keeps server and
+data code out of the Angular app. Sign-in happens on the server and the browser only holds an `httpOnly` cookie.
+Secrets live only in `.env.local`, which is not in Git.
+
+## Run it locally
+
+You need Node.js 22.22.3, 24.15, 26 or newer.
 
 ```sh
 npm install
 npm start        # http://localhost:4200
-npm test         # matching, program personal, calendar, API
+npm test
 npm run lint
-npm run build && npm run serve:ssr   # varianta de producție, http://127.0.0.1:4000
+npm run build && npm run serve:ssr   # production build, http://127.0.0.1:4000
 ```
 
-## Conturi
+Without any keys the app runs on demo data. Add `LOCAL_ACCOUNTS=1` to `.env.local` for a test account kept in
+memory; the other keys are described in [`.env.example`](.env.example). Details in Romanian are in
+[README.ro.md](README.ro.md).
 
-Fără chei, aplicația merge cu fanii demo. Ca să încerci conturile fără Firebase, pune `LOCAL_ACCOUNTS=1`
-în `.env.local`: primești un cont de test, ținut în memorie până la oprirea serverului. Pentru Google și
-Spotify completează cheile descrise în `.env.example`.
+## Project layout
 
-Autentificarea are loc integral pe server, iar browserul primește doar un cookie `httpOnly`. La
-autentificare folosim numai identitatea. Istoricul Google Takeout este citit în browser; serverul primește doar
-numărul de redări pe artist. „Conectează Spotify” și „Conectează YouTube”
-citesc o singură dată topurile, respectiv abonamentele și aprecierile, bifează artiștii în chestionar și nu
-salvează nici tokenul, nici datele primite. Cât timp aplicația Spotify e în modul de dezvoltare, merg doar
-conturile adăugate la „User Management”. Profilul este privat până când îl publici.
-
-## Bilete
-
-Se vând doar bilete la evenimentele inventate. Fără `STRIPE_SECRET_KEY` rămâne plata fictivă; cu o cheie
-`sk_test_` apare și Stripe Checkout (card de test 4242 4242 4242 4242). Cheile live sunt refuzate la pornire.
-
-Stocul, rezervările de 10 minute, sala de așteptare și codurile promo ale unui eveniment stau într-un singur
-document, schimbat doar în tranzacții (`src/domain/sales.ts`), deci nu se pot vinde mai multe bilete decât există.
-Când rezervarea expiră, sesiunea Stripe este închisă întâi și abia apoi se eliberează locurile.
-
-## Feed
-
-Postări și recenzii cu stele (1–5) și poze, aprecieri, comentarii și notificări. Poți posta și comenta doar la
-evenimentele pentru care ai bilet plătit: serverul verifică în comenzi, nu se bazează pe browser. Stelele se dau
-după ce a început evenimentul. Primești puncte pentru profil (poză, artiști, oraș, profil public) și pentru prima
-recenzie la fiecare eveniment, iar pe puncte iei coduri `PCT-…`: personale, de o singură folosință, valabile la
-orice eveniment cu bilete. Fără conturi, feed-ul arată doar postările demo.
-
-## Cum e organizat
-
-| Folder | Ce conține |
+| Folder | What is in it |
 | --- | --- |
-| `src/styles/tokens.css` | Design tokens, singura sursă de culori și spații (designul vine din proto.gono.ro) |
-| `src/domain` | Logica pură: matching, program fără suprapuneri, calendar |
-| `src/data` | Catalogul de artiști, evenimentele și fanii demo |
-| `public/artists` | Pozele artiștilor, din Wikimedia Commons; autorii și licențele sunt în `src/data/artist-photos.ts` |
-| `public/fans` | Portretele fanilor demo și ale influencerilor inventați, de pe Unsplash; autorii sunt în `src/data/fan-photos.ts` |
-| `src/server`, `src/server.ts` | API-ul Express; singurul cod care citește datele |
-| `src/app` | Aplicația Angular; vorbește doar cu `/api` (verificat de ESLint) |
+| `src/domain` | Pure logic: matching, groups, timetable, ticket sales, live crowd |
+| `src/data` | The artist catalogue, events and demo fans |
+| `src/server`, `src/server.ts` | The Express API, the only code that reads data |
+| `src/app` | The Angular app, which only talks to `/api` |
+| `src/styles/tokens.css` | Design tokens: the single source of colours and spacing |
+| `tests` | Vitest suites for matching, sales, groups, feed, live map and the API |
 
-## Cum se calculează scorul
+## Data, third-party content and AI
 
-Fiecare artist primește cel mai puternic dintre trei semnale: îl asculți deja (70–100), seamănă cu un
-artist pe care îl asculți (45–80) sau cântă genurile tale (0–60). Scorul evenimentului pune accent pe
-artiștii care ți se potrivesc cel mai bine. De la 70 este **Yey**, de la 40 **Maybe**, sub 40 **Ney**.
+**Data.** Real festivals contain only what was public on the date in `checkedAt`; line-ups are partial. Events
+marked "demo", their clubs, the fans, the influencers and all sales figures are invented. The live map is a
+simulation. Only tickets for invented events can be bought, and only with test payments. The project is not
+affiliated with any festival, artist or club.
 
-În **Grupuri**, scorul grupului = 60% media scorurilor individuale + 40% scorul celui mai puțin mulțumit,
-ca nimeni să nu fie nevoit să meargă la un eveniment care nu îi place. Prietenii intră cu un cod sau cu
-linkul de invitație. Butonul „Prieteni demo” adaugă fanii demo în grup, ca să-l poți încerca singur.
+**Third-party content.**
 
-Un grup e **privat** (se intră cu codul) sau **public** (apare în listă și poate intra oricine). Într-un grup
-public nu se văd scorurile pe om, iar membrii cu profil privat sunt doar numărați. Grupurile influencerilor din
-`src/data/influencer-groups.ts` sunt demonstrative: persoanele, membrii și postările sunt inventate.
+- Artist photos come from Wikimedia Commons under free licences; authors and licences are listed in
+  [`src/data/artist-photos.ts`](src/data/artist-photos.ts) and on the in-app credits page.
+- Portraits of demo fans and atmosphere photos come from Unsplash; the people in them have no connection to the
+  invented profiles.
+- Some event images are the organisers' own posters, and the football crests belong to the clubs. They are shown
+  for demonstration only and would need the owners' permission before any launch.
+- Maps use data © OpenStreetMap contributors.
+- Open-source libraries are listed in [`package.json`](package.json) and used under their own licences.
 
-## Date
+**AI.** The code in this repository was written with an AI coding assistant (Claude Code), directed and reviewed
+by the team: we decided what to build, how it should look and behave, and tested it. Inside the app, Google
+Gemini generates the organiser's draft event plans and the report summaries, in tools that are named as AI tools
+in the interface.
+The match score itself is a plain, explainable algorithm, not a model.
 
-Festivalurile reale conțin doar ce era public la data din `checkedAt`; line-up-urile sunt parțiale.
-Evenimentele marcate „demo”, cluburile, artiștii lor și fanii sunt inventați. Proiectul nu este afiliat
-cu niciun festival. Hărțile folosesc date © contribuitorii OpenStreetMap.
+## Licence
 
-Secretele stau doar în `.env.local`, care nu ajunge în Git.
+[MIT](LICENSE)
