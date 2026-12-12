@@ -182,7 +182,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
     .od-kpis { margin-bottom: 30px; }
     .od-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: 26px; }
     .od-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
-    .od-side { position: sticky; top: 92px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    /* Coloana din dreapta începe sub titlul listei, pe linia primului eveniment. */
+    .od-main > .od-h:first-child { height: 28px; }
+    .od-side { position: sticky; top: 92px; margin-top: 42px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
     .od-h { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 20px; letter-spacing: -0.02em; }
     .od-h span { padding: 2px 9px; background: rgb(255 255 255 / 0.07); border-radius: 999px; color: var(--color-text-muted); font-size: 12px; font-weight: 700; letter-spacing: 0; }
     .od-h-next { margin-top: 18px; }
@@ -267,7 +269,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
     .status { margin-bottom: 14px; }
     @media (max-width: 1080px) {
       .od-grid { grid-template-columns: minmax(0, 1fr); }
-      .od-side { position: static; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; }
+      .od-side { position: static; margin-top: 0; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; }
     }
     @media (max-width: 860px) {
       .od-ev { grid-template-columns: 72px minmax(0, 1fr); gap: 12px 14px; }
