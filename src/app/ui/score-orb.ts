@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, input } from '@angular/core';
 import type { Verdict } from '@/domain/matching';
 import { I18n } from '../core/i18n';
 
@@ -11,7 +11,7 @@ import { I18n } from '../core/i18n';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.data-verdict]': 'verdict()', '[style.--pct]': 'score()', '[class.large]': 'large()', '[class.mixed]': '!verdict()' },
   template: `
-    <span class="orb" role="img" [attr.aria-label]="i18n.t().event.match(score())">
+    <span #orb class="orb" role="img" [attr.aria-label]="i18n.t().event.match(score())" (pointerdown)="grab($event, orb)">
       <span class="liquid"><i></i><i></i><em></em><em></em><em></em></span>
       <span class="skin back"></span>
       <span class="skin"></span>
@@ -43,8 +43,14 @@ import { I18n } from '../core/i18n';
         0 0 calc(var(--s) * 0.42) color-mix(in srgb, var(--verdict) calc(var(--pct) * 0.55%), transparent),
         0 calc(var(--s) * 0.12) calc(var(--s) * 0.26) rgb(0 0 0 / 0.55);
     }
+    /* Globul se poate apuca și roti; lichidul rămâne în urmă și se leagănă până se liniștește. */
+    .orb { cursor: grab; user-select: none; -webkit-tap-highlight-color: transparent; transform: perspective(calc(var(--s) * 5)) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)); }
+    .orb.held { cursor: grabbing; }
+    :host(.large) .orb, :host(.mixed) .orb { touch-action: none; }
     .liquid, .skin, .glass, b { position: absolute; inset: 0; border-radius: 50%; }
-    .liquid { overflow: hidden; }
+    .liquid { overflow: hidden; rotate: var(--slosh, 0deg); }
+    .skin { translate: calc(var(--ty, 0deg) / 1deg * 0.6%) calc(var(--tx, 0deg) / -1deg * 0.6%); }
+    .glass, b { pointer-events: none; }
     i {
       position: absolute; left: -50%; width: 200%; aspect-ratio: 1; border-radius: 40%;
       top: calc(100% - var(--pct) * 1% + 2%); background: color-mix(in srgb, var(--verdict) 45%, transparent);
@@ -119,4 +125,75 @@ export class ScoreOrb {
   readonly verdict = input<Verdict>();
   readonly large = input(false);
   protected readonly i18n = inject(I18n);
+  private frame = 0;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => cancelAnimationFrame(this.frame));
+  }
+
+  /** Trasul înclină globul și împinge lichidul; la eliberare, amândouă revin ca un arc. */
+  protected grab(down: PointerEvent, orb: HTMLElement) {
+    // Pe telefon, globurile mici din liste lasă degetul să deruleze pagina.
+    if (down.pointerType === 'touch' && !this.large() && this.verdict()) return;
+    if (down.button !== 0) return;
+    cancelAnimationFrame(this.frame);
+    const read = (name: string) => Number.parseFloat(orb.style.getPropertyValue(name)) || 0;
+    const state = { tx: read('--tx'), ty: read('--ty'), slosh: read('--slosh'), vx: 0, vy: 0, vs: 0 };
+    const clamp = (value: number, most: number) => Math.max(-most, Math.min(most, value));
+    const paint = () => {
+      orb.style.setProperty('--tx', `${state.tx.toFixed(2)}deg`);
+      orb.style.setProperty('--ty', `${state.ty.toFixed(2)}deg`);
+      orb.style.setProperty('--slosh', `${state.slosh.toFixed(2)}deg`);
+    };
+    let { clientX: x, clientY: y } = down;
+    let travelled = 0;
+    orb.setPointerCapture(down.pointerId);
+    orb.classList.add('held');
+
+    const move = (event: PointerEvent) => {
+      const [dx, dy] = [event.clientX - x, event.clientY - y];
+      [x, y] = [event.clientX, event.clientY];
+      travelled += Math.abs(dx) + Math.abs(dy);
+      state.ty = clamp(state.ty + dx * 0.7, 40);
+      state.tx = clamp(state.tx - dy * 0.7, 40);
+      // Lichidul e împins de mișcare, nu de poziție.
+      state.slosh = clamp(state.slosh + dx * 0.9, 55);
+      state.vs = dx * 30;
+      paint();
+    };
+    const release = () => {
+      orb.removeEventListener('pointermove', move);
+      orb.removeEventListener('pointerup', release);
+      orb.removeEventListener('pointercancel', release);
+      orb.classList.remove('held');
+      // Globul stă adesea într-un link: după un tras, clicul nu mai deschide pagina.
+      if (travelled > 6) addEventListener('click', (click) => { click.preventDefault(); click.stopPropagation(); }, { capture: true, once: true });
+      let last = performance.now();
+      const settle = (now: number) => {
+        // Pași mici și egali, ca arcul să se poarte la fel și când browserul desenează rar.
+        let left = Math.min(0.25, (now - last) / 1000);
+        last = now;
+        while (left > 0) {
+          const dt = Math.min(1 / 60, left);
+          left -= dt;
+          const frames = dt * 60;
+          // Sticla revine repede și fără să tremure; lichidul se mai leagănă de câteva ori.
+          state.vx = (state.vx - state.tx * 90 * dt) * 0.86 ** frames;
+          state.vy = (state.vy - state.ty * 90 * dt) * 0.86 ** frames;
+          state.vs = (state.vs - state.slosh * 70 * dt) * 0.965 ** frames;
+          state.tx += state.vx * dt;
+          state.ty += state.vy * dt;
+          state.slosh = clamp(state.slosh + state.vs * dt, 60);
+        }
+        const still = [state.tx, state.ty, state.slosh, state.vx / 20, state.vy / 20, state.vs / 20].every((value) => Math.abs(value) < 0.05);
+        if (still) state.tx = state.ty = state.slosh = 0;
+        paint();
+        if (!still) this.frame = requestAnimationFrame(settle);
+      };
+      this.frame = requestAnimationFrame(settle);
+    };
+    orb.addEventListener('pointermove', move);
+    orb.addEventListener('pointerup', release);
+    orb.addEventListener('pointercancel', release);
+  }
 }

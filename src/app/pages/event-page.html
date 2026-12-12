@@ -34,7 +34,7 @@
               <svg lucideExternalLink [size]="18" aria-hidden="true"></svg> {{ t.officialSite }}
             </a>
           }
-          <a class="button" routerLink="/feed" [queryParams]="{ eveniment: e.slug }">{{ t.feedLink }}</a>
+          <a class="button" href="#postari" (click)="$event.preventDefault(); posts.scrollIntoView({ behavior: 'smooth' })">{{ t.feedLink }}</a>
         </div>
         <p class="muted small">
           @if (e.fictional) { {{ t.fictionalNote }} } @else if (e.unverified) { {{ t.unverified }} } @else if (e.checkedAt) { {{ t.partial(i18n.fullDate(e.checkedAt)) }} }
@@ -103,13 +103,9 @@
     }
   </section>
 
-  <section aria-labelledby="postari">
+  <section #posts aria-labelledby="postari">
     <h2 id="postari">{{ t.feedLink }}</h2>
-    @if (session.current().user) {
-      <a class="button" routerLink="/feed" [queryParams]="{ eveniment: e.slug }">{{ feed().feed.compose }}</a>
-    } @else {
-      <app-sign-in-panel>{{ feed().feed.signIn }}</app-sign-in-panel>
-    }
+    <app-event-feed [slug]="e.slug" />
   </section>
 } @else {
   <app-not-found />

@@ -8,19 +8,19 @@ import type { EventDetailsData, SetRow } from '@/domain/api';
 import { feedTexts } from '../core/feed-texts';
 import { I18n } from '../core/i18n';
 import { liveTexts } from '../core/live-texts';
+import { EventFeed } from '../ui/event-feed';
 import { Session } from '../core/session';
 import { shopTexts } from '../core/shop-texts';
 import { Poster } from '../ui/poster';
 import { ScoreOrb } from '../ui/score-orb';
-import { SignInPanel } from '../ui/sign-in-panel';
 import { SetRowItem } from '../ui/set-row';
 import { NotFound } from './not-found';
 
 @Component({
   selector: 'app-event-page',
-  imports: [LucideRadio, 
+  imports: [EventFeed, LucideRadio,
     LucideArrowLeft, LucideCalendar, LucideCalendarPlus, LucideExternalLink, LucideMapPin,
-    LucideTicket, NotFound, Poster, RouterLink, ScoreOrb, SetRowItem, SignInPanel,
+    LucideTicket, NotFound, Poster, RouterLink, ScoreOrb, SetRowItem,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './event-page.css',
