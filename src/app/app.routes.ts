@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { RedirectCommand, type ResolveFn, Router, type Routes } from '@angular/router';
+import { type CanActivateFn, RedirectCommand, type ResolveFn, Router, type Routes } from '@angular/router';
 import { catchError, map, of, throwError } from 'rxjs';
 import type {
   AccountData,
@@ -20,6 +20,7 @@ import type {
   SaleData,
   SalesReport,
 } from '@/domain/api';
+import { Session } from './core/session';
 import { NotFound } from './pages/not-found';
 
 /** null când resursa lipsește; restul erorilor rămân erori. */
@@ -31,6 +32,10 @@ const getOrNull = <T>(url: string) =>
         error.status === 404 ? of(null) : throwError(() => error),
       ),
     );
+
+/** „Pentru tine” are sens doar cu un cont; vizitatorii încep de la toate evenimentele. */
+const memberHome: CanActivateFn = () =>
+  !!inject(Session).current().user || inject(Router).parseUrl('/evenimente');
 
 const forYou: ResolveFn<EventCardData[]> = () =>
   inject(HttpClient).get<EventCardData[]>('/api/for-you');
@@ -100,6 +105,7 @@ const signedIn = <T>(url: string): ResolveFn<T> => () => {
 export const routes: Routes = [
   {
     path: '',
+    canActivate: [memberHome],
     loadComponent: () => import('./pages/for-you-page').then((m) => m.ForYouPage),
     resolve: { events: forYou },
     runGuardsAndResolvers: 'always',

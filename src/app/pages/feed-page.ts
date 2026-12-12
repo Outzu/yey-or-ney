@@ -15,11 +15,12 @@ import { I18n } from '../core/i18n';
 import { toJpeg } from '../core/photo';
 import { Session } from '../core/session';
 import { FeedPostCard } from '../ui/feed-post';
+import { SignInPanel } from '../ui/sign-in-panel';
 
 @Component({
   selector: 'app-feed-page',
   imports: [
-    FeedPostCard, LucideCalendarPlus, LucideImagePlus, LucideMessageSquareText, LucideSend, LucideStar, LucideX, RouterLink,
+    FeedPostCard, LucideCalendarPlus, LucideImagePlus, LucideMessageSquareText, LucideSend, LucideStar, LucideX, RouterLink, SignInPanel,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -35,12 +36,10 @@ import { FeedPostCard } from '../ui/feed-post';
       }
     </div>
 
-    <section class="panel composer" [class.signed-out]="!f.signedIn" [attr.aria-label]="t.compose">
-      @if (!f.signedIn) {
-        <span class="ghost" aria-hidden="true"><svg lucideMessageSquareText [size]="20"></svg></span>
-        <p>{{ t.signIn }}</p>
-        <a class="button primary" routerLink="/cont">{{ i18n.t().nav.signIn }}</a>
-      } @else {
+    @if (!f.signedIn) {
+      <app-sign-in-panel>{{ t.signIn }}</app-sign-in-panel>
+    } @else {
+      <section class="panel composer" [attr.aria-label]="t.compose">
         <div class="me">
           <span class="avatar" aria-hidden="true">
             @if (session.current().user?.photo; as src) { <img [src]="src" alt="" /> } @else { {{ session.current().user?.name.charAt(0) }} }
@@ -112,8 +111,8 @@ import { FeedPostCard } from '../ui/feed-post';
           </div>
           @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
         </form>
-      }
-    </section>
+      </section>
+    }
 
     @for (group of f.events; track group.slug ?? group.posts[0]!.id) {
       <section class="event" [attr.aria-labelledby]="group.slug ? 'e-' + group.slug : null" [attr.aria-label]="group.slug ? null : t.loose">
@@ -145,12 +144,6 @@ import { FeedPostCard } from '../ui/feed-post';
     .composer {
       display: grid; gap: 14px; padding: 20px 22px 22px;
       background: radial-gradient(120% 90% at 0 0, color-mix(in srgb, var(--color-no) 9%, transparent), transparent 55%), var(--color-surface);
-    }
-    .composer.signed-out { display: flex; flex-wrap: wrap; align-items: center; }
-    .signed-out p { flex: 1 1 14rem; }
-    .ghost {
-      display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%;
-      background: color-mix(in srgb, var(--color-no) 16%, transparent); color: var(--color-no);
     }
     .me { display: flex; align-items: center; gap: 12px; }
     .me h2 { margin: 0; font-size: 16.5px; letter-spacing: -0.01em; }

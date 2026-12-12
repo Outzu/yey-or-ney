@@ -9,11 +9,12 @@ import { normalizeCode } from '@/domain/group';
 import { I18n } from '../core/i18n';
 import { Session } from '../core/session';
 import { ArtistFace } from '../ui/artist-face';
+import { SignInPanel } from '../ui/sign-in-panel';
 import { PublicGroupCard } from '../ui/public-group-card';
 
 @Component({
   selector: 'app-groups-page',
-  imports: [ArtistFace, LucideChevronRight, LucideCrown, LucideGlobe, LucideLock, LucideUsers, PublicGroupCard, RouterLink],
+  imports: [ArtistFace, LucideChevronRight, LucideCrown, LucideGlobe, LucideLock, LucideUsers, PublicGroupCard, RouterLink, SignInPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let t = i18n.t().groups;
@@ -73,12 +74,12 @@ import { PublicGroupCard } from '../ui/public-group-card';
         }
       </section>
     } @else {
+      @if (session.current().signInOptions.length > 0) {
+        <app-sign-in-panel>{{ t.signIn }}</app-sign-in-panel>
+      } @else {
+        <p class="muted">{{ t.unavailable }}</p>
+      }
       <section class="panel visitor">
-        @if (session.current().signInOptions.length > 0) {
-          <a class="button primary" [routerLink]="'/cont'">{{ t.signIn }}</a>
-        } @else {
-          <p class="muted">{{ t.unavailable }}</p>
-        }
         <div>
           <h2>{{ t.demo }}</h2>
           <p class="muted">{{ t.demoGroupNote }}</p>

@@ -6,9 +6,13 @@ import {
   LucideTicket,
 } from '@lucide/angular';
 import type { EventDetailsData, SetRow } from '@/domain/api';
+import { feedTexts } from '../core/feed-texts';
 import { I18n } from '../core/i18n';
+import { Session } from '../core/session';
+import { shopTexts } from '../core/shop-texts';
 import { Poster } from '../ui/poster';
 import { ScoreOrb } from '../ui/score-orb';
+import { SignInPanel } from '../ui/sign-in-panel';
 import { SetRowItem } from '../ui/set-row';
 import { NotFound } from './not-found';
 
@@ -16,7 +20,7 @@ import { NotFound } from './not-found';
   selector: 'app-event-page',
   imports: [
     LucideArrowLeft, LucideCalendar, LucideCalendarPlus, LucideExternalLink, LucideMapPin,
-    LucideTicket, NotFound, Poster, RouterLink, ScoreOrb, SetRowItem,
+    LucideTicket, NotFound, Poster, RouterLink, ScoreOrb, SetRowItem, SignInPanel,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './event-page.css',
@@ -25,6 +29,9 @@ import { NotFound } from './not-found';
 export class EventPage {
   readonly event = input.required<EventDetailsData | null>();
   protected readonly i18n = inject(I18n);
+  protected readonly session = inject(Session);
+  protected readonly feed = feedTexts();
+  protected readonly shop = shopTexts();
   /** Motivele celor mai potriviți trei artiști, fără repetiții. */
   protected readonly reasons = computed(() => {
     const event = this.event();

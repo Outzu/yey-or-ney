@@ -72,8 +72,9 @@ export class UserMenu {
     this.failed.set(false);
     try {
       await firstValueFrom(this.http.post('/api/auth/logout', {}));
-      await this.router.navigateByUrl('/', { onSameUrlNavigation: 'reload' });
+      // Sesiunea întâi: prima pagină se deschide doar cu cont.
       await this.session.load();
+      await this.router.navigateByUrl('/', { onSameUrlNavigation: 'reload' });
     } catch {
       this.failed.set(true);
     } finally {

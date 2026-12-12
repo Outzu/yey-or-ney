@@ -33,6 +33,7 @@
         </div>
         <p class="muted small">
           @if (e.fictional) { {{ t.fictionalNote }} } @else if (e.unverified) { {{ t.unverified }} } @else if (e.checkedAt) { {{ t.partial(i18n.fullDate(e.checkedAt)) }} }
+          @if (e.onSale && !e.fictional) { {{ shop().shop.demoEvent(true) }} }
         </p>
       </div>
       <div class="stub">
@@ -91,6 +92,15 @@
           </li>
         }
       </ul>
+    }
+  </section>
+
+  <section aria-labelledby="postari">
+    <h2 id="postari">{{ t.feedLink }}</h2>
+    @if (session.current().user) {
+      <a class="button" routerLink="/feed" [queryParams]="{ eveniment: e.slug }">{{ feed().feed.compose }}</a>
+    } @else {
+      <app-sign-in-panel>{{ feed().feed.signIn }}</app-sign-in-panel>
     }
   </section>
 } @else {

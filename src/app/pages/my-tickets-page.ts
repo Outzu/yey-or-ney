@@ -4,11 +4,12 @@ import { RouterLink } from '@angular/router';
 import type { OrderData } from '@/domain/api';
 import { I18n } from '../core/i18n';
 import { shopTexts } from '../core/shop-texts';
+import { SignInPanel } from '../ui/sign-in-panel';
 import { TicketStub } from '../ui/ticket-stub';
 
 @Component({
   selector: 'app-my-tickets-page',
-  imports: [RouterLink, TicketStub],
+  imports: [RouterLink, SignInPanel, TicketStub],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let t = texts().myTickets;
@@ -16,10 +17,14 @@ import { TicketStub } from '../ui/ticket-stub';
     @for (order of orders(); track order.id) {
       @for (ticket of order.tickets; track ticket.code; let i = $index) { <app-ticket-stub [order]="order" [index]="i" /> }
     } @empty {
-      <section class="panel">
-        <p>{{ orders() ? t.none : t.signIn }}</p>
-        <a class="button primary" [routerLink]="orders() ? '/evenimente' : '/cont'">{{ orders() ? i18n.t().profile.findEvents : i18n.t().nav.signIn }}</a>
-      </section>
+      @if (orders()) {
+        <section class="panel">
+          <p>{{ t.none }}</p>
+          <a class="button primary" routerLink="/evenimente">{{ i18n.t().profile.findEvents }}</a>
+        </section>
+      } @else {
+        <app-sign-in-panel>{{ t.signIn }}</app-sign-in-panel>
+      }
     }
   `,
   styles: `

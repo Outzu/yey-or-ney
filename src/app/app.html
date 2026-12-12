@@ -6,7 +6,7 @@
   <div class="bar">
     <a class="logo" routerLink="/" [attr.aria-label]="t.home"><app-logo /></a>
     <nav [attr.aria-label]="t.explore">
-      <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="exact">{{ t.forYou }}</a>
+      @if (user) { <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="exact">{{ t.forYou }}</a> }
       <a routerLink="/evenimente" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="exact">{{ t.events }}</a>
       <a routerLink="/feed" routerLinkActive="active" ariaCurrentWhenActive="page">{{ t.feed }}</a>
       <a routerLink="/grupuri" routerLinkActive="active" ariaCurrentWhenActive="page">{{ t.groups }}</a>
@@ -33,10 +33,12 @@
     </div>
     <nav [attr.aria-label]="t.explore">
       <p>{{ t.explore }}</p>
-      <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="exact" (click)="menu.close()">
-        <span class="icon"><svg lucideSparkles [size]="18" aria-hidden="true"></svg></span> {{ t.forYou }}
-        <svg class="chevron" lucideChevronRight [size]="16" aria-hidden="true"></svg>
-      </a>
+      @if (user) {
+        <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="exact" (click)="menu.close()">
+          <span class="icon"><svg lucideSparkles [size]="18" aria-hidden="true"></svg></span> {{ t.forYou }}
+          <svg class="chevron" lucideChevronRight [size]="16" aria-hidden="true"></svg>
+        </a>
+      }
       <a routerLink="/evenimente" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="exact" (click)="menu.close()">
         <span class="icon"><svg lucideCalendarDays [size]="18" aria-hidden="true"></svg></span> {{ t.events }}
         <svg class="chevron" lucideChevronRight [size]="16" aria-hidden="true"></svg>

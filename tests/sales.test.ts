@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { EVENTS } from '@/data/events';
+import { PROTO_EVENTS } from '@/data/proto-events';
 import { SALES } from '@/data/sales';
 import { parseContact } from '@/domain/contact';
 import {
@@ -148,10 +149,12 @@ describe('cumpărătorul fără cont', () => {
 });
 
 describe('datele vânzărilor', () => {
-  it('vindem doar la evenimente inventate, de la prețul afișat și peste minimul Stripe', () => {
+  it('vindem la evenimentele inventate și la toate cele din prototip, de la prețul afișat și peste minimul Stripe', () => {
+    for (const { slug } of PROTO_EVENTS) expect(Object.hasOwn(SALES, slug), slug).toBe(true);
     for (const [slug, data] of Object.entries(SALES)) {
       const event = EVENTS.find((e) => e.slug === slug);
-      expect(event?.fictional, slug).toBe(true);
+      // Evenimentele verificate, cu site oficial, rămân la organizatorii lor.
+      expect(event && !event.website, slug).toBe(true);
       const cheapest = Math.min(...data.types.map((t) => t.price));
       expect(cheapest).toBe(event!.price!.amount * 100);
       for (const promo of Object.keys(data.promos)) {
@@ -161,6 +164,13 @@ describe('datele vânzărilor', () => {
       }
     }
   });
+});
+
+it('nu mai vinde după ce s-a încheiat evenimentul', async () => {
+  const at = (day: string) => new Sales(new MemorySalesStore(), undefined, () => Date.parse(`${day}T12:00:00+02:00`));
+  expect(await at('2026-12-18').reserve('bdlp-princess-2026', 'ana', { general: 1 })).toMatch(/^[0-9a-f]+$/);
+  await expect(at('2026-12-19').reserve('bdlp-princess-2026', 'ana', { general: 1 })).rejects.toMatchObject({ code: 'closed' });
+  await expect(at('2026-12-19').enter('bdlp-princess-2026', 'ana')).rejects.toMatchObject({ code: 'closed' });
 });
 
 describe('comenzi', () => {

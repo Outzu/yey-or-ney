@@ -29,7 +29,7 @@ import { Logo } from './logo';
         </div>
         <nav [attr.aria-label]="t.discover">
           <h2>{{ t.discover }}</h2>
-          <a routerLink="/">{{ nav.forYou }}</a>
+          @if (session.current().user) { <a routerLink="/">{{ nav.forYou }}</a> }
           <a routerLink="/evenimente">{{ nav.events }}</a>
         </nav>
         <nav [attr.aria-label]="t.account">

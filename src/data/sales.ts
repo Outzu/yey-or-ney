@@ -1,12 +1,24 @@
 import type { Sale } from '@/domain/sales';
+import { PROTO_EVENTS } from './proto-events';
 
 const YEY10 = { percent: 10, maxUses: 100 };
 
 /**
- * Evenimentele pentru care vindem bilete. Doar cele inventate: la festivalurile reale
- * trimitem spre site-ul oficial, pentru că nu avem un contract cu organizatorii lor.
+ * Evenimentele din prototip au, ca acolo, un singur tip de bilet, la prețul afișat. Unele sunt reale, dar
+ * nu avem contract cu organizatorii lor: biletele sunt demo, ale organizatorului demo, și se plătesc doar
+ * de probă (env.ts refuză o cheie Stripe reală).
  */
+const IMPORTED: Record<string, Sale> = Object.fromEntries(
+  PROTO_EVENTS.map(({ slug, price }) => [slug, {
+    currency: 'RON',
+    types: [{ id: 'general', name: { ro: 'Acces general', en: 'General admission' }, price: price!.amount * 100, capacity: 500 }],
+    promos: {},
+  }]),
+);
+
+/** Evenimentele cu bilete. Dacă evenimentul s-a încheiat, serviciul de vânzări nu mai primește comenzi. */
 export const SALES: Readonly<Record<string, Sale>> = {
+  ...IMPORTED,
   'manele-la-subsol': {
     currency: 'RON',
     types: [

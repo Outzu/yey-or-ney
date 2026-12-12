@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { LucideCalendarClock } from '@lucide/angular';
@@ -25,13 +25,8 @@ const UPCOMING = 4;
     @let t = i18n.t().forYou;
     @let user = session.current().user;
     <div class="head">
-      @if (user) {
-        <h1>{{ t.heading }} <span class="gradient-text">{{ t.headingMatch }}</span></h1>
-      } @else {
-        <h1 class="hero"><em>Yey</em> {{ t.question }} <em class="ney">Ney</em>?</h1>
-        <p class="muted">{{ t.lead }}</p>
-      }
-      <p class="muted">{{ t.goCount(goEvents().length, user?.name ?? session.current().fan.name) }}</p>
+      <h1>{{ t.heading }} <span class="gradient-text">{{ t.headingMatch }}</span></h1>
+      <p class="muted">{{ t.goCount(goEvents().length, user?.name ?? '') }}</p>
     </div>
     <div class="tools">
       <nav class="tabs" [attr.aria-label]="t.filter">
@@ -54,21 +49,6 @@ const UPCOMING = 4;
         <ul class="row ticket-shadow">
           @for (event of upcoming(); track event.slug) { <li><app-event-tile [event]="event" /></li> }
         </ul>
-      </section>
-    }
-
-    @if (!user) {
-      <section class="panel" aria-labelledby="demo">
-        <h2 id="demo">{{ t.demoTitle }}</h2>
-        <p class="muted">{{ t.demoNote }}</p>
-        <div class="fans">
-          @for (fan of session.current().fans; track fan.id) {
-            <button type="button" [attr.aria-pressed]="fan.id === session.current().fan.id" [disabled]="busy()" (click)="chooseFan(fan.id)">
-              <strong>{{ fan.name }}</strong><small>{{ fan.artists.join(', ') }}</small>
-            </button>
-          }
-        </div>
-        @if (failed()) { <p role="alert">{{ i18n.t().nav.failed }}</p> }
       </section>
     }
 
@@ -97,8 +77,6 @@ export class ForYouPage {
   protected readonly i18n = inject(I18n);
   protected readonly search = searchTexts();
   protected readonly session = inject(Session);
-  protected readonly busy = signal(false);
-  protected readonly failed = signal(false);
   protected readonly onlyGo = computed(() => this.filtru() === 'go');
   protected readonly asMap = computed(() => this.vedere() === 'harta');
   protected readonly goEvents = computed(() => this.events().filter((e) => e.verdict === 'go'));
@@ -110,17 +88,5 @@ export class ForYouPage {
   constructor() {
     const title = inject(Title);
     effect(() => title.setTitle(`${this.i18n.t().forYou.title} · Yey or Ney`));
-  }
-
-  protected async chooseFan(fan: string) {
-    this.busy.set(true);
-    this.failed.set(false);
-    try {
-      await this.session.update({ fan });
-    } catch {
-      this.failed.set(true);
-    } finally {
-      this.busy.set(false);
-    }
   }
 }

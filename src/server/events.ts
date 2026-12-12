@@ -182,7 +182,7 @@ export async function getEventDetails(
 
   return {
     ...toCard(event, match, catalog),
-    onSale: isOnSale(event.slug),
+    onSale: isOnSale(event.slug) && !hasEnded(event, new Date()),
     website: event.website,
     checkedAt: event.checkedAt,
     unverified: !!event.unverified,

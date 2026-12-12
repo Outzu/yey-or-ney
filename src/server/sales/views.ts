@@ -2,15 +2,15 @@ import QRCode from 'qrcode';
 import { SALES, isOnSale } from '@/data/sales';
 import type { OrderData, SaleData, SaleEvent, SalesReport } from '@/domain/api';
 import { MAX_TICKETS, available, sweep } from '@/domain/sales';
-import { findEvent } from '../catalog';
+import { findEvent, hasEnded } from '../catalog';
 import type { Sales } from './service';
 import type { Order } from './types';
 
 const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' });
 
 async function saleEvent(slug: string): Promise<SaleEvent> {
-  const { title, startDate, endDate, venue, city } = (await findEvent(slug))!;
-  return { slug, title, startDate, endDate, venue, city };
+  const { title, startDate, endDate, venue, city, fictional } = (await findEvent(slug))!;
+  return { slug, title, startDate, endDate, venue, city, real: !fictional };
 }
 
 async function freshState(sales: Sales, slug: string) {
@@ -20,7 +20,7 @@ async function freshState(sales: Sales, slug: string) {
 }
 
 export async function saleData(sales: Sales, slug: string): Promise<SaleData | undefined> {
-  if (!isOnSale(slug)) return undefined;
+  if (!isOnSale(slug) || hasEnded((await findEvent(slug))!, new Date())) return undefined;
   const sale = SALES[slug]!;
   const state = await freshState(sales, slug);
   return {

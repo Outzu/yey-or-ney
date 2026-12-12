@@ -163,7 +163,10 @@ export type Translated = Record<Locale, string>;
 export type SaleEvent = Pick<
   EventCardData,
   'slug' | 'title' | 'startDate' | 'endDate' | 'venue' | 'city'
->;
+> & {
+  /** Eveniment existent, dar cu bilete demo, fără legătură cu organizatorul lui. */
+  real: boolean;
+};
 
 /** Toate sumele din vânzări sunt în bani: 100 = 1 RON. */
 export interface SaleData {

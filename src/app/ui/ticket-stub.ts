@@ -20,6 +20,7 @@ import { shopTexts } from '../core/shop-texts';
         <h3>{{ o.event.title }}</h3>
         <p>{{ i18n.dates(o.event.startDate, o.event.endDate) }}</p>
         <p class="muted">{{ o.event.venue }}, {{ o.event.city }}</p>
+        <p class="demo">{{ texts().shop.demoTicket }}</p>
         <code>{{ ticket.code }}</code>
       </div>
     </article>
@@ -31,6 +32,7 @@ import { shopTexts } from '../core/shop-texts';
     div { display: grid; gap: var(--space-1); font-size: var(--text-sm); }
     .kicker { font-size: var(--text-xs); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-go); }
     h3 { font-size: var(--text-lg); }
+    .demo { color: var(--color-maybe); font-weight: 600; }
     code { color: var(--color-text-muted); font-size: var(--text-xs); overflow-wrap: anywhere; }
     @media (max-width: 480px) { article { grid-template-columns: minmax(0, 1fr); } svg { max-width: 14rem; justify-self: center; } }
   `,

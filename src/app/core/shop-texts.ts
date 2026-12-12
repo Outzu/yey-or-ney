@@ -17,7 +17,8 @@ const ro = {
     empty: 'Adaugă un bilet ca să continui.',
     tickets: 'Bilete',
     queueNote: 'Când e aglomerat, o sală de așteptare lasă oamenii să intre pe rând. Biletele sunt rezervate cât plătești și nu se pot vinde mai multe decât există.',
-    demoEvent: 'Eveniment inventat: biletele nu sunt valabile nicăieri și nu se plătesc bani reali.',
+    demoEvent: (real: boolean) => `${real ? 'Evenimentul există, dar biletele de aici sunt demo și nu au legătură cu organizatorul lui' : 'Eveniment inventat'}: nu sunt valabile nicăieri și nu se plătesc bani reali.`,
+    demoTicket: 'Bilet demo, nu e valabil la intrare',
     waitingTitle: 'Ești în sala de așteptare',
     ahead: (count: number) =>
       count === 0 ? 'Urmezi tu.' : count === 1 ? 'O persoană e în fața ta.' : `${count} ${plural.select(count) === 'few' ? '' : 'de '}persoane sunt în fața ta.`,
@@ -79,7 +80,7 @@ const ro = {
     regionHint: 'Selectează sau scrie',
     termsTitle: 'Citește condițiile de vânzare',
     terms: [
-      'Evenimentul este inventat, pentru demonstrații. Biletele nu dau acces nicăieri.',
+      'Biletele sunt demo, vândute prin contul organizatorului demo, chiar dacă evenimentul există. Nu dau acces nicăieri.',
       'Plățile se fac doar în modul de test Stripe sau pe pagina de plată fictivă. Nu se încasează bani.',
       'La evenimente reale cu dată fixă, dreptul de retragere în 14 zile nu se aplică, conform OUG 34/2014, art. 16 lit. l).',
     ],
@@ -138,7 +139,8 @@ const en: typeof ro = {
     empty: 'Add a ticket to continue.',
     tickets: 'Tickets',
     queueNote: 'When it gets busy, a waiting room lets people in by turns. Tickets are held while you pay, and we never sell more than there are.',
-    demoEvent: 'Made-up event: tickets are not valid anywhere and no real money is paid.',
+    demoEvent: (real) => `${real ? 'The event exists, but the tickets here are demo ones, unrelated to its organiser' : 'Made-up event'}: they are not valid anywhere and no real money is paid.`,
+    demoTicket: 'Demo ticket, not valid at the door',
     waitingTitle: 'You are in the waiting room',
     ahead: (count) => (count === 0 ? 'You are next.' : count === 1 ? 'One person is ahead of you.' : `${count} people are ahead of you.`),
     waitingNote: 'Keep this page open and you will get in when it is your turn. In this demo, some of the people ahead are simulated fans.',
@@ -199,7 +201,7 @@ const en: typeof ro = {
     regionHint: 'Choose or type',
     termsTitle: 'Read the terms of sale',
     terms: [
-      'The event is made up, for demonstration. The tickets do not give access anywhere.',
+      'These are demo tickets, sold through the demo organiser account, even if the event exists. They do not give access anywhere.',
       'Payments only run in Stripe test mode or on the fictional payment page. No money is taken.',
       'For real events on a fixed date, the 14-day right of withdrawal does not apply (Romanian GEO 34/2014, art. 16 l).',
     ],

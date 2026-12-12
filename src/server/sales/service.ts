@@ -14,6 +14,7 @@ import {
   sweep,
   totals,
 } from '@/domain/sales';
+import { findEvent, hasEnded } from '../catalog';
 import type { Contact } from '@/domain/contact';
 import type { Order, PaymentGateway, RewardCodes, SalesStore } from './types';
 
@@ -23,6 +24,14 @@ const saleOf = (slug: string) => {
   if (!Object.hasOwn(SALES, slug)) throw new SaleError('closed');
   return SALES[slug]!;
 };
+
+/** Vânzarea se închide odată cu evenimentul. */
+async function openSale(slug: string, now: number) {
+  const sale = saleOf(slug);
+  const event = await findEvent(slug);
+  if (!event || hasEnded(event, new Date(now))) throw new SaleError('closed');
+  return sale;
+}
 
 /** Un cod personal din puncte se adaugă temporar la codurile vânzării. */
 const withReward = (sale: ReturnType<typeof saleOf>, code: string, reward?: Promo) =>
@@ -41,15 +50,15 @@ export class Sales {
     private readonly now: () => number = Date.now,
   ) {}
 
-  enter(slug: string, userId: string): Promise<Admission> {
-    const sale = saleOf(slug);
+  async enter(slug: string, userId: string): Promise<Admission> {
+    const sale = await openSale(slug, this.now());
     return this.store.transact(slug, undefined, (state) => ({
       result: enter(sale, state, userId, this.now()),
     }));
   }
 
   async reserve(slug: string, userId: string, items: Items): Promise<string> {
-    const sale = saleOf(slug);
+    const sale = await openSale(slug, this.now());
     const id = newId(12);
     return this.store.transact(slug, undefined, (state) => {
       const now = this.now();
