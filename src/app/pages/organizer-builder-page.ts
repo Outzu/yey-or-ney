@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal, viewChild, type ElementRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DOCUMENT, effect, inject, input, linkedSignal, signal, untracked, viewChild, type ElementRef } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { LucideArrowUp, LucideCalendar, LucideCheck, LucideMapPin, LucideRotateCcw, LucideTicketPlus, LucideUsers, LucideWandSparkles } from '@lucide/angular';
@@ -31,32 +31,48 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
     @let b = ui();
     @let p = plan();
     @let r = report();
-    <section class="eb-hero">
-      <a class="back" routerLink="/organizator">{{ b.back }}</a>
-      <p class="kicker">{{ b.kicker }}</p>
-      <h1>{{ b.title }}</h1>
-      <p class="muted">{{ b.lead }}</p>
-    </section>
+    @if (!open()) {
+      <section class="eb-hero">
+        <a class="back" routerLink="/organizator">{{ b.back }}</a>
+        <p class="kicker">{{ b.kicker }}</p>
+        <h1>{{ b.title }}</h1>
+        <p class="muted">{{ b.lead }}</p>
+        <a class="button primary eb-new" routerLink="/organizator/constructor" [queryParams]="{ nou: 1 }"><svg lucideWandSparkles aria-hidden="true"></svg> {{ b.newPlan }}</a>
+      </section>
 
-    <details class="eb-plans" [open]="!p">
-      <summary>{{ b.plans }} <span>{{ saved().length }}</span></summary>
-      @if (saved().length) {
+      <section class="eb-plans">
+        <h2>{{ b.plans }} <span>{{ saved().length }}</span></h2>
+        <p class="status" role="status">{{ message() }}</p>
         <ul>
           @for (one of saved(); track one.id) {
-            <li [class.on]="one.id === savedId()">
-              <a [href]="'/organizator/constructor?ciorna=' + one.id">
+            <li>
+              <a class="eb-plan-link" routerLink="/organizator/constructor" [queryParams]="{ ciorna: one.id }">
                 <strong>{{ one.title }}</strong>
                 <span class="muted small">{{ i18n.fullDate(one.startDate) }}@if (one.city) { · {{ one.city }} } · {{ texts().panel.sets(one.sets) }}</span>
               </a>
-              @if (one.id === savedId()) { <em>{{ b.plansOpen }}</em> }
-              @if (one.sets) { <a class="button" [routerLink]="['/organizator/public', one.id]">{{ b.plansAudience }}</a> }
+              @if (one.published) { <em>{{ pub().publish.published }}</em> }
+              <div class="eb-plan-actions">
+                <a class="button primary" routerLink="/organizator/constructor" [queryParams]="{ ciorna: one.id }">{{ b.openPlan }}</a>
+                @if (one.sets > 1) { <a class="button" [routerLink]="['/organizator/program', one.id]">{{ t.optimize }}</a> }
+                @if (one.sets) { <a class="button" [routerLink]="['/organizator/public', one.id]">{{ b.plansAudience }}</a> }
+                @if (one.published) {
+                  <a class="button" [routerLink]="['/evenimente', one.published]">{{ pub().publish.page }}</a>
+                } @else if (one.sets) {
+                  <button class="button" type="button" [disabled]="busy()" (click)="publishOne(one.id, one.title)">{{ pub().publish.publish }}</button>
+                }
+                <button class="button danger" type="button" [disabled]="busy()" (click)="removeDraft(one)">{{ b.deletePlan }}</button>
+              </div>
             </li>
-          }
+          } @empty { <li class="eb-none muted">{{ b.plansEmpty }}</li> }
         </ul>
-      } @else { <p class="muted small">{{ b.plansEmpty }}</p> }
-      <p class="muted small">{{ b.plansNote }} <a routerLink="/organizator">{{ b.plansPanel }}</a></p>
-    </details>
-
+      </section>
+    } @else {
+    <div class="eb-modal" role="dialog" aria-modal="true" [attr.aria-label]="b.title">
+      <header class="eb-top">
+        <span class="kicker">{{ b.kicker }}</span>
+        <strong>{{ p?.title || b.noName }}</strong>
+        <button class="button" type="button" (click)="close()">{{ b.close }} ×</button>
+      </header>
     <div class="eb">
       <section class="eb-chat" [attr.aria-label]="b.chat" [attr.aria-busy]="thinking()">
         <div #log class="eb-log" tabindex="0" role="log" [attr.aria-label]="b.chat">
@@ -317,6 +333,8 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
         </div>
       </aside>
     </div>
+    </div>
+    }
   `,
 })
 export class OrganizerBuilderPage {
@@ -324,6 +342,10 @@ export class OrganizerBuilderPage {
   readonly draft = input.required<DraftData | null>();
   readonly artists = input.required<ArtistOption[]>();
   readonly organizer = input.required<OrganizerData>();
+  /** Din adresă: ciorna deschisă sau un plan nou. Fără niciuna, pagina arată lista de ciorne. */
+  readonly ciorna = input<string>();
+  readonly nou = input<string>();
+  protected readonly open = computed(() => !!this.ciorna() || !!this.nou());
   /** Ciornele salvate, cu cea tocmai salvată pusă prima, fără să reîncărcăm pagina. */
   protected readonly saved = linkedSignal(() => this.organizer().drafts);
 
@@ -394,6 +416,19 @@ export class OrganizerBuilderPage {
   constructor() {
     const title = inject(Title);
     effect(() => title.setTitle(`${this.ui().title} · Yey or Ney`));
+    // Fereastra acoperă pagina: cât e deschisă, pagina de dedesubt nu derulează, iar la deschidere pornește curat.
+    const body = inject(DOCUMENT).body;
+    effect((onCleanup) => {
+      if (!this.open()) return;
+      untracked(() => {
+        this.dirty.set(false);
+        this.manual.set(false);
+        this.message.set('');
+        this.aiMessage.set('');
+      });
+      body.style.overflow = 'hidden';
+      onCleanup(() => body.style.removeProperty('overflow'));
+    });
   }
 
   protected startEmpty() {
@@ -533,14 +568,38 @@ export class OrganizerBuilderPage {
     this.patch({ tickets: this.plan()!.tickets!.filter((ticket) => ticket.id !== id) });
   }
 
-  protected async publish() {
-    const t = this.pub().publish;
-    if (this.dirty()) return void this.message.set(t.saveFirst);
-    if (!confirm(t.confirm(this.plan()!.title))) return;
+  protected publish() {
+    if (this.dirty()) return void this.message.set(this.pub().publish.saveFirst);
+    return this.publishOne(this.savedId()!, this.plan()!.title);
+  }
+
+  /** Închide fereastra; planul nesalvat se pierde doar cu acordul organizatorului. */
+  protected close() {
+    if (this.dirty() && !confirm(this.ui().closeConfirm)) return;
+    void this.router.navigate(['/organizator/constructor']);
+  }
+
+  protected async removeDraft(one: OrganizerData['drafts'][number]) {
+    if (!confirm(this.texts().panel.confirm(one.title))) return;
     this.saving.set(true);
     this.message.set('');
     try {
-      const { slug } = await firstValueFrom(this.http.post<{ slug: string }>(`/api/organizer/drafts/${this.savedId()}/publish`, {}));
+      await firstValueFrom(this.http.delete(`/api/organizer/drafts/${one.id}`));
+      this.saved.update((list) => list.filter((draft) => draft.id !== one.id));
+    } catch {
+      this.message.set(this.texts().failed);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  protected async publishOne(id: string, title: string) {
+    const t = this.pub().publish;
+    if (!confirm(t.confirm(title))) return;
+    this.saving.set(true);
+    this.message.set('');
+    try {
+      const { slug } = await firstValueFrom(this.http.post<{ slug: string }>(`/api/organizer/drafts/${id}/publish`, {}));
       this.publishedSlug.set(slug);
       await this.router.navigate(['/evenimente', slug]);
     } catch (error) {

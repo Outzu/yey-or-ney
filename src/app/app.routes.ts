@@ -192,8 +192,8 @@ export const routes: Routes = [
     path: 'organizator/constructor',
     loadComponent: () => import('./pages/organizer-builder-page').then((m) => m.OrganizerBuilderPage),
     resolve: { organizer: signedIn<OrganizerData>('/api/organizer'), draft, artists },
-    // Adresa primește ciorna după prima salvare; planul din pagină rămâne cel de pe ecran.
-    runGuardsAndResolvers: 'paramsChange',
+    // Lista de ciorne și fereastra constructorului sunt aceeași pagină, alese din adresă.
+    runGuardsAndResolvers: 'always',
   },
   {
     path: 'organizator/program/:id',
