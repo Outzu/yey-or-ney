@@ -4,14 +4,16 @@ import {
   SaleError,
   type Admission,
   type Items,
+  type Promo,
   applyPromo,
+  cleanPromo,
   enter,
   reserve,
   settle,
   sweep,
   totals,
 } from '@/domain/sales';
-import type { Contact, Order, PaymentGateway, SalesStore } from './types';
+import type { Contact, Order, PaymentGateway, RewardCodes, SalesStore } from './types';
 
 export type PaymentMethod = 'stripe' | 'demo';
 
@@ -20,9 +22,16 @@ const saleOf = (slug: string) => {
   return SALES[slug]!;
 };
 
+/** Un cod personal din puncte se adaugă temporar la codurile vânzării. */
+const withReward = (sale: ReturnType<typeof saleOf>, code: string, reward?: Promo) =>
+  reward && !Object.hasOwn(sale.promos, code) ? { ...sale, promos: { ...sale.promos, [code]: reward } } : sale;
+
 const newId = (bytes: number) => randomBytes(bytes).toString('hex');
 
 export class Sales {
+  /** Codurile de reducere luate pe puncte; fără ele merg doar codurile organizatorului. */
+  rewards?: RewardCodes;
+
   constructor(
     readonly store: SalesStore,
     /** undefined când nu există o cheie Stripe de test. */
@@ -72,8 +81,10 @@ export class Sales {
   }
 
   async promo(id: string, userId: string, code: string): Promise<void> {
+    const clean = cleanPromo(code);
+    const reward = clean && this.rewards ? await this.rewards.find(clean, userId) : undefined;
     await this.change(id, userId, (state, order) => {
-      const sale = saleOf(order.slug);
+      const sale = withReward(saleOf(order.slug), clean, reward);
       applyPromo(sale, state, id, code);
       const { promo } = state.holds[id]!;
       const changed = { ...order, ...totals(sale, order.items, promo) };
@@ -130,6 +141,14 @@ export class Sales {
       settle(state, id);
       return this.paid(order);
     });
+    await this.useReward(id);
+  }
+
+  /** După plată, codul personal din puncte nu mai poate fi folosit. */
+  private async useReward(id: string): Promise<void> {
+    const order = await this.store.order(id);
+    if (order?.status !== 'paid' || !order.promo || !this.rewards) return;
+    if (!Object.hasOwn(saleOf(order.slug).promos, order.promo)) await this.rewards.redeem(order.promo, id);
   }
 
   /** Renunță la comandă și eliberează locurile; o plată deja făcută câștigă. */
@@ -207,8 +226,8 @@ export class Sales {
   }
 
   /** Aduce comanda la starea plății. Sigur de apelat de oricâte ori. */
-  private sync(order: Order, session: Awaited<ReturnType<PaymentGateway['get']>>): Promise<void> {
-    return this.store.transact(order.slug, order.id, (state, latest) => {
+  private async sync(order: Order, session: Awaited<ReturnType<PaymentGateway['get']>>): Promise<void> {
+    await this.store.transact(order.slug, order.id, (state, latest) => {
       const ours = latest?.payment?.kind === 'stripe' && latest.payment.session === session.id;
       if (!latest || !ours || latest.status !== 'open' || session.status === 'open') {
         return { result: undefined };
@@ -221,6 +240,7 @@ export class Sales {
       }
       return { result: undefined, order: this.paid(latest) };
     });
+    await this.useReward(order.id);
   }
 
   /** Schimbă o comandă încă rezervată și neplătită a utilizatorului. */

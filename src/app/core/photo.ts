@@ -20,3 +20,21 @@ export async function toSquareJpeg(file: File): Promise<Blob> {
     ),
   );
 }
+
+/** Pentru postări: păstrează proporțiile, micșorează latura mare și scoate metadatele. */
+export async function toJpeg(file: File, maxSide = 1080): Promise<Blob> {
+  const image = await createImageBitmap(file);
+  const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(image.width * scale);
+  canvas.height = Math.round(image.height * scale);
+  canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
+  image.close();
+  return new Promise((resolve, reject) =>
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('Imaginea nu a putut fi convertită.'))),
+      'image/jpeg',
+      0.8,
+    ),
+  );
+}

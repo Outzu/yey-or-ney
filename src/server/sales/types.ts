@@ -1,4 +1,4 @@
-import type { Items, SaleState, Totals } from '@/domain/sales';
+import type { Items, Promo, SaleState, Totals } from '@/domain/sales';
 
 export interface Contact {
   name: string;
@@ -41,6 +41,14 @@ export interface SalesStore {
   byUser(userId: string): Promise<Order[]>;
   paidFor(slug: string): Promise<Order[]>;
   open(): Promise<Order[]>;
+}
+
+/** Coduri personale, de o singură folosință, luate pe puncte. */
+export interface RewardCodes {
+  /** Reducerea codului, dacă e al cumpărătorului și nefolosit. */
+  find(code: string, userId: string): Promise<Promo | undefined>;
+  /** Marchează codul ca folosit de comanda plătită. */
+  redeem(code: string, orderId: string): Promise<void>;
 }
 
 export interface PaymentSession {

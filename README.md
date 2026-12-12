@@ -36,6 +36,14 @@ Stocul, rezervările de 10 minute, sala de așteptare și codurile promo ale unu
 document, schimbat doar în tranzacții (`src/domain/sales.ts`), deci nu se pot vinde mai multe bilete decât există.
 Când rezervarea expiră, sesiunea Stripe este închisă întâi și abia apoi se eliberează locurile.
 
+## Feed
+
+Postări și recenzii cu stele (1–5) și poze, aprecieri, comentarii și notificări. Poți posta și comenta doar la
+evenimentele pentru care ai bilet plătit: serverul verifică în comenzi, nu se bazează pe browser. Stelele se dau
+după ce a început evenimentul. Primești puncte pentru profil (poză, artiști, oraș, profil public) și pentru prima
+recenzie la fiecare eveniment, iar pe puncte iei coduri `PCT-…`: personale, de o singură folosință, valabile la
+orice eveniment cu bilete. Fără conturi, feed-ul arată doar postările demo.
+
 ## Cum e organizat
 
 | Folder | Ce conține |

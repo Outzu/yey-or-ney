@@ -6,7 +6,10 @@ import type {
   AccountData,
   EventCardData,
   EventDetailsData,
+  FeedData,
+  NotificationData,
   OrderData,
+  RewardsData,
   GroupData,
   GroupView,
   GroupsData,
@@ -80,6 +83,19 @@ const invite: ResolveFn<InviteData | null> = (route) =>
 
 const groupPage = () => import('./pages/group-page').then((m) => m.GroupPage);
 
+const feed: ResolveFn<FeedData> = (route) => {
+  const slug = route.queryParams['eveniment'];
+  return inject(HttpClient).get<FeedData>('/api/feed', { params: slug ? { eveniment: slug } : {} });
+};
+
+/** Notificările și punctele cer un cont; vizitatorii ajung la autentificare. */
+const signedIn = <T>(url: string): ResolveFn<T> => () => {
+  const router = inject(Router);
+  return inject(HttpClient)
+    .get<T | null>(url)
+    .pipe(map((data) => data ?? new RedirectCommand(router.parseUrl('/cont'))));
+};
+
 // Paginile deschise mai rar se descarcă la cerere.
 export const routes: Routes = [
   {
@@ -143,6 +159,24 @@ export const routes: Routes = [
     path: 'credite-foto',
     loadComponent: () => import('./pages/photo-credits-page').then((m) => m.PhotoCreditsPage),
     resolve: { credits: photoCredits },
+  },
+  {
+    path: 'feed',
+    loadComponent: () => import('./pages/feed-page').then((m) => m.FeedPage),
+    resolve: { feed },
+    runGuardsAndResolvers: 'always',
+  },
+  {
+    path: 'notificari',
+    loadComponent: () => import('./pages/notifications-page').then((m) => m.NotificationsPage),
+    resolve: { notifications: signedIn<NotificationData[]>('/api/notifications') },
+    runGuardsAndResolvers: 'always',
+  },
+  {
+    path: 'puncte',
+    loadComponent: () => import('./pages/rewards-page').then((m) => m.RewardsPage),
+    resolve: { rewards: signedIn<RewardsData>('/api/rewards') },
+    runGuardsAndResolvers: 'always',
   },
   {
     path: 'grupuri',

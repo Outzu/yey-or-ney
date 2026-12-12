@@ -1,0 +1,86 @@
+import type { NotificationKind } from '@/domain/api';
+
+export interface PostRecord {
+  id: string;
+  slug: string;
+  /** Id-ul contului sau „demo:<fan>” pentru postările inventate. */
+  authorId: string;
+  text: string;
+  stars: number | null;
+  /** Versiunea fotografiei; imaginea stă separat. */
+  photo?: string;
+  likes: string[];
+  createdAt: string;
+}
+
+export interface CommentRecord {
+  id: string;
+  postId: string;
+  authorId: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface NotificationRecord {
+  id: string;
+  userId: string;
+  kind: NotificationKind;
+  actorId: string;
+  postId?: string;
+  slug?: string;
+  points?: number;
+  /** Pentru ce s-au primit punctele: photo, taste, city, public sau review. */
+  reason?: string;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface RewardCode {
+  code: string;
+  userId: string;
+  percent: number;
+  createdAt: string;
+  /** Comanda plătită cu el; codul nu mai poate fi folosit. */
+  usedBy?: string;
+}
+
+export interface PointsRecord {
+  userId: string;
+  /** Ce s-a acordat deja: cheie -> puncte. Cheile nu se repetă. */
+  earned: Record<string, number>;
+  spent: number;
+}
+
+/** Firestore în realitate, memorie în teste și cu LOCAL_ACCOUNTS. */
+export interface FeedStore {
+  posts(slug?: string): Promise<PostRecord[]>;
+  post(id: string): Promise<PostRecord | undefined>;
+  /** Creează postarea dacă nu există; folosit pentru cele demo. */
+  ensurePost(post: PostRecord): Promise<void>;
+  createPost(post: PostRecord): Promise<void>;
+  setPhoto(id: string, jpeg: Buffer, version: string): Promise<void>;
+  photo(id: string): Promise<Buffer | undefined>;
+  deletePost(id: string): Promise<void>;
+  /** Întoarce noua stare: true dacă acum e apreciată. */
+  toggleLike(id: string, userId: string): Promise<{ liked: boolean; likes: number } | undefined>;
+
+  comments(postIds: string[]): Promise<CommentRecord[]>;
+  ensureComment(comment: CommentRecord): Promise<void>;
+  addComment(comment: CommentRecord): Promise<void>;
+
+  notifications(userId: string): Promise<NotificationRecord[]>;
+  notify(notification: NotificationRecord): Promise<void>;
+  markRead(userId: string): Promise<void>;
+
+  points(userId: string): Promise<PointsRecord>;
+  /** Întoarce false dacă cheia a fost deja acordată. */
+  award(userId: string, key: string, points: number): Promise<boolean>;
+  /** Scade punctele și salvează codul, atomic; false dacă nu sunt destule. */
+  redeem(code: RewardCode, cost: number): Promise<boolean>;
+  rewardCode(code: string): Promise<RewardCode | undefined>;
+  rewardCodes(userId: string): Promise<RewardCode[]>;
+  useRewardCode(code: string, orderId: string): Promise<void>;
+
+  /** La ștergerea contului: postările, comentariile, aprecierile, notificările și punctele lui. */
+  removeUser(userId: string): Promise<void>;
+}

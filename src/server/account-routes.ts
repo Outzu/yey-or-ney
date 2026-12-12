@@ -9,6 +9,7 @@ import { SESSION_MS } from './accounts/service';
 import { PROVIDERS, type UserChanges, type UserRecord } from './accounts/types';
 import { currentUser, readFound } from './api';
 import { env } from './env';
+import { feed } from './feed';
 import { groups } from './groups';
 import { MAX_NAME } from './groups/service';
 import { COOKIES, readCookie } from './preferences';
@@ -224,6 +225,7 @@ accountRoutes.delete('/account', json, withUser(async (user, req, res) => {
   if (req.body?.confirm !== user.handle) return void res.sendStatus(400);
   await sales()?.forget(user.id);
   await groups()?.removeUser(user.id);
+  await feed()?.removeUser(user.id);
   await accounts()!.delete(user);
   res.clearCookie(COOKIES.found, cookie).clearCookie(COOKIES.session, cookie).sendStatus(204);
 }));
