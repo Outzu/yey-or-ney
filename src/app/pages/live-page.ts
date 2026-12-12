@@ -13,6 +13,11 @@ import { liveTexts } from '../core/live-texts';
 import { addTiles, esc, loadLeaflet } from '../ui/leaflet';
 import { SignInPanel } from '../ui/sign-in-panel';
 
+/** De la câți oameni pe m² pătratul e roșu de tot. */
+const PACKED = 2;
+/** Cât de departe își întinde oamenii un pătrat de la server, în metri. */
+const SPREAD = 10;
+
 interface Layers { L: typeof Leaflet; map: Leaflet.Map; site: Leaflet.LayerGroup; heat: HTMLCanvasElement; roads: Leaflet.LayerGroup; friends: Leaflet.LayerGroup }
 
 /** Stilurile sunt globale (prefix yn-live) pentru că Leaflet își creează singur elementele. */
@@ -75,6 +80,7 @@ interface Layers { L: typeof Leaflet; map: Leaflet.Map; site: Leaflet.LayerGroup
     </div>
     <ul class="yn-live-legend muted small">
       <li><i class="heat"></i> {{ t.legendHeat }}</li>
+      <li>{{ t.square(square()) }}</li>
       <li><i class="road"></i> {{ t.legendRoad }}</li>
       <li><i class="friend"></i> {{ t.legendFriend }}</li>
     </ul>
@@ -148,6 +154,8 @@ export class LivePage {
   protected readonly i18n = inject(I18n);
   /** true când harta arată drumurile, nu incinta. */
   protected readonly roads = signal(false);
+  /** Latura unui pătrat din grilă, în metri, la zoomul de acum. */
+  protected readonly square = signal(1);
 
   /** Densitatea cu două zecimale, scrisă după limbă (0,35 sau 0.35). */
   protected perM2(value: number): string {
@@ -182,7 +190,7 @@ export class LivePage {
       const L = await loadLeaflet();
       if (destroyRef.destroyed) return;
       const map = L.map(this.element().nativeElement);
-      addTiles(L, map);
+      addTiles(L, map, 21);
       // Mulțimea e pictată pe o pânză așezată peste hartă și refăcută după fiecare mutare.
       const heat = L.DomUtil.create('canvas', 'yn-live-heat leaflet-zoom-hide', map.createPane('heat'));
       map.getPane('heat')!.style.zIndex = '350';
@@ -235,15 +243,15 @@ export class LivePage {
     canvas.height = 1;
     const ctx = canvas.getContext('2d')!;
     const ramp = ctx.createLinearGradient(0, 0, 256, 0);
-    for (const [stop, colour] of [[0, '#16a34a'], [0.3, '#4ade80'], [0.55, '#facc15'], [0.78, '#fb923c'], [1, '#ef4444']] as const) ramp.addColorStop(stop, colour);
+    for (const [stop, colour] of [[0, '#16a34a'], [0.25, '#4ade80'], [0.5, '#facc15'], [0.75, '#fb923c'], [1, '#ef4444']] as const) ramp.addColorStop(stop, colour);
     ctx.fillStyle = ramp;
     ctx.fillRect(0, 0, 256, 1);
     return (this.palette = ctx.getImageData(0, 0, 256, 1).data);
   }
 
   /**
-   * Heatmap: fiecare pătrat lasă o pată moale, petele se adună, iar suma devine culoare.
-   * Totul e tăiat pe conturul incintei, ca mulțimea să nu curgă peste gard.
+   * Incinta împărțită în pătrate de 1 m², fiecare colorat după câți oameni stau pe el.
+   * Când harta e prea departe ca un metru să se vadă, pătratele cresc (2, 5, 10 m), iar eticheta de pe hartă spune cât au.
    */
   private paint(L: typeof Leaflet, map: Leaflet.Map, canvas: HTMLCanvasElement, d: LiveData) {
     const size = map.getSize();
@@ -253,49 +261,56 @@ export class LivePage {
     canvas.style.width = `${size.x}px`;
     canvas.style.height = `${size.y}px`;
     L.DomUtil.setPosition(canvas, map.containerPointToLayerPoint([0, 0]));
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx || !canvas.width || !canvas.height || d.heat.length === 0) return;
+    const ctx = canvas.getContext('2d');
+    const edge = d.site.perimeter;
+    if (!ctx || !canvas.width || !canvas.height || d.heat.length === 0 || edge.length < 3) return;
 
-    // Câți pixeli are un metru la zoomul de acum; pata acoperă și pătratele vecine, ca să se lege între ele.
-    const metre = (2 ** (map.getZoom() + 8)) / (40075016.686 * Math.cos((d.event.lat * Math.PI) / 180));
-    const radius = Math.max(14, 46 * metre) * scale;
-    const most = Math.max(1, ...d.heat.map((cell) => cell.people));
-    for (const cell of d.heat) {
-      const { x, y } = map.latLngToContainerPoint([cell.lat, cell.lng]);
-      const [cx, cy] = [x * scale, y * scale];
-      const spot = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
-      spot.addColorStop(0, `rgb(0 0 0 / ${0.12 + 0.5 * Math.sqrt(cell.people / most)})`);
-      spot.addColorStop(1, 'rgb(0 0 0 / 0)');
-      ctx.fillStyle = spot;
-      ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
-    }
-    if (d.site.perimeter.length > 2) {
-      ctx.globalCompositeOperation = 'destination-in';
-      ctx.fillStyle = '#000';
-      ctx.beginPath();
-      for (const point of d.site.perimeter) {
-        const { x, y } = map.latLngToContainerPoint([point.lat, point.lng]);
-        ctx.lineTo(x * scale, y * scale);
-      }
-      ctx.closePath();
-      ctx.fill();
-      ctx.globalCompositeOperation = 'source-over';
-    }
+    // Totul se socotește în metri față de centrul evenimentului: est și nord.
+    const north = 111_320;
+    const east = north * Math.cos((d.event.lat * Math.PI) / 180);
+    const metres = ({ lat, lng }: { lat: number; lng: number }) => [(lng - d.event.lng) * east, (lat - d.event.lat) * north] as const;
+    const pixels = (2 ** (map.getZoom() + 8)) / (40_075_016.686 * Math.cos((d.event.lat * Math.PI) / 180));
+    const origin = map.latLngToContainerPoint([d.event.lat, d.event.lng]);
+    const step = [1, 2, 5, 10, 20].find((side) => side * pixels >= 3) ?? 50;
+    this.square.set(step);
 
-    const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const pixels = image.data;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.beginPath();
+    const corners = edge.map(metres);
+    for (const [x, y] of corners) ctx.lineTo(origin.x + x * pixels, origin.y - y * pixels);
+    ctx.closePath();
+    ctx.clip();
+
+    // Doar pătratele care se văd și care ating incinta.
+    const xs = corners.map(([x]) => x);
+    const ys = corners.map(([, y]) => y);
+    const from = (low: number, seen: number) => Math.floor(Math.max(low, seen) / step) * step;
+    const left = from(Math.min(...xs), -origin.x / pixels);
+    const right = Math.min(Math.max(...xs), (size.x - origin.x) / pixels);
+    const bottom = from(Math.min(...ys), (origin.y - size.y) / pixels);
+    const top = Math.min(Math.max(...ys), origin.y / pixels);
+
+    // Fiecare pătrat de 22 m primit de la server își întinde oamenii în jur, ca densitatea să scadă lin spre margini.
+    const spread = 2 * SPREAD ** 2;
+    const far = 9 * SPREAD ** 2;
+    const crowd = d.heat.map((cell) => [...metres(cell), cell.people / (Math.PI * spread)] as const);
     const colours = this.colours();
-    for (let i = 0; i < pixels.length; i += 4) {
-      const heat = pixels[i + 3]!;
-      if (heat === 0) continue;
-      const at = Math.min(255, Math.round(heat * 1.15)) * 4;
-      pixels[i] = colours[at]!;
-      pixels[i + 1] = colours[at + 1]!;
-      pixels[i + 2] = colours[at + 2]!;
-      // Marginile rămân străvezii, miezul aproape plin.
-      pixels[i + 3] = Math.min(215, heat * 2.6);
+    const side = step * pixels;
+    // Linia dintre pătrate: un fir subțire, doar când pătratul e destul de mare ca să nu-l mănânce.
+    const gap = side >= 4 ? 0.6 : 0;
+    for (let x = left; x < right; x += step) {
+      for (let y = bottom; y < top; y += step) {
+        let people = 0;
+        for (const [cx, cy, weight] of crowd) {
+          const away = (cx - x - step / 2) ** 2 + (cy - y - step / 2) ** 2;
+          if (away < far) people += weight * Math.exp(-away / spread);
+        }
+        if (people < 0.03) continue;
+        const at = Math.min(255, Math.round((people / PACKED) * 255)) * 4;
+        ctx.fillStyle = `rgb(${colours[at]} ${colours[at + 1]} ${colours[at + 2]} / ${Math.min(0.85, 0.32 + people * 0.4)})`;
+        ctx.fillRect(origin.x + x * pixels, origin.y - (y + step) * pixels, side - gap, side - gap);
+      }
     }
-    ctx.putImageData(image, 0, 0);
   }
 
   private draw({ L, site, heat, roads, friends }: Layers, d: LiveData) {
