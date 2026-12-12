@@ -114,7 +114,7 @@ accountRoutes.get('/auth/:provider/callback', async (req, res) => {
       const found = await readYouTubeArtists(await finishYouTube(code, pending.verifier));
       // Tokenul se aruncă aici. Artiștii așteaptă confirmarea în chestionar; punctul ține lista goală vizibilă.
       res.cookie(COOKIES.youtube, `.${found.join('.')}`, { ...cookie, maxAge: TEN_MINUTES });
-      return res.redirect('/gusturi');
+      return res.redirect('/?gusturi=artisti');
     }
     const identity = await finishOAuth(provider, code, pending.verifier);
     const user = await currentUser(cookiesOf(req));
@@ -122,7 +122,7 @@ accountRoutes.get('/auth/:provider/callback', async (req, res) => {
     if ('error' in result) return fail('alt-cont');
     if (!user) await startSession(res, result.userId);
     const ask = !user && (await accounts()!.needsTaste(result.userId));
-    res.redirect(ask ? '/gusturi' : '/cont');
+    res.redirect(ask ? '/?gusturi=1' : '/cont');
   } catch (error) {
     console.error(`Conectarea ${service} a eșuat:`, error instanceof Error ? error.message : error);
     fail(service === 'youtube' ? 'youtube' : 'esuat');

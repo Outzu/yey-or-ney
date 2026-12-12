@@ -35,7 +35,9 @@ import { Logo } from './logo';
         <nav [attr.aria-label]="t.account">
           <h2>{{ t.account }}</h2>
           <a routerLink="/cont">{{ session.current().user ? i18n.t().account.title : nav.signIn }}</a>
-          <a routerLink="/gusturi">{{ t.taste }}</a>
+          @if (session.current().user) {
+            <a [routerLink]="[]" [queryParams]="{ gusturi: 1 }" queryParamsHandling="merge">{{ t.taste }}</a>
+          }
         </nav>
         <nav [attr.aria-label]="t.project">
           <h2>{{ t.project }}</h2>

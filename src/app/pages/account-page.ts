@@ -63,7 +63,7 @@ export class AccountPage {
 
   protected async signInLocally() {
     if (await this.run(() => this.http.post('/api/auth/local', {}))) {
-      await this.router.navigateByUrl('/gusturi');
+      await this.router.navigateByUrl('/?gusturi=1');
     }
   }
 

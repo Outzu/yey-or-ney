@@ -51,7 +51,7 @@ const UPCOMING = 4;
     <app-search-box />
 
     @if (user?.hasTaste === false) {
-      <p class="panel prompt">{{ t.noTaste }} <a class="button primary" routerLink="/gusturi">{{ t.chooseArtists }}</a></p>
+      <p class="panel prompt">{{ t.noTaste }} <a class="button primary" [routerLink]="[]" [queryParams]="{ gusturi: 1 }" queryParamsHandling="merge">{{ t.chooseArtists }}</a></p>
     }
 
     <!-- Cu un filtru sau cu harta deschisă, rezultatele vin imediat sub căutare. -->

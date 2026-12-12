@@ -7,12 +7,13 @@ import { I18n } from './core/i18n';
 import { Session } from './core/session';
 import { Logo } from './ui/logo';
 import { SiteFooter } from './ui/site-footer';
+import { TasteDialog } from './ui/taste-dialog';
 
 @Component({
   selector: 'app-root',
   imports: [
     Logo, LucideCalendarDays, LucideChevronRight, LucideMenu, LucideSparkles, LucideUser, LucideX,
-    RouterLink, RouterLinkActive, RouterOutlet, SiteFooter,
+    RouterLink, RouterLinkActive, RouterOutlet, SiteFooter, TasteDialog,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app.css',
