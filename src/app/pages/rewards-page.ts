@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { LucideCheck, LucideCoins, LucideCopy, LucideTicketPercent } from '@lucide/angular';
@@ -51,10 +51,10 @@ import { I18n } from '../core/i18n';
       <p class="muted small">{{ t.dailyCap(r.today, r.dailyCap) }} {{ t.rules }}</p>
       <h3>{{ t.onceTitle }}</h3>
       <ul class="steps">
-        @for (step of r.steps; track step.kind) {
+        @for (step of steps(); track step.kind) {
           <li [class.done]="step.done">
             <span class="check" aria-hidden="true">@if (step.done) { <svg lucideCheck [size]="16"></svg> }</span>
-            <span class="label">{{ t.steps[step.kind] }}</span>
+            <span class="label">{{ t.steps[step.kind] }} @if (step.progress) { <small class="muted">{{ step.progress }}</small> }</span>
             <strong>+{{ step.points }}</strong>
             @if (step.done) { <span class="visually-hidden">{{ t.done }}</span> }
           </li>
@@ -139,6 +139,21 @@ import { I18n } from '../core/i18n';
 export class RewardsPage {
   readonly rewards = input.required<RewardsData>();
   protected readonly texts = feedTexts();
+  /** Cele opt întrebări cu da și nu stau pe un singur rând. */
+  protected readonly steps = computed(() => {
+    const isAsk = (step: { kind: string }) => step.kind.startsWith('ask-');
+    const asks = this.rewards().steps.filter(isAsk);
+    const done = asks.filter((step) => step.done).length;
+    const ask = {
+      kind: 'ask',
+      points: asks.reduce((sum, step) => sum + step.points, 0),
+      done: done === asks.length,
+      progress: `${done}/${asks.length}`,
+    };
+    return this.rewards().steps.flatMap((step) =>
+      !isAsk(step) ? [{ ...step, progress: '' }] : step === asks[0] ? [ask] : [],
+    );
+  });
   protected readonly i18n = inject(I18n);
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);

@@ -1,6 +1,8 @@
+import { isTeam, type TeamId } from './teams';
 import { fold } from './text';
 import { GENRES, type Artist, type Genre, type Taste } from './types';
 
+/** De la atâția artiști se plătesc punctele pentru artiști și are rost să întrebăm de favoriți. */
 export const MIN_ARTISTS = 3;
 export const MAX_ARTISTS = 60;
 export const MAX_FAVOURITES = 3;
@@ -143,8 +145,41 @@ export type Travel = (typeof TRAVEL)[number];
 /** Cât dă cel mult pe un bilet, în lei; 0 = nu contează. */
 export const BUDGETS = [100, 250, 500, 0] as const;
 
+/**
+ * Întrebările cu da și nu. „Da” bifează genurile rămase alese, „Nu” le refuză pe toate.
+ * Sub fiecare „da” se propun artiștii al căror gen principal (primul) e printre ele.
+ */
+export const QUESTIONS = {
+  manele: ['manele'],
+  rock: ['rock', 'metal', 'indie'],
+  hiphop: ['hiphop', 'trap'],
+  electronic: ['edm', 'house', 'techno', 'dnb'],
+  pop: ['pop'],
+  jazz: ['jazz', 'soul', 'folk'],
+  standup: ['standup'],
+  theatre: ['theatre'],
+} as const satisfies Record<string, readonly Genre[]>;
+export type Question = keyof typeof QUESTIONS;
+export const QUESTION_IDS = Object.keys(QUESTIONS) as Question[];
+
+/** S-a răspuns la întrebare, cu da sau cu nu. */
+export const hasAnswered = (question: Question, prefs: FanPrefs = {}) =>
+  QUESTIONS[question].some((genre) => prefs.genres?.includes(genre) || prefs.refused?.includes(genre));
+
+/** Știm destul ca scorurile să însemne ceva. */
+export const knowsFan = (taste: Taste, prefs: FanPrefs = {}) =>
+  Object.keys(taste).length > 0 || !!prefs.genres?.length || isTeam(prefs.team);
+
+/** A trecut prin chestionar, chiar dacă a răspuns numai cu nu. */
+export const tookQuiz = (taste: Taste, prefs: FanPrefs = {}) =>
+  knowsFan(taste, prefs) || !!prefs.refused?.length || prefs.team !== undefined;
+
 export interface FanPrefs {
   genres?: Genre[];
+  /** Genurile la care a răspuns „nu”. */
+  refused?: Genre[];
+  /** Echipa favorită; none = a spus că nu ține cu niciuna. */
+  team?: TeamId | 'none';
   nights?: Night[];
   travel?: Travel;
   budget?: number;
@@ -158,12 +193,23 @@ const subset = <T extends string>(value: unknown, known: readonly T[]): T[] | un
 /** Doar câmpurile trimise, validate; undefined dacă ceva e greșit sau nu s-a trimis nimic. */
 export function parsePrefs(body: unknown): FanPrefs | undefined {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) return undefined;
-  const { genres, nights, travel, budget } = body as Record<string, unknown>;
+  const { genres, refused, team, nights, travel, budget } = body as Record<string, unknown>;
   const prefs: FanPrefs = {};
   if (genres !== undefined) {
     const parsed = subset(genres, GENRES);
     if (!parsed) return undefined;
     prefs.genres = parsed;
+  }
+  if (refused !== undefined) {
+    const parsed = subset(refused, GENRES);
+    if (!parsed) return undefined;
+    // Același gen nu poate fi și plăcut, și refuzat.
+    if (parsed.some((genre) => prefs.genres?.includes(genre))) return undefined;
+    prefs.refused = parsed;
+  }
+  if (team !== undefined) {
+    if (team !== 'none' && !isTeam(team)) return undefined;
+    prefs.team = team;
   }
   if (nights !== undefined) {
     const parsed = subset(nights, NIGHTS);

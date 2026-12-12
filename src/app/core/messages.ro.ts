@@ -170,7 +170,7 @@ export const ro = {
     sections: [
       {
         title: 'Ce păstrăm',
-        text: 'Numele afișat, orașul și fotografia dacă le adaugi, artiștii pe care îi alegi, răspunsurile din chestionar (genurile, felul de seară preferat, cât de departe mergi și bugetul pe bilet), setările profilului și identificatorul contului Google sau Spotify cu care intri. Datele stau în Firebase, iar baza de date este în Uniunea Europeană. Nu le vindem și nu le dăm rețelelor de publicitate.',
+        text: 'Numele afișat, orașul și fotografia dacă le adaugi, artiștii pe care îi alegi, răspunsurile din chestionar (echipa favorită, genurile care îți plac sau nu, felul de seară preferat, cât de departe mergi și bugetul pe bilet), setările profilului și identificatorul contului Google sau Spotify cu care intri. Datele stau în Firebase, iar baza de date este în Uniunea Europeană. Nu le vindem și nu le dăm rețelelor de publicitate.',
       },
       {
         title: 'Bilete',
@@ -379,6 +379,7 @@ export const ro = {
   },
   reason: {
     frequent: (artist: string) => `Asculți frecvent ${artist}`,
+    team: (team: string) => `Ții cu ${team}`,
     listed: (artist: string) => `${artist} e printre artiștii tăi`,
     similar: (artist: string, to: string) => `${artist} seamănă cu ${to}, pe care îl asculți`,
     genre: (genre: Genre) => `Asculți des ${genres[genre]}`,

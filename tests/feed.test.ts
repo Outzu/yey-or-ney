@@ -157,7 +157,7 @@ describe('Feed', () => {
   });
 
   it('acordă puncte pentru profil și le transformă într-un cod de reducere', async () => {
-    const full = user('ana', { photo: 'v1', taste: { ian: 1 }, city: 'Cluj-Napoca', isPublic: true });
+    const full = user('ana', { photo: 'v1', taste: { ian: 1, azteca: 0.45, deliric: 0.45 }, city: 'Cluj-Napoca', isPublic: true });
     // Un favorit (pondere 1) înseamnă și pasul „favoriți” din chestionar.
     const profile = EARN.photo + EARN.taste + EARN.city + EARN.public + EARN.favourites;
     let rewards = await feed.rewards(full);
@@ -304,8 +304,13 @@ describe('Feed', () => {
 
     it('plătește fiecare pas din chestionar o dată, chiar dacă răspunsurile se schimbă', async () => {
       const answered = (extra: Partial<UserRecord>) => user('ana', extra);
-      expect(await feed.syncProfile(answered({ prefs: { genres: ['rock'] } }), true)).toBe(EARN.genres);
-      expect(await feed.syncProfile(answered({ prefs: { genres: ['jazz', 'pop'] } }), true)).toBe(0);
+      expect(await feed.syncProfile(answered({ prefs: { team: 'fcsb' } }), true)).toBe(EARN.team);
+      expect(await feed.syncProfile(answered({ prefs: { team: 'none' } }), true)).toBe(0);
+      // „Nu” se plătește la fel ca „da”, iar schimbarea răspunsului nu mai aduce nimic.
+      expect(await feed.syncProfile(answered({ prefs: { refused: ['manele'] } }), true)).toBe(EARN['ask-manele']);
+      expect(await feed.syncProfile(answered({ prefs: { genres: ['manele', 'metal'] } }), true)).toBe(EARN['ask-rock']);
+      // Sub trei artiști nu se plătește.
+      expect(await feed.syncProfile(answered({ taste: { a: 0.45, b: 0.45 } }), true)).toBe(0);
       expect(await feed.syncProfile(answered({ taste: { a: 0.45, b: 0.45, c: 0.45 } }), true)).toBe(EARN.taste);
       expect(await feed.syncProfile(answered({ taste: { a: 1, b: 0.45, c: 0.45 } }), true)).toBe(EARN.favourites);
       expect(await feed.syncProfile(answered({ prefs: { nights: ['club'] } }), true)).toBe(EARN.nights);
@@ -314,8 +319,13 @@ describe('Feed', () => {
       expect(await feed.syncProfile(answered({ prefs: { travel: 'far', budget: 0 }, city: 'Iași' }), true)).toBe(EARN.plans + EARN.city);
       const all = answered({
         taste: { a: 1, b: 0.45, c: 0.45 }, city: 'Sibiu',
-        prefs: { genres: ['techno'], nights: ['festival'], travel: 'local', budget: 100 },
+        prefs: {
+          team: 'none', genres: ['techno', 'rock', 'pop', 'trap'], refused: ['manele', 'jazz', 'soul', 'folk', 'standup', 'theatre'],
+          nights: ['festival'], travel: 'local', budget: 100,
+        },
       });
+      // Au rămas șase întrebări: hip-hop, electronică, pop, jazz, stand-up și teatru.
+      expect(await feed.syncProfile(all, true)).toBe(6);
       expect(await feed.syncProfile(all, true)).toBe(0);
       // „quiet” e pentru chestionar, care arată punctele pe loc.
       expect(await feed.notifications(ana)).toEqual([]);

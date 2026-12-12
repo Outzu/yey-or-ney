@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   CITY_AT, distanceKm, eventFormat, FIT, fitEvent, genreProfile, matchArtist, matchEvent, verdictFor,
 } from "@/domain/matching";
-import { parsePrefs } from "@/domain/taste";
+import { ARTISTS } from "@/data/artists";
+import { parsePrefs, QUESTION_IDS, QUESTIONS } from "@/domain/taste";
+import { TEAM_IDS } from "@/domain/teams";
+import { GENRES } from "@/domain/types";
 import { CITIES } from "@/domain/types";
 import type { Artist } from "@/domain/types";
 
@@ -147,10 +150,59 @@ describe("genurile bifate în chestionar", () => {
 
   it("ridică evenimentul chiar fără niciun artist ales", () => {
     expect(matchEvent(lineup("kabel", "volt"), {}, catalog).verdict).toBe("no");
-    const match = matchEvent(lineup("kabel", "volt"), {}, catalog, ["techno"]);
+    const match = matchEvent(lineup("kabel", "volt"), {}, catalog, { genres: ["techno"] });
     expect(match).toMatchObject({ score: 45, verdict: "maybe", reason: { kind: "chosen", genre: "techno" } });
     // Un gen bifat nu ajunge singur la GO: pentru asta e nevoie de artiști.
-    expect(matchEvent(lineup("kabel"), {}, catalog, ["techno"]).verdict).toBe("maybe");
+    expect(matchEvent(lineup("kabel"), {}, catalog, { genres: ["techno"] }).verdict).toBe("maybe");
+  });
+});
+
+describe("genurile refuzate", () => {
+  it("scot artiștii genului din recomandări, dar nu și pe cei aleși", () => {
+    const refused = ["manele"] as const;
+    // Fără refuz, Guță ar avea 80 pentru că seamănă cu Salam.
+    expect(matchArtist(get("guta"), { salam: 1 }, catalog, undefined, [], refused)).toEqual({
+      artistId: "guta", score: 0, reason: { kind: "none" },
+    });
+    expect(matchArtist(get("salam"), { salam: 1 }, catalog, undefined, [], refused).score).toBe(100);
+  });
+  it("se uită la genul principal, nu la toate", () => {
+    // Volt e întâi techno, apoi house.
+    expect(matchArtist(get("volt"), {}, catalog, undefined, ["techno"], ["house"]).score).toBe(45);
+    expect(matchArtist(get("volt"), {}, catalog, undefined, ["house"], ["techno"]).score).toBe(0);
+  });
+});
+
+describe("echipa favorită", () => {
+  const teams = new Map([...catalog, ...["fcsb", "cfr-cluj", "voluntari"].map((id) => [id, artist(id, ["sport"])] as const)]);
+  it("duce la GO meciurile ei, iar pe celelalte la MAYBE", () => {
+    expect(matchEvent(lineup("fcsb", "cfr-cluj"), {}, teams, { team: "fcsb" })).toMatchObject({
+      verdict: "go", reason: { kind: "team", artist: "FCSB" },
+    });
+    expect(matchEvent(lineup("cfr-cluj", "voluntari"), {}, teams, { team: "fcsb" }).verdict).toBe("maybe");
+    expect(matchEvent(lineup("fcsb", "cfr-cluj"), {}, teams, { team: "none" }).score).toBe(0);
+  });
+  it("nu schimbă scorurile la muzică", () => {
+    const taste = { salam: 0.45 };
+    expect(matchEvent(lineup("minune", "trio"), taste, teams, { team: "fcsb" })).toEqual(
+      matchEvent(lineup("minune", "trio"), taste, teams),
+    );
+  });
+});
+
+describe("catalogul chestionarului", () => {
+  it("are toate echipele, la sport", () => {
+    for (const id of TEAM_IDS) expect(ARTISTS.find((known) => known.id === id)?.genres, id).toEqual(["sport"]);
+    expect(TEAM_IDS).toHaveLength(16);
+  });
+  it("are artiști la fiecare întrebare și nu pune un gen la două întrebări", () => {
+    for (const id of QUESTION_IDS) {
+      const genres: readonly string[] = QUESTIONS[id];
+      expect(ARTISTS.filter((known) => !known.fictional && genres.includes(known.genres[0]!)).length, id).toBeGreaterThanOrEqual(3);
+    }
+    const all = QUESTION_IDS.flatMap((id) => [...QUESTIONS[id]]);
+    expect(new Set([...all, "sport"])).toEqual(new Set(GENRES));
+    expect(all).toHaveLength(GENRES.length - 1);
   });
 });
 
@@ -258,10 +310,12 @@ describe("parsePrefs", () => {
       genres: ["rock", "jazz"], nights: ["club"], travel: "near", budget: 250,
     });
     expect(parsePrefs({ genres: [] })).toEqual({ genres: [] });
+    expect(parsePrefs({ team: "none", refused: ["manele"] })).toEqual({ team: "none", refused: ["manele"] });
     expect(parsePrefs({ budget: 0 })).toEqual({ budget: 0 });
   });
   it.each([
     [{ genres: ["inventat"] }], [{ genres: "rock" }], [{ nights: ["stadium"] }], [{ travel: "moon" }],
+    [{ team: "steaua-rosie" }], [{ team: "toString" }], [{ genres: ["rock"], refused: ["rock"] }], [{ refused: "rock" }],
     [{ budget: 123 }], [{ budget: "100" }], [{}], [null], [[]], ["x"],
     [{ genres: Array.from({ length: 500 }, () => "rock") }],
   ])("refuză %j", (body) => expect(parsePrefs(body)).toBeUndefined());

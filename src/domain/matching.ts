@@ -1,4 +1,5 @@
 import type { FanPrefs, Night } from "./taste";
+import { isTeam } from "./teams";
 import type { Artist, Genre, LineupEntry, Taste } from "./types";
 
 export type Verdict = "go" | "maybe" | "no";
@@ -6,6 +7,7 @@ export type Verdict = "go" | "maybe" | "no";
 export type Reason =
   | { kind: "frequent"; artist: string }
   | { kind: "listed"; artist: string }
+  | { kind: "team"; artist: string }
   | { kind: "similar"; artist: string; to: string }
   | { kind: "genre"; genre: Genre }
   /** Genul a fost bifat în chestionar, fără să fie (încă) ascultat des. */
@@ -79,17 +81,20 @@ export function matchArtist(
   catalog: Catalog,
   genres: ReadonlyMap<Genre, number> = genreProfile(taste, catalog),
   chosen: readonly Genre[] = [],
+  refused: readonly Genre[] = [],
 ): ArtistMatch {
   const own = taste[artist.id] ?? 0;
   if (own > 0) {
     return {
       artistId: artist.id,
       score: Math.round(70 + 30 * Math.min(1, own)),
-      reason: { kind: own >= 0.5 ? "frequent" : "listed", artist: artist.name },
+      reason: { kind: artist.genres.includes("sport") ? "team" : own >= 0.5 ? "frequent" : "listed", artist: artist.name },
     };
   }
 
   let best: ArtistMatch = { artistId: artist.id, score: 0, reason: { kind: "none" } };
+  // Cine a spus „nu” unui gen nu primește artiștii lui, decât dacă i-a ales chiar pe ei.
+  if (artist.genres[0] && refused.includes(artist.genres[0])) return best;
 
   for (const [id, weight] of Object.entries(taste)) {
     const liked = catalog.get(id);
@@ -136,14 +141,18 @@ export function matchEvent(
   lineup: readonly LineupEntry[],
   taste: Taste,
   catalog: Catalog,
-  chosen: readonly Genre[] = [],
+  prefs: Pick<FanPrefs, "genres" | "refused" | "team"> = {},
 ): EventMatch {
   const genres = genreProfile(taste, catalog);
+  // Echipa favorită contează la meciurile ei, fără să schimbe ce știm despre muzică. Cine ține cu o echipă vede și fotbal.
+  const team = isTeam(prefs.team) ? prefs.team : undefined;
+  const liked = team ? { ...taste, [team]: 1 } : taste;
+  const chosen: readonly Genre[] = team ? [...(prefs.genres ?? []), "sport"] : (prefs.genres ?? []);
   const artists = [...new Set(lineup.map((entry) => entry.artistId))]
     .map((id) => {
       const artist = catalog.get(id);
       if (!artist) throw new Error(`Artist lipsă din catalog: ${id}`);
-      return matchArtist(artist, taste, catalog, genres, chosen);
+      return matchArtist(artist, liked, catalog, genres, chosen, prefs.refused);
     })
     .sort((a, b) => b.score - a.score);
 

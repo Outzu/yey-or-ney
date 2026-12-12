@@ -25,10 +25,6 @@ h2 { margin-block: var(--space-2) var(--space-4); font-size: var(--text-title); 
 h2:focus { outline: none; }
 .lead { max-width: 40rem; margin-bottom: var(--space-5); color: var(--color-text-soft); }
 
-.genres { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.genres button { min-height: var(--tap); padding-inline: 1.25rem; background: rgb(255 255 255 / 0.04); border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); font-weight: 700; transition: transform var(--ease), border-color var(--ease); }
-.genres button:hover { border-color: var(--color-text-muted); transform: translateY(-1px); }
-.genres button[aria-pressed="true"] { background: var(--color-go); border-color: var(--color-go); color: var(--color-on-neon); }
 
 .field { width: min(100%, 24rem); margin-bottom: var(--space-4); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.75rem, 1fr)); gap: 10px; }
@@ -56,43 +52,4 @@ h2:focus { outline: none; }
   .nav { padding: var(--space-3) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom)); }
   dialog { width: calc(100vw - 1rem); max-height: calc(100dvh - 1rem); }
   .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
-/* Moneda: aceeași în pușculiță, pe eticheta pasului și în animația de la salvare. */
-.coin {
-  display: inline-block; flex: none; width: 1.25rem; height: 1.25rem; border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff6c9 0 12%, #f5b301 34% 68%, #c98500 100%);
-  box-shadow: inset 0 0 0 1.5px #a86b00, 0 0 10px rgb(245 179 1 / 0.45);
-}
-.purse { display: inline-flex; align-items: center; gap: 6px; min-height: 2rem; padding: 3px 12px 3px 6px; background: rgb(255 255 255 / 0.06); border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); font-family: var(--font-display); font-weight: 800; font-variant-numeric: tabular-nums; color: var(--color-maybe); }
-.prize { display: inline-flex; align-items: center; gap: 6px; margin-bottom: var(--space-3); padding: 4px 12px 4px 6px; background: color-mix(in srgb, var(--color-maybe) 14%, transparent); border: 1px solid color-mix(in srgb, var(--color-maybe) 45%, transparent); border-radius: var(--radius-pill); font-size: var(--text-sm); font-weight: 800; color: var(--color-maybe); }
-.prize .coin { animation: wobble 2.4s ease-in-out infinite; }
-.prize[data-paid] { padding-left: 10px; background: none; border-color: var(--color-line-strong); color: var(--color-text-muted); font-weight: 600; }
-@keyframes wobble { 0%, 70%, 100% { transform: none; } 78% { transform: translateY(-3px) rotate(-12deg); } 88% { transform: translateY(0) rotate(10deg); } }
-h2 { margin-bottom: var(--space-3); }
-h3 { margin-block: var(--space-4) var(--space-2); font-size: var(--text-sm); font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-text-muted); }
-.lead + h3 { margin-top: 0; }
-.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.chips button { min-height: var(--tap); padding-inline: 1.125rem; background: rgb(255 255 255 / 0.04); border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); font-weight: 700; transition: transform var(--ease), border-color var(--ease); }
-.chips button:hover { border-color: var(--color-text-muted); transform: translateY(-1px); }
-.chips button[aria-pressed="true"] { background: var(--color-go); border-color: var(--color-go); color: var(--color-on-neon); }
-.hint { margin-top: var(--space-2); font-size: var(--text-sm); color: var(--color-maybe); }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: var(--space-3); }
-.cards button { display: grid; justify-items: start; gap: 6px; padding: 1.125rem; text-align: left; background: rgb(255 255 255 / 0.04); border: 1px solid var(--color-line-strong); border-radius: 1.25rem; transition: transform var(--ease), border-color var(--ease); }
-.cards button:hover { border-color: var(--color-text-muted); transform: translateY(-2px); }
-.cards button[aria-pressed="true"] { border-color: var(--color-go); background: color-mix(in srgb, var(--color-go) 12%, transparent); }
-.cards .icon { display: grid; place-items: center; width: var(--tap); height: var(--tap); color: var(--color-go); background: color-mix(in srgb, var(--color-go) 12%, transparent); border-radius: 14px; }
-.cards button[aria-pressed="true"] .icon { background: var(--color-go); color: var(--color-on-neon); }
-.cards small { font-size: var(--text-sm); color: var(--color-text-soft); }
-.narrow { display: none; }
-@media (max-width: 640px) {
-  .top { gap: var(--space-2); }
-  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cards button { padding: var(--space-3); }
-  .nav .button:not(.primary) { padding-inline: var(--space-3); }
-  .wide { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .step, .prize .coin, .face em { animation: none; }
-  .progress span { transition: none; }
 }

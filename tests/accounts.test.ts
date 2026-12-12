@@ -47,9 +47,14 @@ describe('Accounts', () => {
     expect((await enter(spotify('s1'))).links).toEqual({ spotify: 's1' });
   });
 
-  it('cere cel puțin trei artiști cunoscuți', async () => {
+  it('păstrează doar artiștii cunoscuți, oricâți ar fi', async () => {
     const user = await enter(google('g1'));
-    expect(await service.saveInterview(user, ['ian', 'azteca', 'inventat'], [])).toBe(false);
+    expect(await service.saveInterview(user, ['inventat'], [])).toBe(false);
+    expect(await service.saveInterview(user, ['ian', 'inventat'], [])).toBe(true);
+    expect((await enter(google('g1'))).taste).toEqual({ ian: 0.45 });
+    // Lista golită e și ea un răspuns.
+    expect(await service.saveInterview(user, [], [])).toBe(true);
+    expect((await enter(google('g1'))).taste).toEqual({});
     expect(await service.saveInterview(user, ['ian', 'azteca', 'deliric'], ['ian'])).toBe(true);
     expect((await enter(google('g1'))).taste).toEqual({ ian: 1, azteca: 0.45, deliric: 0.45 });
   });
@@ -57,6 +62,10 @@ describe('Accounts', () => {
   it('cere chestionarul doar cât timp nu știe ce ascultă utilizatorul', async () => {
     const user = await enter(google('g1'));
     expect(await service.needsTaste(user.id)).toBe(true);
+    // Și cine a răspuns numai cu nu a trecut prin chestionar.
+    await service.savePrefs(user, { refused: ['manele'] });
+    expect(await service.needsTaste(user.id)).toBe(false);
+    await service.savePrefs(user, {});
     await service.saveInterview(user, ['ian', 'azteca', 'deliric'], []);
     // Răspunsurile celelalte se adaugă pe rând, fără să le șteargă pe cele dinainte.
     expect(await service.savePrefs(user, { genres: ['trap'] })).toEqual({ genres: ['trap'] });

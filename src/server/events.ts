@@ -32,6 +32,7 @@ const TOP_ARTISTS = 3;
 const KINDS: Record<Reason['kind'], ArtistKind> = {
   frequent: 'direct',
   listed: 'direct',
+  team: 'direct',
   similar: 'close',
   genre: 'close',
   chosen: 'close',
@@ -48,7 +49,7 @@ export interface Fan {
 
 /** Potrivirea din gusturi, corectată cu felul serii, drumul și bugetul. */
 function matchFor(event: EventRecord, taste: Taste, catalog: Catalog, fan: Fan = {}): EventMatch & { fit: FitNote[] } {
-  const match = matchEvent(event.lineup, taste, catalog, fan.prefs?.genres);
+  const match = matchEvent(event.lineup, taste, catalog, fan.prefs);
   const { score, notes } = fitEvent(
     match.score,
     { format: eventFormat(event, catalog), lat: event.lat, lng: event.lng, price: event.price },

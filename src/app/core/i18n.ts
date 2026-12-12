@@ -66,6 +66,7 @@ export class I18n {
     const t = this.t().reason;
     switch (reason.kind) {
       case 'frequent': return t.frequent(reason.artist);
+      case 'team': return t.team(reason.artist);
       case 'listed': return t.listed(reason.artist);
       case 'similar': return t.similar(reason.artist, reason.to);
       case 'genre': return t.genre(reason.genre);

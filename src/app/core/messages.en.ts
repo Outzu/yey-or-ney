@@ -166,7 +166,7 @@ export const en: Messages = {
     sections: [
       {
         title: 'What we keep',
-        text: 'Your display name, your city and photo if you add them, the artists you choose, your questionnaire answers (genres, the kind of night you prefer, how far you travel and your ticket budget), your profile settings and the identifier of the Google or Spotify account you sign in with. The data is in Firebase and the database is in the European Union. We do not sell it or give it to ad networks.',
+        text: 'Your display name, your city and photo if you add them, the artists you choose, your questionnaire answers (favourite team, the genres you like or not, the kind of night you prefer, how far you travel and your ticket budget), your profile settings and the identifier of the Google or Spotify account you sign in with. The data is in Firebase and the database is in the European Union. We do not sell it or give it to ad networks.',
       },
       {
         title: 'Tickets',
@@ -374,6 +374,7 @@ export const en: Messages = {
   },
   reason: {
     frequent: (artist) => `You often listen to ${artist}`,
+    team: (team) => `You support ${team}`,
     listed: (artist) => `${artist} is one of your artists`,
     similar: (artist, to) => `${artist} is similar to ${to}, who you listen to`,
     genre: (genre) => `You often listen to ${genres[genre]}`,

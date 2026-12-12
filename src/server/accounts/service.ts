@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { MIN_ARTISTS, mergeTaste, tasteFromInterview, tasteFromPlays, type FanPrefs } from '@/domain/taste';
+import { mergeTaste, tasteFromInterview, tasteFromPlays, tookQuiz, type FanPrefs } from '@/domain/taste';
 import { getArtists } from '../catalog';
 import type { AuthGateway, Provider, UserChanges, UserRecord, UserStore } from './types';
 
@@ -55,7 +55,7 @@ export class Accounts {
   /** Chestionarul se deschide după autentificare cât timp nu știm ce ascultă. */
   async needsTaste(userId: string): Promise<boolean> {
     const user = await this.users.get(userId);
-    return !!user && Object.keys(user.taste).length === 0;
+    return !!user && !tookQuiz(user.taste, user.prefs);
   }
 
   createSession(userId: string) {
@@ -78,7 +78,8 @@ export class Accounts {
   async saveInterview(user: UserRecord, picked: string[], favourites: string[]): Promise<boolean> {
     const known = new Set([...(await getArtists()).values()].filter((a) => !a.fictional).map((a) => a.id));
     const taste = tasteFromInterview(picked, favourites, known, user.taste);
-    if (Object.keys(taste).length < MIN_ARTISTS) return false;
+    // Doar id-uri necunoscute: cererea e greșită. O listă goală e un răspuns bun: nu a ales pe nimeni.
+    if (picked.length > 0 && Object.keys(taste).length === 0) return false;
     await this.users.update(user.id, { taste });
     return true;
   }

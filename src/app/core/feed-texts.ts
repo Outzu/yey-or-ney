@@ -84,7 +84,7 @@ const ro = {
     steps: {
       photo: 'Pune o poză de profil', taste: 'Alege artiștii preferați', city: 'Spune-ne orașul',
       public: 'Fă-ți profilul public',
-      genres: 'Chestionar: genurile care îți plac', favourites: 'Chestionar: favoriții tăi',
+      team: 'Chestionar: echipa favorită', ask: 'Chestionar: cele opt întrebări cu da sau nu', favourites: 'Chestionar: favoriții tăi',
       nights: 'Chestionar: seara ta ideală', plans: 'Chestionar: drumul și bugetul',
       group: 'Creează primul tău grup', join: 'Intră într-un grup public',
     } as Record<string, string>,
@@ -204,7 +204,7 @@ const en: FeedTexts = {
     steps: {
       photo: 'Add a profile photo', taste: 'Pick your favourite artists', city: 'Tell us your city',
       public: 'Make your profile public',
-      genres: 'Questionnaire: the genres you like', favourites: 'Questionnaire: your favourites',
+      team: 'Questionnaire: your favourite team', ask: 'Questionnaire: the eight yes or no questions', favourites: 'Questionnaire: your favourites',
       nights: 'Questionnaire: your ideal night', plans: 'Questionnaire: travel and budget',
       group: 'Create your first group', join: 'Join a public group',
     },

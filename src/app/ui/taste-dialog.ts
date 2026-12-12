@@ -16,26 +16,30 @@ import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
-  LucideArrowLeft, LucideArrowRight, LucideCheck, LucideDisc3, LucideDrama, LucideMicVocal, LucideTent, LucideX,
+  LucideArrowLeft, LucideArrowRight, LucideCheck, LucideDisc3, LucideDrama, LucideMicVocal, LucideTent, LucideThumbsDown,
+  LucideThumbsUp, LucideX,
 } from '@lucide/angular';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import type { AccountData, ArtistOption, RewardsData } from '@/domain/api';
-import { BUDGETS, MAX_FAVOURITES, MIN_ARTISTS, NIGHTS, TRAVEL, type Night, type Travel } from '@/domain/taste';
+import {
+  BUDGETS, MAX_FAVOURITES, MIN_ARTISTS, NIGHTS, QUESTION_IDS, QUESTIONS, TRAVEL, type Night, type Question, type Travel,
+} from '@/domain/taste';
+import { isTeam, TEAM_IDS, type TeamId } from '@/domain/teams';
 import { fold } from '@/domain/text';
-import { CITIES, GENRES, type Genre } from '@/domain/types';
+import { CITIES, type Genre } from '@/domain/types';
 import { Coins } from '../core/coins';
 import { I18n } from '../core/i18n';
 import { quizTexts } from '../core/quiz-texts';
 import { Session } from '../core/session';
 import { ArtistFace } from './artist-face';
 import { MusicConnect } from './music-connect';
+import { TeamBadge } from './team-badge';
 
-const ARTISTS_STEP = 1;
-const FAVOURITES_STEP = 2;
-const LAST_STEP = 4;
-/** Pentru ce se primesc puncte la fiecare pas; numele sunt cele din pagina de puncte. */
-const STEP_KINDS = [['genres'], ['taste'], ['favourites'], ['nights'], ['plans', 'city']] as const;
-const STAGE: readonly Genre[] = ['standup', 'theatre'];
+/** Un ecran: conectarea muzicii, echipa, câte o întrebare cu da și nu, apoi favoriții, seara și planurile. */
+type Step = 'connect' | 'team' | Question | 'favourites' | 'nights' | 'plans';
+const isQuestion = (step: Step): step is Question => Object.hasOwn(QUESTIONS, step);
+/** Sub atâtea nume, lista încape pe ecran și nu are nevoie de căutare. */
+const SEARCH_FROM = 12;
 
 /**
  * Chestionarul de gusturi. Se deschide peste orice pagină când URL-ul conține
@@ -46,10 +50,10 @@ const STAGE: readonly Genre[] = ['standup', 'theatre'];
   selector: 'app-taste-dialog',
   imports: [
     ArtistFace, LucideArrowLeft, LucideArrowRight, LucideCheck, LucideDisc3, LucideDrama, LucideMicVocal, LucideTent,
-    LucideX, MusicConnect, NgTemplateOutlet,
+    LucideThumbsDown, LucideThumbsUp, LucideX, MusicConnect, NgTemplateOutlet, TeamBadge,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './taste-dialog.css',
+  styleUrls: ['./taste-dialog.css', './taste-dialog-steps.css'],
   templateUrl: './taste-dialog.html',
 })
 export class TasteDialog {
@@ -65,24 +69,23 @@ export class TasteDialog {
   private readonly purse = viewChild<ElementRef<HTMLElement>>('purse');
 
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap);
-  /** Pasul de start cerut de URL sau undefined când modala trebuie să stea închisă. */
-  private readonly wanted = computed(() => {
+  /** Pasul de start cerut de URL sau undefined când modala trebuie să stea închisă. „artisti” sare direct la întrebări. */
+  private readonly wanted = computed((): 'start' | 'artists' | undefined => {
     const value = this.params()?.get('gusturi');
     if (!value || !this.session.current().user) return undefined;
-    return value === 'artisti' ? ARTISTS_STEP : 0;
+    return value === 'artisti' ? 'artists' : 'start';
   });
 
-  protected readonly steps = LAST_STEP + 1;
-  protected readonly groups = [
-    { key: 'music', genres: GENRES.filter((genre) => genre !== 'sport' && !STAGE.includes(genre)) },
-    { key: 'stage', genres: STAGE },
-    { key: 'sport', genres: ['sport'] },
-  ] as const satisfies readonly { key: string; genres: readonly Genre[] }[];
+  protected readonly steps = computed((): Step[] => [
+    ...(this.account()?.musicSources.length ? (['connect'] as const) : []),
+    'team', ...QUESTION_IDS, 'favourites', 'nights', 'plans',
+  ]);
+  protected readonly teams = TEAM_IDS;
+  protected readonly genresOf = (question: Question): readonly Genre[] => QUESTIONS[question];
   protected readonly nightKinds = NIGHTS;
   protected readonly cities = CITIES;
   protected readonly travels = TRAVEL;
   protected readonly budgets = BUDGETS;
-  protected readonly min = MIN_ARTISTS;
   protected readonly max = MAX_FAVOURITES;
 
   protected readonly account = signal<AccountData | undefined>(undefined);
@@ -90,12 +93,21 @@ export class TasteDialog {
   private readonly rewards = signal<RewardsData | null>(null);
   /** Numărul din pușculiță; urcă punct cu punct până la soldul de pe server. */
   protected readonly shown = signal(0);
-  protected readonly step = signal(0);
+  protected readonly index = signal(0);
+  protected readonly step = computed((): Step => this.steps()[this.index()] ?? 'plans');
+  protected readonly question = computed(() => {
+    const step = this.step();
+    return isQuestion(step) ? step : undefined;
+  });
   protected readonly backwards = signal(false);
   protected readonly query = signal('');
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
+  protected readonly team = signal<TeamId | 'none' | undefined>(undefined);
   protected readonly chosenGenres = signal<ReadonlySet<Genre>>(new Set());
+  protected readonly refused = signal<ReadonlySet<Genre>>(new Set());
+  /** Ce era deja salvat la artiști, ca să nu trimitem din nou aceeași listă la fiecare întrebare. */
+  private savedPicks = '';
   protected readonly picked = signal<ReadonlySet<string>>(new Set());
   protected readonly favourites = signal<ReadonlySet<string>>(new Set());
   protected readonly nights = signal<ReadonlySet<Night>>(new Set());
@@ -109,40 +121,51 @@ export class TasteDialog {
   protected readonly pickedArtists = computed(() =>
     this.artists().filter((artist) => this.picked().has(artist.id)),
   );
-  /** Căutarea ignoră genurile; artiștii deja aleși rămân la vedere. */
-  protected readonly visible = computed(() => {
-    const query = fold(this.query().trim());
-    const genres = this.chosenGenres();
-    return this.artists().filter((artist) =>
-      query
-        ? fold(artist.name).includes(query)
-        : genres.size === 0 ||
-          this.picked().has(artist.id) ||
-          artist.genres.some((genre) => genres.has(genre)),
+  /** Răspunsul la întrebarea curentă: da, nu sau încă nimic. */
+  protected readonly answer = computed((): 'yes' | 'no' | undefined => {
+    const genres = this.question() ? this.genresOf(this.question()!) : [];
+    if (genres.some((genre) => this.chosenGenres().has(genre))) return 'yes';
+    return genres.some((genre) => this.refused().has(genre)) ? 'no' : undefined;
+  });
+  /** Artiștii întrebării: cei al căror gen principal e printre cele bifate. Cei aleși rămân la vedere. */
+  private readonly candidates = computed(() => {
+    const question = this.question();
+    if (!question) return [];
+    const chosen = this.chosenGenres();
+    return this.primary(question).filter(
+      (artist) => this.picked().has(artist.id) || artist.genres.some((genre) => chosen.has(genre) && this.genresOf(question).includes(genre)),
     );
   });
+  protected readonly searchable = computed(() => this.candidates().length > SEARCH_FROM || !!this.query());
+  protected readonly visible = computed(() => {
+    const query = fold(this.query().trim());
+    return query ? this.candidates().filter((artist) => fold(artist.name).includes(query)) : this.candidates();
+  });
 
+  private reward(kind: string): number {
+    const step = this.rewards()?.steps.find((known) => known.kind === kind);
+    return step && !step.done ? step.points : 0;
+  }
   /** Câte puncte mai aduce pasul curent; 0 dacă au fost deja primite. */
   protected readonly prize = computed(() => {
-    const kinds: readonly string[] = STEP_KINDS[this.step()] ?? [];
-    return (this.rewards()?.steps ?? [])
-      .filter((step) => kinds.includes(step.kind) && !step.done)
-      .reduce((sum, step) => sum + step.points, 0);
+    const step = this.step();
+    if (isQuestion(step)) return this.reward(`ask-${step}`);
+    return step === 'plans' ? this.reward('plans') + this.reward('city') : this.reward(step);
   });
+  /** Artiștii se plătesc o singură dată, de la trei în sus, indiferent la ce întrebări i-ai bifat. */
+  protected readonly artistPrize = computed(() => this.reward('taste'));
+  protected readonly artistsLeft = computed(() => Math.max(0, MIN_ARTISTS - this.picked().size));
   /** Pasul are un răspuns de salvat; altfel butonul îl sare. */
   protected readonly answered = computed(() => {
     switch (this.step()) {
-      case 0: return this.chosenGenres().size > 0;
-      case ARTISTS_STEP: return this.picked().size >= MIN_ARTISTS;
-      case FAVOURITES_STEP: return this.picked().size >= MIN_ARTISTS && this.favourites().size > 0;
-      case 3: return this.nights().size > 0;
-      default: return !!this.city() || !!this.travel() || this.budget() !== undefined;
+      case 'connect': return !!this.account()?.found;
+      case 'team': return this.team() !== undefined;
+      case 'favourites': return this.picked().size > 0 && this.favourites().size > 0;
+      case 'nights': return this.nights().size > 0;
+      case 'plans': return !!this.city() || !!this.travel() || this.budget() !== undefined;
+      default: return this.answer() !== undefined;
     }
   });
-  /** Unul sau doi artiști nu ajung pentru un scor, deci nici nu se salvează. */
-  protected readonly tooFew = computed(
-    () => this.step() === ARTISTS_STEP && this.picked().size > 0 && this.picked().size < MIN_ARTISTS,
-  );
 
   constructor() {
     // Rulează doar în browser; pe server nu există modale.
@@ -154,7 +177,16 @@ export class TasteDialog {
     inject(DestroyRef).onDestroy(() => clearInterval(this.ticking));
   }
 
-  private async open(start: number) {
+  protected teamName(id: TeamId) {
+    return this.artists().find((artist) => artist.id === id)?.name ?? id;
+  }
+
+  /** Artiștii care țin de o întrebare, după genul principal, ca niciunul să nu apară de două ori. */
+  private primary(question: Question) {
+    return this.artists().filter((artist) => artist.genres[0] && this.genresOf(question).includes(artist.genres[0]));
+  }
+
+  private async open(start: 'start' | 'artists') {
     let data: { account: AccountData | null; artists: ArtistOption[]; rewards: RewardsData | null };
     try {
       data = await firstValueFrom(
@@ -170,7 +202,10 @@ export class TasteDialog {
     const { account, artists, rewards } = data;
     // Între timp utilizatorul a putut închide sau ieși din cont.
     if (!account || this.wanted() === undefined) return;
-    const picked = new Set([...account.artists.map((a) => a.id), ...(account.found?.artists ?? [])]);
+    // Echipa are pasul ei; înainte se alegea printre artiști.
+    const listed = account.artists.map((a) => a.id);
+    const picked = new Set([...listed, ...(account.found?.artists ?? [])].filter((id) => !isTeam(id)));
+    this.savedPicks = this.picksKey(listed);
     // Cei deja bifați stau primii, ca să poată fi verificați; ordinea nu se mai schimbă la clic.
     this.artists.set(artists.sort((a, b) => +picked.has(b.id) - +picked.has(a.id)));
     this.account.set(account);
@@ -178,9 +213,21 @@ export class TasteDialog {
     this.shown.set(rewards?.points ?? 0);
     this.picked.set(picked);
     this.favourites.set(
-      new Set(account.artists.filter((a) => a.weight === 1).slice(0, MAX_FAVOURITES).map((a) => a.id)),
+      new Set(account.artists.filter((a) => a.weight === 1 && !isTeam(a.id)).slice(0, MAX_FAVOURITES).map((a) => a.id)),
     );
-    this.chosenGenres.set(new Set(account.prefs.genres ?? []));
+    this.team.set(account.prefs.team ?? listed.find(isTeam));
+    this.refused.set(new Set(account.prefs.refused ?? []));
+    // Cine are deja artiști la o întrebare a răspuns, de fapt, cu da.
+    const genres = new Set(account.prefs.genres ?? []);
+    for (const question of QUESTION_IDS) {
+      const known = this.genresOf(question);
+      if (known.some((genre) => genres.has(genre))) continue;
+      for (const artist of this.primary(question)) {
+        if (picked.has(artist.id)) for (const genre of artist.genres) if (known.includes(genre)) genres.add(genre);
+      }
+    }
+    this.chosenGenres.set(genres);
+    this.refused.update((set) => new Set([...set].filter((genre) => !genres.has(genre))));
     this.nights.set(new Set(account.prefs.nights ?? []));
     this.city.set(account.city);
     this.travel.set(account.prefs.travel);
@@ -189,7 +236,9 @@ export class TasteDialog {
     this.failed.set(false);
     this.backwards.set(false);
     this.saved = false;
-    this.step.set(start);
+    // Întors de la Spotify sau YouTube: rămâne la conectare, ca să vadă ce am găsit și să o poată adăuga și pe cealaltă.
+    const first = start === 'artists' && !account.found ? this.steps().indexOf(QUESTION_IDS[0]!) : 0;
+    this.index.set(first);
     const dialog = this.dialog().nativeElement;
     if (!dialog.open) dialog.showModal();
     this.focusStep();
@@ -197,18 +246,20 @@ export class TasteDialog {
 
   protected go(direction: 1 | -1) {
     this.backwards.set(direction < 0);
-    // Fără artiști aleși nu ai dintre cine alege favoriți.
-    const skipFavourites = this.picked().size < MIN_ARTISTS && this.step() + direction === FAVOURITES_STEP;
-    this.step.update((step) => step + direction * (skipFavourites ? 2 : 1));
+    let next = this.index() + direction;
+    // Cu cel mult trei artiști aleși, nu e nimic de ales între ei.
+    if (this.steps()[next] === 'favourites' && this.picked().size <= MAX_FAVOURITES) next += direction;
+    this.index.set(Math.max(0, Math.min(this.steps().length - 1, next)));
+    this.query.set('');
     this.failed.set(false);
     this.focusStep();
   }
 
   /** Salvează răspunsul pasului, arată punctele primite și trece mai departe. */
   protected async next() {
-    if (this.busy() || this.tooFew()) return;
+    if (this.busy()) return;
     let earned = 0;
-    if (this.answered()) {
+    if (this.answered() && this.step() !== 'connect') {
       this.busy.set(true);
       this.failed.set(false);
       try {
@@ -222,29 +273,46 @@ export class TasteDialog {
         this.busy.set(false);
       }
     }
-    if (this.step() < LAST_STEP) return this.go(1);
+    if (this.index() < this.steps().length - 1) return this.go(1);
     // Moneda are timp să se vadă înainte să se închidă modala.
     if (earned > 0 && !this.still()) await new Promise((done) => setTimeout(done, 900));
     await this.finish();
   }
 
-  private saveStep(): Promise<number> {
-    const put = async (url: string, body: unknown) =>
-      (await firstValueFrom(this.http.put<{ earned: number }>(url, body))).earned;
+  private readonly picksKey = (picked: Iterable<string>) => [...picked].sort().join();
+
+  private async put(url: string, body: unknown): Promise<number> {
+    return (await firstValueFrom(this.http.put<{ earned: number }>(url, body))).earned;
+  }
+
+  /** Salvează artiștii doar dacă s-au schimbat. */
+  private async savePicks(always = false): Promise<number> {
+    const picked = [...this.picked()];
+    const key = this.picksKey(picked);
+    if (!always && key === this.savedPicks) return 0;
+    // Cât timp încap toți printre favoriți, pasul cu favoriți se sare și lista lor rămâne cum a fost.
+    const earned = await this.put('/api/account/taste', { picked, favourites: [...this.favourites()] });
+    this.savedPicks = key;
+    return earned;
+  }
+
+  private async saveStep(): Promise<number> {
+    const preferences = (body: unknown) => this.put('/api/account/preferences', body);
     switch (this.step()) {
-      case 0:
-        return put('/api/account/preferences', { genres: [...this.chosenGenres()] });
-      case ARTISTS_STEP:
-      case FAVOURITES_STEP:
-        return put('/api/account/taste', { picked: [...this.picked()], favourites: [...this.favourites()] });
-      case 3:
-        return put('/api/account/preferences', { nights: [...this.nights()] });
-      default:
-        return put('/api/account/preferences', {
+      case 'team':
+        return (await preferences({ team: this.team() })) + (await this.savePicks());
+      case 'favourites':
+        return this.savePicks(true);
+      case 'nights':
+        return preferences({ nights: [...this.nights()] });
+      case 'plans':
+        return preferences({
           city: this.city(),
           ...(this.travel() && { travel: this.travel() }),
           ...(this.budget() !== undefined && { budget: this.budget() }),
         });
+      default:
+        return (await preferences({ genres: [...this.chosenGenres()], refused: [...this.refused()] })) + (await this.savePicks());
     }
   }
 
@@ -286,7 +354,38 @@ export class TasteDialog {
     );
   }
 
+  protected pickTeam(id: TeamId) {
+    this.team.update((current) => (current === id ? undefined : id));
+  }
+
+  /** „Nu țin cu nicio echipă” și „Nu” nu mai au nimic de completat, deci trec singure mai departe. */
+  protected noTeam() {
+    this.team.set('none');
+    void this.next();
+  }
+
+  protected say(yes: boolean) {
+    const question = this.question();
+    if (!question || this.busy()) return;
+    const genres = this.genresOf(question);
+    if (yes) {
+      if (this.answer() === 'yes') return;
+      this.chosenGenres.update((set) => new Set([...set, ...genres]));
+      this.refused.update((set) => new Set([...set].filter((genre) => !genres.includes(genre))));
+      return;
+    }
+    this.chosenGenres.update((set) => new Set([...set].filter((genre) => !genres.includes(genre))));
+    this.refused.update((set) => new Set([...set, ...genres]));
+    const dropped = new Set(this.primary(question).map((artist) => artist.id));
+    this.picked.update((set) => new Set([...set].filter((id) => !dropped.has(id))));
+    this.favourites.update((set) => new Set([...set].filter((id) => !dropped.has(id))));
+    void this.next();
+  }
+
+  /** Cel puțin un gen rămâne bifat: altfel răspunsul ar fi „nu”. */
   protected toggleGenre(genre: Genre) {
+    const left = this.genresOf(this.question()!).filter((known) => this.chosenGenres().has(known));
+    if (left.length === 1 && left[0] === genre) return;
     this.chosenGenres.update((set) => toggled(set, genre));
   }
 

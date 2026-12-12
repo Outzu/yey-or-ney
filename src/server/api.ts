@@ -12,7 +12,7 @@ import {
 } from '@/domain/api';
 import { normalizeCode } from '@/domain/group';
 import { DEMO_ORGANIZER } from '@/domain/organizer';
-import { genreShares } from '@/domain/taste';
+import { genreShares, knowsFan } from '@/domain/taste';
 import type { Taste } from '@/domain/types';
 import { accounts, signInOptions } from './accounts';
 import type { UserRecord } from './accounts/types';
@@ -147,7 +147,7 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
             name: (await organizers()?.of(user))?.demo ? DEMO_ORGANIZER.names[locale] : user.displayName,
             handle: user.handle,
             photo: userPhoto(user),
-            hasTaste: Object.keys(user.taste).length > 0,
+            hasTaste: knowsFan(user.taste, user.prefs),
             unread: (await feed()?.unread(user)) ?? 0,
             organizer: !!(await organizers()?.of(user)),
           }

@@ -4,11 +4,12 @@ import type {
   FeedAuthor, FeedData, FeedEventGroup, FeedPost, NotificationData, RewardsData,
 } from '@/domain/api';
 import {
-  DAILY, DAILY_CAP, EARN, MIN_PAID_TEXT, momentOf, ONCE, onceKey, PROFILE_STEPS, QUIZ_STEPS, REWARD_PREFIX, REWARDS,
-  rewardFor, WRITE_LIMIT, type DailyKind, type OnceKind,
+  DAILY, DAILY_CAP, EARN, GROUP_STEPS, MIN_PAID_TEXT, momentOf, ONCE, onceKey, PROFILE_STEPS, QUIZ_STEPS, REWARD_PREFIX,
+  REWARDS, rewardFor, WRITE_LIMIT, type DailyKind, type OnceKind,
 } from '@/domain/feed';
 import { CODE_ALPHABET } from '@/domain/group';
 import type { Promo } from '@/domain/sales';
+import { hasAnswered, MIN_ARTISTS, QUESTION_IDS, type Question } from '@/domain/taste';
 import type { UserRecord } from '../accounts/types';
 import { findEvent, listAllEvents } from '../catalog';
 import { fanPhoto, userPhoto } from '../photos';
@@ -29,10 +30,13 @@ const today = (now: number) =>
 const SYNCED = [...PROFILE_STEPS, ...QUIZ_STEPS] as const;
 const STEP_DONE: Record<(typeof SYNCED)[number], (user: UserRecord) => boolean> = {
   photo: (user) => !!user.photo,
-  taste: (user) => Object.keys(user.taste).length > 0,
+  taste: (user) => Object.keys(user.taste).length >= MIN_ARTISTS,
   city: (user) => !!user.city,
   public: (user) => user.isPublic,
-  genres: (user) => !!user.prefs?.genres?.length,
+  team: (user) => user.prefs?.team !== undefined,
+  ...(Object.fromEntries(
+    QUESTION_IDS.map((id) => [`ask-${id}`, (user: UserRecord) => hasAnswered(id, user.prefs)]),
+  ) as Record<`ask-${Question}`, (user: UserRecord) => boolean>),
   favourites: (user) => Object.values(user.taste).some((weight) => weight >= 1),
   nights: (user) => !!user.prefs?.nights?.length,
   plans: (user) => user.prefs?.travel !== undefined && user.prefs.budget !== undefined,
@@ -42,7 +46,7 @@ const STEP_DONE: Record<(typeof SYNCED)[number], (user: UserRecord) => boolean> 
 function sourceOf(key: string): string {
   const [prefix, rest] = key.split(':');
   if (prefix === 'profile') return 'profile';
-  if (prefix === 'once') return (QUIZ_STEPS as readonly string[]).includes(rest!) ? 'quiz' : 'groups';
+  if (prefix === 'once') return (GROUP_STEPS as readonly string[]).includes(rest!) ? 'groups' : 'quiz';
   return prefix!;
 }
 const SOURCES = ['profile', 'quiz', 'groups', 'review', 'post', 'comment', 'like'];

@@ -2,6 +2,8 @@
  * Regulile feed-ului: limite de text, stele și punctele care se transformă în coduri de reducere.
  */
 
+import type { Question } from './taste';
+
 export const MAX_POST = 1000;
 export const MAX_COMMENT = 400;
 export const MIN_STARS = 1;
@@ -44,10 +46,18 @@ export const EARN = {
   taste: 10,
   city: 5,
   public: 10,
-  genres: 5,
-  favourites: 5,
-  nights: 5,
-  plans: 5,
+  team: 2,
+  'ask-manele': 1,
+  'ask-rock': 1,
+  'ask-hiphop': 1,
+  'ask-electronic': 1,
+  'ask-pop': 1,
+  'ask-jazz': 1,
+  'ask-standup': 1,
+  'ask-theatre': 1,
+  favourites: 4,
+  nights: 3,
+  plans: 3,
   group: 10,
   join: 5,
   like: 1,
@@ -58,7 +68,10 @@ export const EARN = {
 export type EarnKind = keyof typeof EARN;
 export const PROFILE_STEPS = ['photo', 'taste', 'city', 'public'] as const satisfies readonly EarnKind[];
 /** Pașii chestionarului, în afară de artiști (care rămân „taste”, ca punctele vechi să nu se dubleze). */
-export const QUIZ_STEPS = ['genres', 'favourites', 'nights', 'plans'] as const satisfies readonly EarnKind[];
+export const QUIZ_STEPS = [
+  'team', 'ask-manele', 'ask-rock', 'ask-hiphop', 'ask-electronic', 'ask-pop', 'ask-jazz', 'ask-standup', 'ask-theatre',
+  'favourites', 'nights', 'plans',
+] as const satisfies readonly (EarnKind | `ask-${Question}`)[];
 /** O singură dată: primul grup creat și primul grup public în care intri. */
 export const GROUP_STEPS = ['group', 'join'] as const satisfies readonly EarnKind[];
 export const ONCE = [...PROFILE_STEPS, ...QUIZ_STEPS, ...GROUP_STEPS] as const;
