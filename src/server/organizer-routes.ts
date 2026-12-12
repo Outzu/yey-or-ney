@@ -129,6 +129,18 @@ organizerRoutes.put('/organizer/drafts/:id', json, writing(async (tools, organiz
   if (draft) res.sendStatus((await tools.updateDraft(organizer, id(req), draft)) ? 204 : 404);
 }));
 
+organizerRoutes.post('/organizer/drafts/:id/publish', writing(async (tools, organizer, req, res) => {
+  const result = await tools.publish(organizer, id(req));
+  if (typeof result !== 'string') return void res.status(201).json(result);
+  res.status(result === 'missing' ? 404 : 409).json({ error: result });
+}));
+
+organizerRoutes.delete('/organizer/published/:id', writing(async (tools, organizer, req, res) => {
+  const result = await tools.unpublish(organizer, id(req));
+  if (result === 'ok') res.sendStatus(204);
+  else res.status(result === 'missing' ? 404 : 409).json({ error: result });
+}));
+
 organizerRoutes.delete('/organizer/drafts/:id', writing(async (tools, organizer, req, res) => {
   res.sendStatus((await tools.deleteDraft(organizer, id(req))) ? 204 : 404);
 }));

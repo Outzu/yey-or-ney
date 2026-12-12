@@ -66,6 +66,8 @@ export interface EventRecord {
   /** Gol când organizatorul nu a publicat încă orele. */
   sets: StageSet[];
   fictional: boolean;
+  /** Publicat de un organizator din Event Builder, nu din catalogul nostru. */
+  published?: true;
   /** Preluat din prototip, fără să fi fost verificat pe site-ul oficial. */
   unverified?: true;
   website?: string;

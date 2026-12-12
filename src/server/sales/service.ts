@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { SALES } from '@/data/sales';
+import { saleFor } from '../published';
 import {
   SaleError,
   type Admission,
@@ -21,8 +21,9 @@ import type { Order, PaymentGateway, RewardCodes, SalesStore } from './types';
 export type PaymentMethod = 'stripe' | 'demo';
 
 const saleOf = (slug: string) => {
-  if (!Object.hasOwn(SALES, slug)) throw new SaleError('closed');
-  return SALES[slug]!;
+  const sale = saleFor(slug);
+  if (!sale) throw new SaleError('closed');
+  return sale;
 };
 
 /** Vânzarea se închide odată cu evenimentul. */

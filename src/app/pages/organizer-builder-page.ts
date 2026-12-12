@@ -6,12 +6,13 @@ import { LucideArrowUp, LucideCalendar, LucideCheck, LucideMapPin, LucideRotateC
 import { firstValueFrom } from 'rxjs';
 import type { ArtistOption } from '@/domain/api';
 import {
-  addDays, DRAFT_LIMITS, MAX_BRIEF,
+  addDays, DRAFT_LIMITS, MAX_BRIEF, TICKET_KINDS, type TicketPlan,
   type AiError, type ArtistNames, type BuildData, type DraftContent, type DraftData, type OrganizerData,
 } from '@/domain/organizer';
 import { planReport, replyBlocks, type ReplyBlock } from '@/domain/plan-report';
 import { CHANGEOVER, toLocal, toMinutes, type ProgramSet } from '@/domain/program';
 import { builderTexts } from '../core/builder-texts';
+import { organizerPanelTexts } from '../core/organizer-panel-texts';
 import { I18n } from '../core/i18n';
 import { liveTexts } from '../core/live-texts';
 import { organizerTexts } from '../core/organizer-texts';
@@ -261,6 +262,26 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
             </div>
             <h4>{{ live().editor }}</h4>
             <app-site-editor [site]="p.site" [city]="p.city" (changed)="patch({ site: $event })" />
+            <h4>{{ b.tickets }}</h4>
+            <p class="small muted">{{ b.ticketsLead }}</p>
+            <ul class="tix">
+              @for (ticket of p.tickets ?? []; track ticket.id) {
+                <li>
+                  <input class="field" type="text" [attr.aria-label]="b.ticketName" [value]="ticket.name" [maxLength]="limits.ticket" (change)="patchTicket(ticket.id, { name: $any($event.target).value })" />
+                  <select class="field" [attr.aria-label]="b.ticketKind" [value]="ticket.kind" (change)="patchTicket(ticket.id, { kind: $any($event.target).value })">
+                    @for (kind of kinds; track kind) { <option [value]="kind" [selected]="kind === ticket.kind">{{ b.ticketKinds[kind] }}</option> }
+                  </select>
+                  <input class="field" type="number" min="0" [attr.aria-label]="b.ticketPrice" [title]="b.ticketPrice" [value]="ticket.price" (change)="patchTicket(ticket.id, { price: whole($any($event.target).value) })" />
+                  <input class="field" type="number" min="1" [attr.aria-label]="b.ticketLimit" [title]="b.ticketLimit" [value]="ticket.capacity" (change)="patchTicket(ticket.id, { capacity: whole($any($event.target).value) || 1 })" />
+                  <button class="button" type="button" [attr.aria-label]="b.removeTicket(ticket.name)" (click)="removeTicket(ticket.id)">×</button>
+                </li>
+              }
+            </ul>
+            @if (p.tickets?.length) { <p class="small muted">{{ b.ticketsTotal(i18n.count(ticketsTotal())) }}</p> }
+            <div class="row">
+              <button class="button" type="button" [disabled]="(p.tickets?.length ?? 0) >= limits.tickets" (click)="addTicket()">{{ b.addTicket }}</button>
+              @if (!p.tickets?.length && p.prices?.length) { <button class="button" type="button" (click)="ticketsFromTiers()">{{ b.fromTiers }}</button> }
+            </div>
             <h4>{{ t.budget }}</h4>
             <ul class="costs">
               @for (cost of p.budget; track $index) {
@@ -284,6 +305,14 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
           }
           @if (savedId() && !dirty() && p && p.sets.length) {
             <a class="button" [routerLink]="['/organizator/public', savedId()]">{{ b.plansAudience }}</a>
+          }
+          @if (savedId() && p) {
+            @if (publishedSlug(); as slug) {
+              <a class="button" [routerLink]="['/evenimente', slug]">{{ pub().publish.page }}</a>
+            } @else {
+              <button class="button ai" type="button" [disabled]="busy()" (click)="publish()">{{ pub().publish.publish }}</button>
+              <p class="small muted">{{ pub().publish.hint }}</p>
+            }
           }
         </div>
       </aside>
@@ -474,6 +503,52 @@ export class OrganizerBuilderPage {
         id: `s${next}`, artistId, stage: last?.stage ?? this.texts().builder.mainStage, start: toLocal(start), end: toLocal(start + 60),
       }],
     });
+  }
+
+  protected readonly kinds = TICKET_KINDS;
+  protected readonly pub = organizerPanelTexts();
+  /** Adresa evenimentului public, dacă ciorna deschisă a fost publicată. */
+  protected readonly publishedSlug = linkedSignal(() => this.organizer().drafts.find((one) => one.id === this.draft()?.id)?.published ?? null);
+  protected readonly ticketsTotal = computed(() => (this.plan()?.tickets ?? []).reduce((sum, ticket) => sum + ticket.capacity, 0));
+
+  protected addTicket() {
+    const tickets = this.plan()!.tickets ?? [];
+    const plan = this.plan()!;
+    this.patch({ tickets: [...tickets, { id: `t${Date.now().toString(36)}`, name: '', kind: 'pass', price: plan.price, capacity: Math.max(1, plan.capacity || 100) }] });
+  }
+
+  /** Treptele de preț propuse de asistent devin tipuri de bilet, cu capacitatea împărțită egal. */
+  protected ticketsFromTiers() {
+    const plan = this.plan()!;
+    const tiers = plan.prices ?? [];
+    const each = Math.max(1, Math.floor((plan.capacity || 100 * tiers.length) / tiers.length));
+    this.patch({ tickets: tiers.map((tier, i) => ({ id: `t${i + 1}`, name: tier.label.slice(0, DRAFT_LIMITS.ticket), kind: 'pass' as const, price: tier.price, capacity: each })) });
+  }
+
+  protected patchTicket(id: string, changes: Partial<TicketPlan>) {
+    this.patch({ tickets: this.plan()!.tickets!.map((ticket) => (ticket.id === id ? { ...ticket, ...changes } : ticket)) });
+  }
+
+  protected removeTicket(id: string) {
+    this.patch({ tickets: this.plan()!.tickets!.filter((ticket) => ticket.id !== id) });
+  }
+
+  protected async publish() {
+    const t = this.pub().publish;
+    if (this.dirty()) return void this.message.set(t.saveFirst);
+    if (!confirm(t.confirm(this.plan()!.title))) return;
+    this.saving.set(true);
+    this.message.set('');
+    try {
+      const { slug } = await firstValueFrom(this.http.post<{ slug: string }>(`/api/organizer/drafts/${this.savedId()}/publish`, {}));
+      this.publishedSlug.set(slug);
+      await this.router.navigate(['/evenimente', slug]);
+    } catch (error) {
+      const code = error instanceof HttpErrorResponse ? (error.error?.error as string | undefined) : undefined;
+      this.message.set((code && t.errors[code]) || this.texts().failed);
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   protected addCost() {

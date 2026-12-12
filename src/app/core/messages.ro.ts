@@ -71,6 +71,7 @@ export const ro = {
   event: {
     match: (score: number) => `Potrivire ${score}%`,
     fictional: 'Eveniment demo',
+    publishedNote: 'Publicat de un organizator din Event Builder. Datele sunt ale lui și nu au fost verificate de noi; biletele sunt demo și nu se plătesc bani reali.',
     fictionalNote: 'Eveniment pentru demonstrații: data, programul și participarea artiștilor nu sunt reale.',
     unverified: 'Date încă neverificate pe site-ul oficial. Orele și restul artiștilor lipsesc.',
     ended: 'S-a terminat',

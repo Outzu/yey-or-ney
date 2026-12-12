@@ -1,4 +1,4 @@
-import { SALES } from '@/data/sales';
+import { publishedRecord, saleFor } from './published';
 import { SITES } from '@/data/sites';
 import { defaultSite, density, FROM_WEST, simulate, siteArea, type LiveData } from '@/domain/live';
 import type { UserRecord } from './accounts/types';
@@ -22,9 +22,9 @@ export async function getLive(slug: string, user: UserRecord | undefined, now = 
   const event = await findEvent(slug);
   if (!event || hasEnded(event, now)) return undefined;
   const { title, venue, city, lat, lng } = event;
-  const drawn = SITES[slug];
+  const drawn = SITES[slug] ?? publishedRecord(slug)?.site;
   const site = drawn ?? defaultSite({ lat, lng }, [...new Set(event.sets.map((set) => set.stage))]);
-  const sold = SALES[slug]?.types.reduce((sum, type) => sum + type.capacity, 0) ?? DEFAULT_CROWD;
+  const sold = saleFor(slug)?.types.reduce((sum, type) => sum + type.capacity, 0) ?? DEFAULT_CROWD;
   // Simularea umple incinta ca la un eveniment adevărat: altfel câteva sute de oameni s-ar pierde pe hectare întregi.
   // Doar la incintele desenate și la evenimentele reale; serile inventate, mici, rămân la capacitatea lor.
   const people = drawn || !event.fictional ? Math.max(sold, Math.round(siteArea(site) * CROWD_PER_M2)) : sold;

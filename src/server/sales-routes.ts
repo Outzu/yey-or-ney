@@ -1,5 +1,5 @@
 import express, { Router, type Request, type Response } from 'express';
-import { SALES } from '@/data/sales';
+import { saleFor } from './published';
 import { parseContact } from '@/domain/contact';
 import { SaleError, isSaleError } from '@/domain/sales';
 import { cookie, cookiesOf } from './account-routes';
@@ -88,7 +88,7 @@ salesRoutes.post('/orders/:id/pay', json, selling(async (sales, buyer, req, res)
   const order = await sales.order(id, buyer);
   if (!order) return void res.sendStatus(404);
   const event = await findEvent(order.slug);
-  const names = SALES[order.slug]!.types
+  const names = saleFor(order.slug)!.types
     .filter((type) => order.items[type.id])
     .map((type) => `${order.items[type.id]} × ${type.name[locale]}`);
   const url = await sales.pay(

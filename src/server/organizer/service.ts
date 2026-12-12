@@ -1,7 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { INFLUENCER_GROUPS } from '@/data/influencer-groups';
-import { isOnSale } from '@/data/sales';
 import { audienceFor } from '@/domain/audience';
+import { slugOf, toPublished, type PublishError } from '@/domain/publish';
 import type { FeedData, Locale, SalesReport } from '@/domain/api';
 import {
   DEMO_ORGANIZER, isDemoEmail, toProgram, wallClock,
@@ -16,6 +16,7 @@ import type { UserRecord } from '../accounts/types';
 import { dayOf, getArtists, hasEnded, listAllEvents } from '../catalog';
 import type { Ai, AiRequest } from './gemini';
 import { eventPhoto } from '../photos';
+import { addPublished, onSale as isOnSale, publishedRecord, publishedRecords, removePublished } from '../published';
 import { Busy, Limiter } from './limiter';
 import { hashPassword, verifyPassword } from './passwords';
 import { readPlan, readProposal, scrub, sentence } from './plans';
@@ -43,6 +44,10 @@ const unlessBusy = <T>(work: Promise<T>): Promise<T | 'limit'> =>
     throw error;
   });
 export const MAX_DRAFTS = 20;
+/** Câte evenimente poate avea publicate un organizator; la contul demo, pe vizitator și pe toți vizitatorii. */
+export const MAX_PUBLISHED = 20;
+export const MAX_DEMO_PUBLISHED = 2;
+export const MAX_DEMO_PUBLISHED_ALL = 30;
 const DRAFT_ID = /^[a-f0-9]{24}$/;
 /** Câte păreri din feed pleacă spre Gemini la un rezumat. */
 const MAX_OPINIONS = 80;
@@ -209,13 +214,49 @@ export class Organizers {
   // Panoul
 
   /** Un organizator obișnuit nu are încă evenimente publicate; cel demo le are pe cele inventate și pe toate cu bilete demo. */
-  private async events(organizer: OrganizerRecord): Promise<EventRecord[]> {
-    return organizer.demo ? (await listAllEvents()).filter((event) => event.fictional || isOnSale(event.slug)) : [];
+  private async events(organizer: Desk): Promise<EventRecord[]> {
+    const all = await listAllEvents();
+    const own = (event: EventRecord) => publishedRecord(event.slug)?.ownerId === organizer.ownerId;
+    // Evenimentele publicate de alți organizatori (sau de alți vizitatori ai contului demo) nu sunt ale lui.
+    return all.filter((event) => (event.published ? own(event) : organizer.demo && (event.fictional || isOnSale(event.slug))));
+  }
+
+  // Publicarea
+
+  /**
+   * Ciorna devine eveniment public, cu bilete demo. O ciornă se publică o singură dată. Contul demo e al oricui,
+   * deci are limite strânse: câteva pe vizitator și un plafon pe toți vizitatorii la un loc.
+   */
+  async publish(desk: Desk, id: string): Promise<{ slug: string } | PublishError | 'missing' | 'already' | 'limit'> {
+    const draft = await this.draft(desk, id);
+    if (!draft || desk.ownerId === DEMO_OWNER) return 'missing';
+    await listAllEvents();
+    const records = publishedRecords();
+    if (records.some((record) => record.draftId === id)) return 'already';
+    const mine = records.filter((record) => record.ownerId === desk.ownerId).length;
+    const demo = records.filter((record) => record.ownerId.startsWith(DEMO_OWNER)).length;
+    if (mine >= (desk.demo ? MAX_DEMO_PUBLISHED : MAX_PUBLISHED) || (desk.demo && demo >= MAX_DEMO_PUBLISHED_ALL)) return 'limit';
+    const slug = slugOf(draft.title, id.slice(0, 6));
+    const made = toPublished(draft, slug, dayOf(new Date(this.now())));
+    if (typeof made === 'string') return made;
+    await addPublished({ slug, ownerId: desk.ownerId, draftId: id, ...made, publishedAt: new Date(this.now()).toISOString() });
+    return { slug };
+  }
+
+  /** Retragerea e posibilă doar cât timp nimeni nu are bilet sau loc rezervat: altfel comenzile ar rămâne fără eveniment. */
+  async unpublish(desk: Desk, slug: string): Promise<'ok' | 'missing' | 'sold'> {
+    await listAllEvents();
+    if (publishedRecord(slug)?.ownerId !== desk.ownerId) return 'missing';
+    const [report] = await this.sources.reports([slug]);
+    if (report?.types.some((type) => type.sold > 0 || type.held > 0) || report?.orders) return 'sold';
+    await removePublished(slug);
+    return 'ok';
   }
 
   async panel(organizer: Desk, user: UserRecord): Promise<OrganizerData> {
     const [events, drafts] = await Promise.all([this.events(organizer), this.store.drafts(organizer.ownerId)]);
     const reports = new Map((await this.reports(organizer, events)).map((r) => [r.event.slug, r]));
+    const slugs = new Map(publishedRecords().map((record) => [record.draftId, record.slug]));
     const sum = (report: SalesReport, pick: (type: SalesReport['types'][number]) => number) =>
       report.types.reduce((total, type) => total + pick(type), 0);
     return {
@@ -231,7 +272,7 @@ export class Organizers {
           return {
             slug: event.slug, title: event.title, city: event.city, startDate: event.startDate, endDate: event.endDate,
             photo: eventPhoto(event.slug)?.src ?? null,
-            ended: this.ended(event), hasProgram: event.sets.length > 1, real: !event.fictional,
+            ended: this.ended(event), hasProgram: event.sets.length > 1, real: !event.fictional && !event.published, published: !!event.published,
             sales: report
               ? {
                   sold: sum(report, (t) => t.sold), held: sum(report, (t) => t.held), capacity: sum(report, (t) => t.capacity),
@@ -245,11 +286,12 @@ export class Organizers {
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
         .map(({ id, content }) => ({
           id, title: content.title, city: content.city, startDate: content.startDate, sets: content.sets.length,
+          ...(slugs.has(id) && { published: slugs.get(id)! }),
         })),
     };
   }
 
-  async sales(organizer: OrganizerRecord): Promise<SalesReport[]> {
+  async sales(organizer: Desk): Promise<SalesReport[]> {
     return this.reports(organizer, await this.events(organizer));
   }
 
@@ -308,7 +350,7 @@ export class Organizers {
     const artists = await getArtists();
     const found = clashes(sets, artists);
     return {
-      id, draft: !!draft, real: !!event && !event.fictional, title: (draft ?? event)!.title, sets,
+      id, draft: !!draft, real: !!event && !event.fictional && !event.published, title: (draft ?? event)!.title, sets,
       names: Object.fromEntries(sets.map((set) => [set.artistId, artists.get(set.artistId)?.name ?? set.artistId])),
       started: sets.filter((set) => set.start <= wallClock(this.now())).map((set) => set.id),
       clashes: found, score: clashScore(found),
@@ -399,7 +441,7 @@ export class Organizers {
     const sum = (pick: (type: SalesReport['types'][number]) => number) =>
       (report?.types ?? []).reduce((total, type) => total + pick(type), 0);
     const data: Omit<FinishedData, 'quotes'> = {
-      slug, real: !event.fictional, title: event.title, city: event.city, startDate: event.startDate, endDate: event.endDate,
+      slug, real: !event.fictional && !event.published, title: event.title, city: event.city, startDate: event.startDate, endDate: event.endDate,
       // Feed-ul numără o singură recenzie de om, cea mai nouă.
       reviews: group?.reviews ?? 0,
       average: group?.average ?? null,

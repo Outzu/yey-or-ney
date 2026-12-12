@@ -1,4 +1,4 @@
-import { isOnSale } from '@/data/sales';
+import { onSale } from './published';
 import type {
   ArtistKind,
   EventCardData,
@@ -225,10 +225,11 @@ export async function getEventDetails(
 
   return {
     ...toCard(event, match, catalog),
-    onSale: isOnSale(event.slug) && !hasEnded(event, new Date()),
+    onSale: onSale(event.slug) && !hasEnded(event, new Date()),
     website: event.website,
     checkedAt: event.checkedAt,
     unverified: !!event.unverified,
+    published: !!event.published,
     description: event.description ?? null,
     artists: match.artists.map(({ artistId, score, reason }) => ({
       name: name(artistId),

@@ -1,6 +1,7 @@
 import { ARTISTS } from '@/data/artists';
 import { EVENTS } from '@/data/events';
 import type { Artist, EventRecord } from '@/domain/types';
+import { freshPublished, publishedRecords } from './published';
 
 /*
  * Singurul loc care citește catalogul. Acum întoarce datele seed; la Pasul 2
@@ -20,14 +21,21 @@ export const dayOf = (now: Date) => DAY.format(now);
 
 export const hasEnded = (event: EventRecord, now: Date) => event.endDate < dayOf(now);
 
+/** Catalogul nostru, plus evenimentele publicate de organizatori. */
+async function all(): Promise<EventRecord[]> {
+  await freshPublished();
+  const published = publishedRecords().map((record) => record.event);
+  return published.length ? [...EVENTS, ...published] : EVENTS;
+}
+
 export async function listAllEvents(): Promise<EventRecord[]> {
-  return EVENTS;
+  return all();
 }
 
 export async function listUpcomingEvents(now: Date): Promise<EventRecord[]> {
-  return EVENTS.filter((event) => !hasEnded(event, now));
+  return (await all()).filter((event) => !hasEnded(event, now));
 }
 
 export async function findEvent(slug: string): Promise<EventRecord | undefined> {
-  return EVENTS.find((event) => event.slug === slug);
+  return (await all()).find((event) => event.slug === slug);
 }

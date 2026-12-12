@@ -98,7 +98,7 @@ const ASK_EVERY = 2500;
           </div>
         </section>
       }
-      <p class="muted small">{{ t.demoEvent(s.event.real) }} {{ t.queueNote }}</p>
+      <p class="muted small">{{ s.event.published ? t.publishedEvent : t.demoEvent(s.event.real) }} {{ t.queueNote }}</p>
     } @else {
       <app-not-found />
     }

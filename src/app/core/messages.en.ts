@@ -67,6 +67,7 @@ export const en: Messages = {
   event: {
     match: (score) => `${score}% match`,
     fictional: 'Demo event',
+    publishedNote: 'Published by an organiser from Event Builder. The details are theirs and have not been checked by us; tickets are demo ones and no real money is paid.',
     fictionalNote: 'Event for demos: the date, programme and artists taking part are not real.',
     unverified: 'Not yet checked against the official site. Times and other artists are missing.',
     ended: 'Ended',

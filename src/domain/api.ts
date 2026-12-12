@@ -148,6 +148,8 @@ export interface EventDetailsData extends EventCardData {
   website?: string;
   checkedAt?: string;
   unverified: boolean;
+  /** Publicat de un organizator din Event Builder. */
+  published: boolean;
   description: Translated | null;
   artists: ArtistRow[];
   /** Goale când organizatorul nu a publicat încă orele. */
@@ -175,6 +177,8 @@ export type SaleEvent = Pick<
 > & {
   /** Eveniment existent, dar cu bilete demo, fără legătură cu organizatorul lui. */
   real: boolean;
+  /** Publicat de un organizator din Event Builder; biletele rămân demo. */
+  published: boolean;
   /** Imaginea evenimentului, tipărită pe bilet; null când nu are. */
   photo: string | null;
 };

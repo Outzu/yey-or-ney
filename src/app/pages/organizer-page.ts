@@ -7,7 +7,7 @@ import {
   LucideBanknote, LucideCalendarClock, LucideCalendarRange, LucideChartColumn, LucideExternalLink, LucideFileChartColumn, LucideHourglass,
   LucideTicket, LucideWallet, LucideWandSparkles, LucideWrench,
 } from '@lucide/angular';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, type Observable } from 'rxjs';
 import { MAX_PASSWORD, MIN_PASSWORD, type OrganizerData, type OrganizerEvent } from '@/domain/organizer';
 import { I18n } from '../core/i18n';
 import { organizerPanelTexts } from '../core/organizer-panel-texts';
@@ -74,6 +74,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
                 <a class="button" routerLink="/organizator/constructor" [queryParams]="{ ciorna: draft.id }">{{ t.edit }}</a>
                 @if (draft.sets > 1) { <a class="button" [routerLink]="['/organizator/program', draft.id]">{{ t.program }}</a> }
                 @if (draft.sets) { <a class="button" [routerLink]="['/organizator/public', draft.id]">{{ panel().audience.open }}</a> }
+                @if (draft.published) {
+                  <a class="button" [routerLink]="['/evenimente', draft.published]">{{ panel().publish.page }}</a>
+                } @else if (draft.sets) {
+                  <button class="button primary" type="button" [disabled]="busy()" (click)="publish(draft)">{{ panel().publish.publish }}</button>
+                }
                 <button class="button" type="button" [disabled]="busy()" (click)="remove(draft)">{{ t.remove }}</button>
               </div>
             </article>
@@ -142,6 +147,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
             <span class="od-chip" [attr.data-state]="state">{{ state === 'live' ? p.live : state === 'past' ? p.ended : state === 'on' ? p.onSale : p.noTickets }}</span>
             <span>{{ i18n.shortDates(event.startDate, event.endDate) }}</span><span class="dot">·</span><span>{{ event.city }}</span>
             @if (event.real) { <span class="od-chip" data-state="real">{{ p.real }}</span> }
+            @if (event.published) { <span class="od-chip" data-state="on">{{ panel().publish.published }}</span> }
           </div>
           <h3><a [routerLink]="tool(event)">{{ event.title }}</a></h3>
           @if (event.sales; as s) {
@@ -168,6 +174,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
             <a routerLink="/organizator/vanzari" [queryParams]="{ eveniment: event.slug }" [title]="p.sales"><svg lucideChartColumn aria-hidden="true"></svg> <span>{{ p.sales }}</span></a>
           }
           <a [routerLink]="['/evenimente', event.slug]" [title]="p.page"><svg lucideExternalLink aria-hidden="true"></svg> <span>{{ p.page }}</span></a>
+          @if (event.published) { <button type="button" [disabled]="busy()" (click)="unpublish(event)">{{ panel().publish.unpublish }}</button> }
         </div>
       </article>
     </ng-template>
@@ -338,6 +345,34 @@ export class OrganizerPage {
 
   protected daysTo(day: string) {
     return Math.round((Date.parse(day) - this.today) / DAY_MS);
+  }
+
+  protected async publish(draft: OrganizerData['drafts'][number]) {
+    const t = this.panel().publish;
+    if (!confirm(t.confirm(draft.title))) return;
+    await this.change(() => this.http.post(`/api/organizer/drafts/${draft.id}/publish`, {}), t.done);
+  }
+
+  protected async unpublish(event: OrganizerData['events'][number]) {
+    const t = this.panel().publish;
+    if (!confirm(t.confirmUnpublish(event.title))) return;
+    await this.change(() => this.http.delete(`/api/organizer/published/${event.slug}`), t.withdrawn);
+  }
+
+  /** Publicarea și retragerea au mesajele lor de eroare, apoi panoul se reîncarcă. */
+  private async change(request: () => Observable<unknown>, done: string) {
+    this.busy.set(true);
+    this.message.set('');
+    try {
+      await firstValueFrom(request());
+      await this.router.navigateByUrl('/organizator', { onSameUrlNavigation: 'reload' });
+      this.message.set(done);
+    } catch (error) {
+      const code = error instanceof HttpErrorResponse ? (error.error?.error as string | undefined) : undefined;
+      this.message.set((code && this.panel().publish.errors[code]) || this.texts().failed);
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected async remove(draft: OrganizerData['drafts'][number]) {

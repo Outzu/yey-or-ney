@@ -48,6 +48,8 @@ interface Tool { id: Icon; ai: boolean; link: string[] | null }
                   @case ('report') { <svg lucideFileChartColumn aria-hidden="true"></svg> }
                   @case ('audience') { <svg lucideTarget aria-hidden="true"></svg> }
                   @case ('map') { <svg lucideMap aria-hidden="true"></svg> }
+                  @case ('publish') { <svg lucideSend aria-hidden="true"></svg> }
+                  @case ('tickets') { <svg lucideTicket aria-hidden="true"></svg> }
                   @default { <svg lucideWallet aria-hidden="true"></svg> }
                 }
               </span>
@@ -78,7 +80,7 @@ interface Tool { id: Icon; ai: boolean; link: string[] | null }
             <h3>{{ t.items[tool.id]![0] }}</h3>
             <p>{{ t.items[tool.id]![1] }}</p>
           </div>
-        }
+        } @empty { <p class="muted">{{ t.labEmpty }}</p> }
       </div>
     </section>
   `,
@@ -144,7 +146,7 @@ interface Tool { id: Icon; ai: boolean; link: string[] | null }
 export class OrganizerToolsPage {
   readonly organizer = input.required<OrganizerData>();
   protected readonly texts = organizerPanelTexts();
-  protected readonly lab: Tool[] = (['publish', 'tickets'] as const).map((id) => ({ id, ai: false, link: null }));
+  protected readonly lab: Tool[] = ([] as Icon[]).map((id) => ({ id, ai: false, link: null }));
 
   /** Fiecare unealtă se deschide pe primul eveniment potrivit; fără unul, optimizatorul și raportul nu apar. */
   protected readonly live = computed<Tool[]>(() => {
@@ -159,6 +161,8 @@ export class OrganizerToolsPage {
       ...(ended ? [{ id: 'report', ai: true, link: ['/organizator/raport', ended.slug] } satisfies Tool] : []),
       ...(lineup ? [{ id: 'audience', ai: false, link: ['/organizator/public', lineup] } satisfies Tool] : []),
       { id: 'map', ai: false, link: ['/organizator/constructor'] },
+      { id: 'tickets', ai: false, link: ['/organizator/constructor'] },
+      { id: 'publish', ai: false, link: ['/organizator'] },
       { id: 'sales', ai: false, link: ['/organizator/vanzari'] },
     ];
   });

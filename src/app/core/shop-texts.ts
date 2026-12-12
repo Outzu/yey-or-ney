@@ -18,6 +18,7 @@ const ro = {
     tickets: 'Bilete',
     queueNote: 'Când e aglomerat, o sală de așteptare lasă oamenii să intre pe rând. Biletele sunt rezervate cât plătești și nu se pot vinde mai multe decât există.',
     demoEvent: (real: boolean) => `${real ? 'Evenimentul există, dar biletele de aici sunt demo și nu au legătură cu organizatorul lui' : 'Eveniment inventat'}: nu sunt valabile nicăieri și nu se plătesc bani reali.`,
+    publishedEvent: 'Eveniment publicat de un organizator din Event Builder. Biletele sunt demo: nu sunt valabile nicăieri și nu se plătesc bani reali.',
     demoTicket: 'Bilet demo, nu e valabil la intrare',
     waitingTitle: 'Ești în sala de așteptare',
     ahead: (count: number) =>
@@ -140,6 +141,7 @@ const en: typeof ro = {
     tickets: 'Tickets',
     queueNote: 'When it gets busy, a waiting room lets people in by turns. Tickets are held while you pay, and we never sell more than there are.',
     demoEvent: (real) => `${real ? 'The event exists, but the tickets here are demo ones, unrelated to its organiser' : 'Made-up event'}: they are not valid anywhere and no real money is paid.`,
+    publishedEvent: 'Event published by an organiser from Event Builder. Tickets are demo ones: they are not valid anywhere and no real money is paid.',
     demoTicket: 'Demo ticket, not valid at the door',
     waitingTitle: 'You are in the waiting room',
     ahead: (count) => (count === 0 ? 'You are next.' : count === 1 ? 'One person is ahead of you.' : `${count} people are ahead of you.`),

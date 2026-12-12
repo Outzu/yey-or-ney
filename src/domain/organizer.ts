@@ -56,9 +56,15 @@ export interface DraftContent {
   site?: Site;
   /** Discuția cu asistentul din care a ieșit planul, ca să poată fi reluată; doar ultimele replici. */
   chat?: ChatLine[];
+  /** Tipurile de bilet cu care se publică; fără ele, un singur tip la prețul și capacitatea planului. */
+  tickets?: TicketPlan[];
 }
 
 export interface ChatLine { mine: boolean; text: string }
+
+export const TICKET_KINDS = ['pass', 'day', 'weekend'] as const;
+/** Un tip de bilet construit de organizator: abonament, o zi sau weekend. Prețul e în lei. */
+export interface TicketPlan { id: string; name: string; kind: (typeof TICKET_KINDS)[number]; price: number; capacity: number }
 
 export interface Attendance { low: number; mid: number; high: number }
 export interface PriceTier { label: string; price: number }
@@ -66,7 +72,7 @@ export interface PriceTier { label: string; price: number }
 export const DRAFT_LIMITS = {
   title: 80, description: 1200, city: 40, venue: 80, stage: 40, capacity: 200_000, price: 10_000,
   days: 4, sets: 60, budget: 12, label: 60, amount: 100_000_000, ideas: 8, idea: 200, setMinutes: 360,
-  tiers: 3, tier: 30, chat: 40, chatLine: 1500,
+  tiers: 3, tier: 30, chat: 40, chatLine: 1500, tickets: 6, ticket: 30,
 } as const;
 
 /** Cât poate scrie organizatorul într-un mesaj către asistent. */
@@ -147,6 +153,18 @@ export function parseDraft(body: unknown, artistExists: (id: string) => boolean)
     site = parseSite(b['site']);
     if (!site) return 'invalid';
   }
+  let tickets: TicketPlan[] | undefined;
+  if (b['tickets'] != null) {
+    tickets = list(b['tickets'], L.tickets, (item): TicketPlan | undefined => {
+      const t = fields(item);
+      const name = text(t['name'], L.ticket);
+      const [cost, limit] = [whole(t['price'], L.price), whole(t['capacity'], L.capacity)];
+      const kind = TICKET_KINDS.find((one) => one === t['kind']);
+      if (!name || !kind || cost === undefined || !limit || typeof t['id'] !== 'string' || !/^[\w-]{1,24}$/.test(t['id'])) return undefined;
+      return { id: t['id'], name, kind, price: cost, capacity: limit };
+    });
+    if (!tickets || new Set(tickets.map((one) => one.id)).size !== tickets.length) return 'invalid';
+  }
   let chat: ChatLine[] | undefined;
   if (b['chat'] != null) {
     // Păstrăm sfârșitul discuției; replicile sunt text simplu, afișat ca text.
@@ -158,7 +176,7 @@ export function parseDraft(body: unknown, artistExists: (id: string) => boolean)
   }
   return {
     title, description, city, venue, startDate, capacity, price, sets, budget, sponsors, tips,
-    ...(chat?.length && { chat }),
+    ...(chat?.length && { chat }), ...(tickets?.length && { tickets }),
     ...(attendance && { attendance }), ...(prices?.length && { prices }),
     ...(site && (site.perimeter.length || site.zones.length) && { site }),
   };
@@ -218,6 +236,8 @@ export interface OrganizerEvent {
   hasProgram: boolean;
   /** Evenimentul există, dar organizatorul lui nu are legătură cu aplicația; biletele sunt demo. */
   real: boolean;
+  /** Publicat de acest organizator dintr-o ciornă; se poate retrage cât timp nu s-a vândut nimic. */
+  published: boolean;
   /** null când evenimentul nu are bilete în aplicație. Sumele sunt în bani. */
   sales: {
     sold: number; held: number; capacity: number;
@@ -236,7 +256,8 @@ export interface OrganizerData {
   email: string;
   demo: boolean;
   events: OrganizerEvent[];
-  drafts: { id: string; title: string; city: string; startDate: string; sets: number }[];
+  /** published: adresa evenimentului public făcut din această ciornă. */
+  drafts: { id: string; title: string; city: string; startDate: string; sets: number; published?: string }[];
 }
 
 /** Publicul potrivit pentru line-up-ul unei ciorne sau al unui eveniment. Numele artiștilor sunt deja puse. */

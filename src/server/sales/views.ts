@@ -1,5 +1,5 @@
 import QRCode from 'qrcode';
-import { SALES, isOnSale } from '@/data/sales';
+import { allSales, onSale as isOnSale, saleFor } from '../published';
 import type { OrderData, SaleData, SaleEvent, SalesReport } from '@/domain/api';
 import { MAX_TICKETS, available, sweep } from '@/domain/sales';
 import { findEvent, hasEnded } from '../catalog';
@@ -10,19 +10,19 @@ import type { Order } from './types';
 const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' });
 
 async function saleEvent(slug: string): Promise<SaleEvent> {
-  const { title, startDate, endDate, venue, city, fictional } = (await findEvent(slug))!;
-  return { slug, title, startDate, endDate, venue, city, real: !fictional, photo: eventPhoto(slug)?.src ?? null };
+  const { title, startDate, endDate, venue, city, fictional, published } = (await findEvent(slug))!;
+  return { slug, title, startDate, endDate, venue, city, real: !fictional && !published, published: !!published, photo: eventPhoto(slug)?.src ?? null };
 }
 
 async function freshState(sales: Sales, slug: string) {
   const state = await sales.store.state(slug);
-  sweep(SALES[slug]!, state, Date.now());
+  sweep(saleFor(slug)!, state, Date.now());
   return state;
 }
 
 export async function saleData(sales: Sales, slug: string): Promise<SaleData | undefined> {
   if (!isOnSale(slug) || hasEnded((await findEvent(slug))!, new Date())) return undefined;
-  const sale = SALES[slug]!;
+  const sale = saleFor(slug)!;
   const state = await freshState(sales, slug);
   return {
     event: await saleEvent(slug),
@@ -45,7 +45,7 @@ function qr(text: string): OrderData['tickets'][number]['qr'] {
 }
 
 export async function orderData(sales: Sales, order: Order): Promise<OrderData> {
-  const { types } = SALES[order.slug]!;
+  const { types } = saleFor(order.slug)!;
   const name = (id: string) => types.find((type) => type.id === id)!.name;
   return {
     id: order.id,
@@ -74,7 +74,7 @@ export async function orderData(sales: Sales, order: Order): Promise<OrderData> 
 /** Doar totaluri: fără nume, adrese sau alte date ale cumpărătorilor. */
 export async function salesReports(sales: Sales, slugs: readonly string[]): Promise<SalesReport[]> {
   return Promise.all(
-    Object.entries(SALES).filter(([slug]) => slugs.includes(slug)).map(async ([slug, sale]) => {
+    allSales().filter(([slug]) => slugs.includes(slug)).map(async ([slug, sale]) => {
       const [state, orders] = await Promise.all([freshState(sales, slug), sales.store.paidFor(slug)]);
       // Comisionul rămâne la platformă.
       const net = (order: Order) => order.total - (order.fee ?? 0);
