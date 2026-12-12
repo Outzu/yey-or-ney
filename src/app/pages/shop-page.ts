@@ -51,7 +51,7 @@ const ASK_EVERY = 2500;
             <ul class="types">
               @for (type of s.types; track type.id) {
                 <li>
-                  <div class="type">
+                  <div class="type cardboard" [style.--photo]="photo()">
                     <div class="body">
                       <p class="kicker">{{ t.entry }}</p>
                       <h2>{{ type.name[i18n.locale()] }}</h2>
@@ -108,6 +108,8 @@ export class ShopPage {
   readonly sale = input.required<SaleData | null>();
 
   protected readonly i18n = inject(I18n);
+  /** Imaginea evenimentului, tipărită pe fiecare bilet. */
+  protected readonly photo = computed(() => { const src = this.sale()?.event.photo; return src ? `url("${src}")` : null; });
   protected readonly texts = shopTexts();
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);

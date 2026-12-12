@@ -3,6 +3,7 @@ import { SALES, isOnSale } from '@/data/sales';
 import type { OrderData, SaleData, SaleEvent, SalesReport } from '@/domain/api';
 import { MAX_TICKETS, available, sweep } from '@/domain/sales';
 import { findEvent, hasEnded } from '../catalog';
+import { eventPhoto } from '../photos';
 import type { Sales } from './service';
 import type { Order } from './types';
 
@@ -10,7 +11,7 @@ const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' });
 
 async function saleEvent(slug: string): Promise<SaleEvent> {
   const { title, startDate, endDate, venue, city, fictional } = (await findEvent(slug))!;
-  return { slug, title, startDate, endDate, venue, city, real: !fictional };
+  return { slug, title, startDate, endDate, venue, city, real: !fictional, photo: eventPhoto(slug)?.src ?? null };
 }
 
 async function freshState(sales: Sales, slug: string) {

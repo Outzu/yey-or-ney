@@ -175,6 +175,8 @@ export type SaleEvent = Pick<
 > & {
   /** Eveniment existent, dar cu bilete demo, fără legătură cu organizatorul lui. */
   real: boolean;
+  /** Imaginea evenimentului, tipărită pe bilet; null când nu are. */
+  photo: string | null;
 };
 
 /** Toate sumele din vânzări sunt în bani: 100 = 1 RON. */
