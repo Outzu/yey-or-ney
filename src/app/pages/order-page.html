@@ -1,0 +1,76 @@
+@let t = texts().order;
+@if (order(); as o) {
+  <h1>{{ o.status === 'paid' ? t.paidTitle : o.status === 'closed' || left() === 0 ? t.closedTitle : t.title }}</h1>
+  <p class="muted">{{ o.event.title }} · {{ i18n.dates(o.event.startDate, o.event.endDate) }} · {{ o.event.venue }}, {{ o.event.city }}</p>
+
+  @if (o.status === 'paid') {
+    <p role="status">{{ t.paidNote }}</p>
+    @for (ticket of o.tickets; track ticket.code; let i = $index) { <app-ticket-stub [order]="o" [index]="i" /> }
+    <a class="button primary" routerLink="/bilete">{{ i18n.t().tickets.mine }}</a>
+  } @else if (o.status === 'closed' || left() === 0) {
+    <section class="panel" role="status">
+      <p>{{ t.closedNote }}</p>
+      <a class="button primary" [routerLink]="['/evenimente', o.event.slug, 'bilete']">{{ t.again }}</a>
+    </section>
+  } @else {
+    <p class="clock" role="timer"><svg lucideClock [size]="18" aria-hidden="true"></svg> {{ t.heldFor }} <strong>{{ clock() }}</strong></p>
+  }
+
+  @if (o.status !== 'closed') {
+    <section class="panel">
+      <h2>{{ t.summary }}</h2>
+      <dl>
+        @for (line of o.lines; track $index) { <dt>{{ line.quantity }} × {{ line.name[i18n.locale()] }}</dt><dd>{{ i18n.money(line.price * line.quantity) }}</dd> }
+        @if (o.discount > 0) { <dt class="discount">{{ t.discount(o.promo) }}</dt><dd class="discount">−{{ i18n.money(o.discount) }}</dd> }
+        <dt class="total">{{ t.total }}</dt><dd class="total">{{ i18n.money(o.total) }}</dd>
+      </dl>
+      @if (o.status === 'open' && left() !== 0) {
+        <form class="promo" (submit)="$event.preventDefault(); applyPromo(code.value)">
+          <label>{{ t.promo }} <input #code class="field" type="text" maxlength="40" autocomplete="off" [value]="o.promo" /></label>
+          <button class="button" type="submit" [disabled]="busy()">{{ t.apply }}</button>
+        </form>
+        @if (promoError(); as key) { <p class="error" role="alert">{{ texts().shop.errors[key] ?? texts().shop.errors['failed'] }}</p> }
+      }
+    </section>
+  }
+
+  @if (o.status === 'paying' && left() !== 0) {
+    <section class="panel">
+      <p>{{ t.payingNote }}</p>
+      <div class="row">
+        <a class="button primary" [href]="o.payUrl">{{ t.resume }}</a>
+        <button class="button" type="button" [disabled]="busy()" (click)="cancel()">{{ t.cancel }}</button>
+      </div>
+    </section>
+  }
+
+  @if (o.status === 'open' && left() !== 0) {
+    <form #checkout class="panel" (submit)="$event.preventDefault(); pay(checkout)">
+      <h2>{{ t.contact }}</h2>
+      <label>{{ t.name }} <input class="field" name="name" type="text" autocomplete="name" required minlength="2" maxlength="80" [value]="o.contact?.name ?? ''" /></label>
+      <label>{{ t.email }} <input class="field" name="email" type="email" autocomplete="email" required maxlength="120" [value]="o.contact?.email ?? ''" /></label>
+      <label>{{ t.phone }} <input class="field" name="phone" type="tel" autocomplete="tel" maxlength="20" [value]="o.contact?.phone ?? ''" /></label>
+
+      <h2>{{ t.consents }}</h2>
+      <details>
+        <summary>{{ t.termsTitle }}</summary>
+        <ul class="terms">@for (term of t.terms; track term) { <li>{{ term }}</li> }</ul>
+      </details>
+      <label class="check"><input name="terms" type="checkbox" required /> <span>{{ t.acceptTerms }}</span></label>
+      <label class="check"><input name="news" type="checkbox" /> <span>{{ t.acceptNews }}</span></label>
+      <p class="muted small">{{ t.dataNote }} <a routerLink="/confidentialitate">{{ i18n.t().privacy.title }}</a></p>
+
+      <h2>{{ t.payment }}</h2>
+      @for (method of o.methods; track method; let first = $first) {
+        <label class="check"><input name="method" type="radio" [value]="method" [checked]="first" /> <span>{{ t.methods[method] }} <small>{{ t.methodNotes[method] }}</small></span></label>
+      }
+      @if (error(); as key) { <p class="error" role="alert">{{ texts().shop.errors[key] ?? texts().shop.errors['failed'] }}</p> }
+      <div class="row">
+        <button class="button primary" type="submit" [disabled]="busy()">{{ t.pay(i18n.money(o.total)) }}</button>
+        <button class="button" type="button" [disabled]="busy()" (click)="cancel()">{{ t.cancel }}</button>
+      </div>
+    </form>
+  }
+} @else {
+  <app-not-found />
+}

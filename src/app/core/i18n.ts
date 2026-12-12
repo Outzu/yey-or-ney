@@ -51,6 +51,11 @@ export class I18n {
     }).format(price.amount);
   }
 
+  /** Sumele din vânzări sunt în bani: 4500 → „45,00 RON”. */
+  money(bani: number): string {
+    return new Intl.NumberFormat(this.tag(), { style: 'currency', currency: 'RON' }).format(bani / 100);
+  }
+
   reason(reason: Reason): string {
     const t = this.t().reason;
     switch (reason.kind) {

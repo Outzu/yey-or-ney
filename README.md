@@ -27,6 +27,15 @@ citesc o singură dată topurile, respectiv abonamentele și aprecierile, bifeaz
 salvează nici tokenul, nici datele primite. Cât timp aplicația Spotify e în modul de dezvoltare, merg doar
 conturile adăugate la „User Management”. Profilul este privat până când îl publici.
 
+## Bilete
+
+Se vând doar bilete la evenimentele inventate. Fără `STRIPE_SECRET_KEY` rămâne plata fictivă; cu o cheie
+`sk_test_` apare și Stripe Checkout (card de test 4242 4242 4242 4242). Cheile live sunt refuzate la pornire.
+
+Stocul, rezervările de 10 minute, sala de așteptare și codurile promo ale unui eveniment stau într-un singur
+document, schimbat doar în tranzacții (`src/domain/sales.ts`), deci nu se pot vinde mai multe bilete decât există.
+Când rezervarea expiră, sesiunea Stripe este închisă întâi și abia apoi se eliberează locurile.
+
 ## Cum e organizat
 
 | Folder | Ce conține |

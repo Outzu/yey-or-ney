@@ -168,6 +168,11 @@ export const en: Messages = {
         text: 'Your display name, your city and photo if you add them, the artists you choose, your profile settings and the identifier of the Google or Spotify account you sign in with. The data is in Firebase and the database is in the European Union. We do not sell it or give it to ad networks.',
       },
       {
+        title: 'Tickets',
+        text: 'For an order we keep your name, email, phone if you give it, your tickets and consents. If you pay by card, the card details go straight to Stripe, not to us. Contact details of unpaid orders are deleted when they expire, and those of paid orders when you delete your account.',
+        links: [{ label: 'Stripe Privacy Policy', href: 'https://stripe.com/privacy' }],
+      },
+      {
         title: 'YouTube',
         text: 'The app uses YouTube API Services. If you connect your account, we read your subscriptions and liked videos once, to recognise artists from our catalogue. We only keep the artists you confirm in the questionnaire. Suggested artists stay in a cookie for up to ten minutes and access to your account is not saved. You can withdraw it at any time in your Google settings.',
         links: [
@@ -261,6 +266,7 @@ export const en: Messages = {
       showEvents: 'Events confirmed with a ticket, visible to others.',
     },
   },
+  tickets: { buy: 'Buy tickets', mine: 'My tickets', sales: 'Organiser sales' },
   photoCredits: {
     title: 'Photo credits',
     note: 'Artist photos come from Wikimedia Commons under free licences. We resized and cropped them.',

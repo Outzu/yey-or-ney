@@ -1,0 +1,105 @@
+import QRCode from 'qrcode';
+import { SALES, isOnSale } from '@/data/sales';
+import type { OrderData, SaleData, SaleEvent, SalesReport } from '@/domain/api';
+import { MAX_TICKETS, available, sweep } from '@/domain/sales';
+import { findEvent } from '../catalog';
+import type { Sales } from './service';
+import type { Order } from './types';
+
+const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' });
+
+async function saleEvent(slug: string): Promise<SaleEvent> {
+  const { title, startDate, endDate, venue, city } = (await findEvent(slug))!;
+  return { slug, title, startDate, endDate, venue, city };
+}
+
+async function freshState(sales: Sales, slug: string) {
+  const state = await sales.store.state(slug);
+  sweep(SALES[slug]!, state, Date.now());
+  return state;
+}
+
+export async function saleData(sales: Sales, slug: string): Promise<SaleData | undefined> {
+  if (!isOnSale(slug)) return undefined;
+  const sale = SALES[slug]!;
+  const state = await freshState(sales, slug);
+  return {
+    event: await saleEvent(slug),
+    waitingRoom: !!sale.waitingRoom,
+    maxTickets: MAX_TICKETS,
+    types: sale.types.map((type) => ({
+      id: type.id, name: type.name, price: type.price, available: available(type, state),
+    })),
+  };
+}
+
+/** Codul QR ca desen SVG: un singur atribut `d`, fără HTML de inserat în pagină. */
+function qr(text: string): OrderData['tickets'][number]['qr'] {
+  const { modules } = QRCode.create(text, { errorCorrectionLevel: 'M' });
+  let path = '';
+  for (let y = 0; y < modules.size; y++) {
+    for (let x = 0; x < modules.size; x++) if (modules.get(y, x)) path += `M${x} ${y}h1v1h-1z`;
+  }
+  return { size: modules.size, path };
+}
+
+export async function orderData(sales: Sales, order: Order): Promise<OrderData> {
+  const { types } = SALES[order.slug]!;
+  const name = (id: string) => types.find((type) => type.id === id)!.name;
+  return {
+    id: order.id,
+    event: await saleEvent(order.slug),
+    status: order.status === 'open' && order.payment?.kind === 'stripe' ? 'paying' : order.status,
+    remaining: Math.max(0, order.until - Date.now()),
+    lines: types
+      .filter((type) => order.items[type.id])
+      .map((type) => ({ name: type.name, price: type.price, quantity: order.items[type.id]! })),
+    promo: order.promo ?? '',
+    subtotal: order.subtotal,
+    discount: order.discount,
+    total: order.total,
+    methods: sales.gateway ? ['stripe', 'demo'] : ['demo'],
+    method: order.payment?.kind ?? null,
+    contact: order.contact ?? null,
+    payUrl: order.payment?.kind === 'stripe' ? order.payment.url : null,
+    tickets: (order.tickets ?? []).map(({ type, code }) => ({
+      name: name(type), code, qr: qr(`yey:${code}`),
+    })),
+  };
+}
+
+/** Doar totaluri: fără nume, adrese sau alte date ale cumpărătorilor. */
+export async function salesReports(sales: Sales): Promise<SalesReport[]> {
+  return Promise.all(
+    Object.entries(SALES).map(async ([slug, sale]) => {
+      const [state, orders] = await Promise.all([freshState(sales, slug), sales.store.paidFor(slug)]);
+      const sum = (pick: (order: Order) => number) => orders.reduce((total, o) => total + pick(o), 0);
+      const days = new Map<string, number>();
+      for (const order of orders) {
+        const day = DAY.format(order.paidAt);
+        days.set(day, (days.get(day) ?? 0) + order.total);
+      }
+      return {
+        event: await saleEvent(slug),
+        orders: orders.length,
+        gross: sum((order) => order.subtotal),
+        discount: sum((order) => order.discount),
+        net: sum((order) => order.total),
+        waiting: state.waiting.filter((entry) => !entry.id.startsWith('demo-')).length,
+        types: sale.types.map((type) => {
+          const sold = state.sold[type.id] ?? 0;
+          const left = available(type, state);
+          return {
+            name: type.name, price: type.price, capacity: type.capacity,
+            sold, held: type.capacity - sold - left, available: left,
+          };
+        }),
+        promos: Object.entries(sale.promos).map(([code, promo]) => ({
+          code, used: state.promoUsed[code] ?? 0, maxUses: promo.maxUses,
+        })),
+        days: [...days].sort(([a], [b]) => a.localeCompare(b)).slice(-14)
+          .map(([day, net]) => ({ day, net })),
+      };
+    }),
+  );
+}

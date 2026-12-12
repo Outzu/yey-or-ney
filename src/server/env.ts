@@ -17,9 +17,15 @@ export const env = {
   serviceAccountFile: read('GOOGLE_APPLICATION_CREDENTIALS'),
   google: pair(read('GOOGLE_CLIENT_ID'), read('GOOGLE_CLIENT_SECRET')),
   spotify: pair(read('SPOTIFY_CLIENT_ID'), read('SPOTIFY_CLIENT_SECRET')),
+  stripe: { key: read('STRIPE_SECRET_KEY'), webhookSecret: read('STRIPE_WEBHOOK_SECRET') },
   /** Conturi în memorie, fără parolă, ca proiectul să poată fi încercat fără Firebase. */
   localAccounts: read('LOCAL_ACCOUNTS') === '1',
 };
+
+// Toate biletele de acum sunt la evenimente inventate, deci nimeni nu are voie să plătească bani adevărați.
+if (env.stripe.key && !/^(sk|rk)_test_/.test(env.stripe.key)) {
+  throw new Error('STRIPE_SECRET_KEY trebuie să fie o cheie de test (sk_test_ sau rk_test_).');
+}
 
 if (env.production && env.localAccounts) {
   throw new Error('LOCAL_ACCOUNTS nu are voie să fie pornit în producție.');

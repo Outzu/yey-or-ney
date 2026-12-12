@@ -18,10 +18,10 @@ const SIGNED_OUT = new Set([
 const credential = () =>
   env.serviceAccountFile ? cert(env.serviceAccountFile) : applicationDefault();
 
-const app = () => getApps()[0] ?? initializeApp({ credential: credential() });
+export const firebaseApp = () => getApps()[0] ?? initializeApp({ credential: credential() });
 
 export class FirestoreUserStore implements UserStore {
-  private readonly db: Firestore = initializeFirestore(app(), { preferRest: true });
+  private readonly db: Firestore = initializeFirestore(firebaseApp(), { preferRest: true });
   private readonly users = this.db.collection('users');
 
   private readonly photos = this.db.collection('photos');
@@ -94,7 +94,7 @@ export class FirestoreUserStore implements UserStore {
 }
 
 export class FirebaseAuth implements AuthGateway {
-  private readonly auth = getAuth(app());
+  private readonly auth = getAuth(firebaseApp());
   constructor(private readonly webApiKey: string, private readonly requestUri: string) {}
 
   async createUser(displayName: string) {

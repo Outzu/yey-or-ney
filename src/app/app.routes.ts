@@ -6,11 +6,13 @@ import type {
   AccountData,
   EventCardData,
   EventDetailsData,
+  OrderData,
   PhotoCreditData,
   ProfileData,
+  SaleData,
+  SalesReport,
 } from '@/domain/api';
 import { EventsPage } from './pages/events-page';
-import { ForYouPage } from './pages/for-you-page';
 import { NotFound } from './pages/not-found';
 
 /** null când resursa lipsește; restul erorilor rămân erori. */
@@ -51,9 +53,26 @@ const eventDetails: ResolveFn<EventDetailsData | null> = (route) =>
 const profile: ResolveFn<ProfileData | null> = (route) =>
   getOrNull<ProfileData>(`/api/profiles/${encodeURIComponent(route.params['handle'])}`);
 
+const sale: ResolveFn<SaleData | null> = (route) =>
+  getOrNull<SaleData>(`/api/sales/${encodeURIComponent(route.params['slug'])}`);
+
+const order: ResolveFn<OrderData | null> = (route) =>
+  getOrNull<OrderData>(`/api/orders/${encodeURIComponent(route.params['id'])}`);
+
+const tickets: ResolveFn<OrderData[] | null> = () =>
+  inject(HttpClient).get<OrderData[] | null>('/api/tickets');
+
+const salesReports: ResolveFn<SalesReport[] | null> = () =>
+  inject(HttpClient).get<SalesReport[] | null>('/api/organizer/sales');
+
 // Paginile deschise mai rar se descarcă la cerere.
 export const routes: Routes = [
-  { path: '', component: ForYouPage, resolve: { events: forYou }, runGuardsAndResolvers: 'always' },
+  {
+    path: '',
+    loadComponent: () => import('./pages/for-you-page').then((m) => m.ForYouPage),
+    resolve: { events: forYou },
+    runGuardsAndResolvers: 'always',
+  },
   {
     path: 'evenimente',
     component: EventsPage,
@@ -65,6 +84,33 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/event-page').then((m) => m.EventPage),
     resolve: { event: eventDetails },
     runGuardsAndResolvers: 'always',
+  },
+  {
+    path: 'evenimente/:slug/bilete',
+    loadComponent: () => import('./pages/shop-page').then((m) => m.ShopPage),
+    resolve: { sale },
+    runGuardsAndResolvers: 'always',
+  },
+  {
+    path: 'comanda/:id',
+    loadComponent: () => import('./pages/order-page').then((m) => m.OrderPage),
+    resolve: { order },
+    runGuardsAndResolvers: 'always',
+  },
+  {
+    path: 'comanda/:id/plata',
+    loadComponent: () => import('./pages/demo-payment-page').then((m) => m.DemoPaymentPage),
+    resolve: { order },
+  },
+  {
+    path: 'bilete',
+    loadComponent: () => import('./pages/my-tickets-page').then((m) => m.MyTicketsPage),
+    resolve: { orders: tickets },
+  },
+  {
+    path: 'organizator/vanzari',
+    loadComponent: () => import('./pages/sales-page').then((m) => m.SalesPage),
+    resolve: { reports: salesReports },
   },
   {
     path: 'cont',

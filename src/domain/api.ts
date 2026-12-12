@@ -126,6 +126,8 @@ export interface ArtistRow {
 }
 
 export interface EventDetailsData extends EventCardData {
+  /** Biletele se cumpără chiar de la noi. */
+  onSale: boolean;
   website?: string;
   checkedAt?: string;
   artists: ArtistRow[];
@@ -133,4 +135,52 @@ export interface EventDetailsData extends EventCardData {
   schedule: ScheduleDay[];
   plan: ScheduleDay[];
   missed: SetRow[];
+}
+
+export type Translated = Record<Locale, string>;
+
+export type SaleEvent = Pick<
+  EventCardData,
+  'slug' | 'title' | 'startDate' | 'endDate' | 'venue' | 'city'
+>;
+
+/** Toate sumele din vânzări sunt în bani: 100 = 1 RON. */
+export interface SaleData {
+  event: SaleEvent;
+  waitingRoom: boolean;
+  maxTickets: number;
+  types: { id: string; name: Translated; price: number; available: number }[];
+}
+
+export interface OrderData {
+  id: string;
+  event: SaleEvent;
+  /** paying: plata e deschisă la Stripe. */
+  status: 'open' | 'paying' | 'paid' | 'closed';
+  /** Milisecunde până se eliberează locurile. */
+  remaining: number;
+  lines: { name: Translated; price: number; quantity: number }[];
+  promo: string;
+  subtotal: number;
+  discount: number;
+  total: number;
+  methods: ('stripe' | 'demo')[];
+  method: 'stripe' | 'demo' | null;
+  contact: { name: string; email: string; phone: string } | null;
+  payUrl: string | null;
+  tickets: { name: Translated; code: string; qr: { size: number; path: string } }[];
+}
+
+export interface SalesReport {
+  event: SaleEvent;
+  orders: number;
+  gross: number;
+  discount: number;
+  net: number;
+  waiting: number;
+  types: {
+    name: Translated; price: number; capacity: number; sold: number; held: number; available: number;
+  }[];
+  promos: { code: string; used: number; maxUses: number }[];
+  days: { day: string; net: number }[];
 }

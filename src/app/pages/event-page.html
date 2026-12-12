@@ -16,7 +16,10 @@
           @for (reason of reasons(); track reason) { <li>{{ reason }}</li> }
         </ul>
         <div class="actions">
-          <a class="button primary" [href]="'/api/events/' + e.slug + '/calendar.ics'" download>
+          @if (e.onSale) {
+            <a class="button primary" [routerLink]="['/evenimente', e.slug, 'bilete']"><svg lucideTicket [size]="18" aria-hidden="true"></svg> {{ i18n.t().tickets.buy }}</a>
+          }
+          <a class="button" [class.primary]="!e.onSale" [href]="'/api/events/' + e.slug + '/calendar.ics'" download>
             <svg lucideCalendarPlus [size]="18" aria-hidden="true"></svg> {{ t.addToCalendar }}
           </a>
           @if (e.website) {

@@ -172,6 +172,11 @@ export const ro = {
         text: 'Numele afișat, orașul și fotografia dacă le adaugi, artiștii pe care îi alegi, setările profilului și identificatorul contului Google sau Spotify cu care intri. Datele stau în Firebase, iar baza de date este în Uniunea Europeană. Nu le vindem și nu le dăm rețelelor de publicitate.',
       },
       {
+        title: 'Bilete',
+        text: 'La o comandă păstrăm numele, e-mailul, telefonul dacă îl dai, biletele și acordurile. Dacă plătești cu cardul, datele cardului ajung direct la Stripe, nu la noi. Datele de contact ale comenzilor neplătite se șterg la expirare, iar cele ale comenzilor plătite când îți ștergi contul.',
+        links: [{ label: 'Politica de confidențialitate Stripe', href: 'https://stripe.com/privacy' }],
+      },
+      {
         title: 'YouTube',
         text: 'Aplicația folosește YouTube API Services. Dacă îți conectezi contul, citim o singură dată abonamentele și clipurile apreciate, ca să recunoaștem artiștii din catalogul nostru. Păstrăm doar artiștii pe care îi confirmi în chestionar. Artiștii propuși stau cel mult zece minute într-un cookie, iar accesul la contul tău nu se salvează. Îl poți retrage oricând din setările Google.',
         links: [
@@ -265,6 +270,7 @@ export const ro = {
       showEvents: 'Evenimentele confirmate cu bilet, vizibile celorlalți.',
     },
   },
+  tickets: { buy: 'Cumpără bilete', mine: 'Biletele mele', sales: 'Vânzări organizator' },
   photoCredits: {
     title: 'Credite foto',
     note: 'Fotografiile artiștilor vin din Wikimedia Commons, sub licențe libere. Le-am micșorat și decupat.',

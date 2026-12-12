@@ -13,6 +13,8 @@ import type { UserRecord } from './accounts/types';
 import { findEvent, getArtists } from './catalog';
 import { env } from './env';
 import { getEventDetails, getForYou, searchEvents } from './events';
+import { sales } from './sales';
+import { orderData, saleData, salesReports } from './sales/views';
 import { COOKIES, listFans, readCookie, readPreferences } from './preferences';
 
 export type ApiResult = { status: 200; body: object | null } | { status: 404 };
@@ -144,6 +146,24 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
         .map(({ id, name }) => ({ name, ...ARTIST_PHOTOS[id] })),
     );
   }
+  const shop = sales();
+  const saleSlug = /^\/api\/sales\/([a-z0-9-]+)$/.exec(pathname)?.[1];
+  if (saleSlug) {
+    const data = shop && (await saleData(shop, saleSlug));
+    return data ? ok(data) : NOT_FOUND;
+  }
+  if (pathname === '/api/tickets') {
+    if (!user || !shop) return ok(null);
+    const orders = await shop.tickets(user.id);
+    return ok(await Promise.all(orders.map((order) => orderData(shop, order))));
+  }
+  const orderId = /^\/api\/orders\/([a-f0-9]+)$/.exec(pathname)?.[1];
+  if (orderId) {
+    const order = user && (await shop?.order(orderId, user.id));
+    return order ? ok(await orderData(shop!, order)) : NOT_FOUND;
+  }
+  // Conturile de organizator vin la Pasul 7; până atunci se văd doar totaluri de la evenimente inventate.
+  if (pathname === '/api/organizer/sales') return ok(user && shop ? await salesReports(shop) : null);
   if (pathname === '/api/for-you') return ok(await getForYou(taste));
   if (pathname === '/api/events') {
     return ok(await searchEvents(taste, searchParams.get('q') ?? ''));

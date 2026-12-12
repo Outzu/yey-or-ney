@@ -30,7 +30,8 @@
     </div>
     @if (p.isOwner) {
       <div class="actions">
-        <a class="button primary" [routerLink]="[]" [queryParams]="{ gusturi: 1 }" queryParamsHandling="merge"><svg lucideMusic2 [size]="17" aria-hidden="true"></svg> {{ t.editMusic }}</a>
+        <a class="button primary" routerLink="/bilete"><svg lucideTicket [size]="17" aria-hidden="true"></svg> {{ i18n.t().tickets.mine }}</a>
+        <a class="button" [routerLink]="[]" [queryParams]="{ gusturi: 1 }" queryParamsHandling="merge"><svg lucideMusic2 [size]="17" aria-hidden="true"></svg> {{ t.editMusic }}</a>
         <a class="button" routerLink="/setari"><svg lucideSettings [size]="17" aria-hidden="true"></svg> {{ t.settings }}</a>
       </div>
     }

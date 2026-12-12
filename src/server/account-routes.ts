@@ -9,6 +9,7 @@ import { PROVIDERS, type UserChanges, type UserRecord } from './accounts/types';
 import { currentUser, readFound } from './api';
 import { env } from './env';
 import { COOKIES, readCookie } from './preferences';
+import { sales } from './sales';
 import { readSpotifyArtists } from './spotify';
 import { readYouTubeArtists } from './youtube';
 
@@ -49,7 +50,7 @@ async function startSession(res: Response, userId: string) {
 }
 
 /** Rulează acțiunea doar pentru un utilizator autentificat; altfel 401. */
-const withUser =
+export const withUser =
   (action: (user: UserRecord, req: Request, res: Response) => Promise<void>) =>
   async (req: Request, res: Response) => {
     const user = await currentUser(cookiesOf(req));
@@ -213,6 +214,7 @@ accountRoutes.delete('/account/links/:provider', withUser(async (user, req, res)
 
 accountRoutes.delete('/account', json, withUser(async (user, req, res) => {
   if (req.body?.confirm !== user.handle) return void res.sendStatus(400);
+  await sales()?.forget(user.id);
   await accounts()!.delete(user);
   res.clearCookie(COOKIES.found, cookie).clearCookie(COOKIES.session, cookie).sendStatus(204);
 }));

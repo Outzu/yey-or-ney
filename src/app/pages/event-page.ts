@@ -3,6 +3,7 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import {
   LucideArrowLeft, LucideCalendar, LucideCalendarPlus, LucideExternalLink, LucideMapPin,
+  LucideTicket,
 } from '@lucide/angular';
 import type { EventDetailsData, SetRow } from '@/domain/api';
 import { I18n } from '../core/i18n';
@@ -15,7 +16,7 @@ import { NotFound } from './not-found';
   selector: 'app-event-page',
   imports: [
     LucideArrowLeft, LucideCalendar, LucideCalendarPlus, LucideExternalLink, LucideMapPin,
-    NotFound, Poster, RouterLink, ScoreOrb, SetRowItem,
+    LucideTicket, NotFound, Poster, RouterLink, ScoreOrb, SetRowItem,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './event-page.css',

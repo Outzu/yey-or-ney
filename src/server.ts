@@ -11,6 +11,8 @@ import { accountRoutes } from '@/server/account-routes';
 import { handleGet } from '@/server/api';
 import { findEvent } from '@/server/catalog';
 import { env } from '@/server/env';
+import { sales } from '@/server/sales';
+import { salesRoutes } from '@/server/sales-routes';
 import { COOKIES, parseFan, parseLocale } from '@/server/preferences';
 
 const app = express();
@@ -47,6 +49,7 @@ app.use('/api', (req, res, next) => {
   else next();
 });
 
+app.use('/api', salesRoutes);
 app.use('/api', accountRoutes);
 
 app.post('/api/preferences', express.json({ limit: '1kb' }), (req, res) => {
@@ -89,6 +92,10 @@ app.use((req, res, next) => {
 });
 
 if (isMainModule(import.meta.url)) {
+  // În producție rolul acesta îl are un worker apelat din afară (Pasul 9).
+  setInterval(() => {
+    sales()?.tick().catch((error) => console.error('Comenzile expirate nu au fost închise:', error));
+  }, 60_000).unref();
   const port = process.env['PORT'] || 4000;
   app.listen(port, (error) => {
     if (error) throw error;
