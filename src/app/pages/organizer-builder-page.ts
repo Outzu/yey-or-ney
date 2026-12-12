@@ -86,7 +86,7 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
             <p class="muted small">{{ t.estimates }}</p>
             <div class="fields">
               @for (field of fields; track field.key) {
-                @if (!(p.free && field.key === 'price')) {
+                @if (field.key !== 'price') {
                 <div [class.wide]="field.key === 'title'">
                   <label [for]="'f-' + field.key">{{ t.fields[field.key] }}</label>
                   <input
@@ -157,6 +157,15 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
               <span><strong>{{ b.freeEntry }}</strong> <small class="muted">{{ b.freeEntryNote }}</small></span>
             </label>
             @if (!p.free) {
+            @if (!p.tickets?.length) {
+              <div class="fields eb-single">
+                <div>
+                  <label for="f-price">{{ b.singlePrice }}</label>
+                  <input id="f-price" class="field" type="number" min="0" [max]="limits.price" [value]="p.price" (change)="patch({ price: whole($any($event.target).value) })" />
+                </div>
+                <p class="small muted">{{ b.singlePriceNote(i18n.count(p.capacity)) }}</p>
+              </div>
+            }
             <p class="small muted">{{ b.ticketsLead }}</p>
             <ul class="tix">
               @for (ticket of p.tickets ?? []; track ticket.id) {
@@ -371,7 +380,7 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
               @for (tier of p.prices ?? []; track $index) {
                 <div [class.go]="tier.price === p.price"><span class="muted small">{{ tier.label }}</span><strong>{{ tier.price ? i18n.money(tier.price * 100) : b.free }}</strong></div>
               } @empty {
-                <div class="go"><span class="muted small">{{ b.priceNow }}</span><strong>{{ p.price && !p.free ? i18n.money(p.price * 100) : b.free }}</strong></div>
+                <div class="go"><span class="muted small">{{ b.priceNow }}</span><strong>{{ shownPrice() ? i18n.money(shownPrice() * 100) : b.free }}</strong></div>
               }
             </div>
             @if (p.prices?.length) { <p class="small muted">{{ b.priceNote }}</p> }
@@ -571,6 +580,12 @@ export class OrganizerBuilderPage {
     ];
   });
 
+  /** Prețul de pornire, cum îl va vedea fanul: cel mai mic tip de bilet sau prețul unic; 0 la intrare liberă. */
+  protected readonly shownPrice = computed(() => {
+    const plan = this.plan();
+    if (!plan || plan.free) return 0;
+    return plan.tickets?.length ? Math.min(...plan.tickets.map((ticket) => ticket.price)) : plan.price;
+  });
   protected readonly canPublish = computed(() => this.checks().every((item) => item.ok || item.key === 'photo'));
 
   protected toForm() {

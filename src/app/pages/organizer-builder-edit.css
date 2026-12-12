@@ -89,3 +89,5 @@
 .eb-check span { display: grid; gap: 2px; }
 .eb-form .row { margin-top: 8px; }
 .eb-form .row input.field { flex: 1; min-width: 0; }
+.eb-single { align-items: end; margin-bottom: 10px; }
+.eb-single p { grid-column: span 2; margin: 0; }
