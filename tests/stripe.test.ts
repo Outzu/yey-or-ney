@@ -44,6 +44,7 @@ describe('StripeGateway', () => {
     const sent = Object.fromEntries(calls[0]!.body);
     expect(sent).toMatchObject({
       mode: 'payment',
+      'managed_payments[enabled]': 'false',
       'allowed_payment_method_types[0]': 'card',
       'line_items[0][quantity]': '1',
       'line_items[0][price_data][unit_amount]': '9000',

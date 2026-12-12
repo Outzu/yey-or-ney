@@ -8,11 +8,12 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
-import { LucideArrowLeft, LucideMinus, LucidePlus, LucideUsers } from '@lucide/angular';
+import { LucideArrowLeft, LucideMinus, LucidePlus, LucideTicket, LucideUsers, LucideX } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import type { SaleData } from '@/domain/api';
 import type { Admission } from '@/domain/sales';
@@ -26,22 +27,17 @@ const ASK_EVERY = 2500;
 /** Alegerea biletelor, după sala de așteptare acolo unde există. */
 @Component({
   selector: 'app-shop-page',
-  imports: [LucideArrowLeft, LucideMinus, LucidePlus, LucideUsers, NotFound, RouterLink],
+  imports: [LucideArrowLeft, LucideMinus, LucidePlus, LucideTicket, LucideUsers, LucideX, NotFound, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './shop-page.css',
   template: `
     @let t = texts().shop;
     @if (sale(); as s) {
-      <a class="back" [routerLink]="['/evenimente', s.event.slug]"><svg lucideArrowLeft [size]="16" aria-hidden="true"></svg> {{ s.event.title }}</a>
-      <h1>{{ t.title }}</h1>
-      <p class="muted">{{ i18n.dates(s.event.startDate, s.event.endDate) }} · {{ s.event.venue }}, {{ s.event.city }}</p>
-      <p class="muted small">{{ t.demoEvent }}</p>
+      <a class="back" [routerLink]="['/evenimente', s.event.slug]"><svg lucideArrowLeft [size]="16" aria-hidden="true"></svg> {{ t.back }}</a>
+      <h1>{{ t.heading(s.event.title) }}</h1>
+      <p class="muted">{{ i18n.dates(s.event.startDate, s.event.endDate) }} · {{ s.event.venue }}, {{ s.event.city }} · {{ prices() }}</p>
 
-      @if (!session.current().user) {
-        <section class="panel">
-          <p>{{ t.signIn }}</p>
-          <a class="button primary" routerLink="/cont">{{ i18n.t().nav.signIn }}</a>
-        </section>
-      } @else if (waiting(); as queue) {
+      @if (waiting(); as queue) {
         <section class="panel queue" role="status">
           <svg lucideUsers [size]="32" aria-hidden="true"></svg>
           <h2>{{ t.waitingTitle }}</h2>
@@ -50,55 +46,68 @@ const ASK_EVERY = 2500;
           <p class="muted small">{{ t.waitingNote }}</p>
         </section>
       } @else {
-        <section class="panel">
-          <ul>
-            @for (type of s.types; track type.id) {
-              <li>
-                <div class="what">
-                  <strong>{{ type.name[i18n.locale()] }}</strong>
-                  <span>{{ i18n.money(type.price) }}</span>
-                  <small [class.few]="type.available > 0 && type.available <= 10">{{ t.left(type.available) }}</small>
+        <section class="panel box">
+          <p class="on-sale">{{ t.onSale }}</p>
+          <div class="layout">
+            <ul class="types">
+              @for (type of s.types; track type.id) {
+                <li>
+                  <div class="type">
+                    <div class="body">
+                      <p class="kicker">{{ t.entry }}</p>
+                      <h2>{{ type.name[i18n.locale()] }}</h2>
+                      <small [class.few]="type.available > 0 && type.available <= 10">{{ t.left(type.available) }}</small>
+                    </div>
+                    <div class="stub">
+                      <span class="price">{{ i18n.money(type.price) }}</span>
+                      <button class="add" type="button" [attr.aria-label]="t.addType(type.name[i18n.locale()])" [disabled]="full(type)" (click)="add(type.id, 1)"><svg lucidePlus [size]="15" aria-hidden="true"></svg> {{ t.add }}</button>
+                      <i class="barcode" aria-hidden="true"></i>
+                    </div>
+                  </div>
+                </li>
+              }
+            </ul>
+            <aside>
+              <div class="cart">
+                <div class="cart-head">
+                  <svg lucideTicket [size]="18" aria-hidden="true"></svg>
+                  <h2>{{ t.yours }}</h2>
+                  <span>{{ t.max(quantity(), s.maxTickets) }}</span>
                 </div>
-                <div class="stepper" role="group" [attr.aria-label]="type.name[i18n.locale()]">
-                  <button type="button" [attr.aria-label]="t.less" [disabled]="!count(type.id)" (click)="add(type.id, -1)"><svg lucideMinus [size]="18" aria-hidden="true"></svg></button>
-                  <output aria-live="polite">{{ count(type.id) }}</output>
-                  <button type="button" [attr.aria-label]="t.more" [disabled]="count(type.id) >= type.available || quantity() >= s.maxTickets" (click)="add(type.id, 1)"><svg lucidePlus [size]="18" aria-hidden="true"></svg></button>
-                </div>
-              </li>
-            }
-          </ul>
-          <div class="sum">
-            <span>{{ t.max(s.maxTickets) }}</span>
-            <strong>{{ i18n.money(subtotal()) }}</strong>
+                @for (type of s.types; track type.id) {
+                  @if (count(type.id); as count) {
+                    <div class="line">
+                      <strong>{{ type.name[i18n.locale()] }}</strong>
+                      <b>{{ i18n.money(type.price * count) }}</b>
+                      <div class="stepper" role="group" [attr.aria-label]="type.name[i18n.locale()]">
+                        <button type="button" [attr.aria-label]="t.less" (click)="add(type.id, -1)">
+                          @if (count === 1) { <svg lucideX [size]="16" aria-hidden="true"></svg> } @else { <svg lucideMinus [size]="16" aria-hidden="true"></svg> }
+                        </button>
+                        <output aria-live="polite">{{ count }}</output>
+                        <button type="button" [attr.aria-label]="t.more" [disabled]="full(type)" (click)="add(type.id, 1)"><svg lucidePlus [size]="16" aria-hidden="true"></svg></button>
+                      </div>
+                    </div>
+                  }
+                }
+                @if (quantity() === 0) { <p class="muted none">{{ t.empty }}</p> }
+                <p class="sum"><span>{{ t.tickets }}</span> <b>{{ i18n.money(subtotal()) }}</b></p>
+              </div>
+              @if (error(); as code) { <p class="error" role="alert">{{ t.errors[code] ?? t.errors['failed'] }}</p> }
+              @if (session.current().user) {
+                <button class="button primary" type="button" [disabled]="busy() || !ready() || quantity() === 0" (click)="reserve()">{{ t.reserve }}</button>
+                <p class="muted small">{{ t.holdNote }}</p>
+              } @else {
+                <a class="button primary" routerLink="/cont">{{ i18n.t().nav.signIn }}</a>
+                <p class="muted small">{{ t.signIn }}</p>
+              }
+            </aside>
           </div>
-          @if (error(); as code) { <p class="error" role="alert">{{ t.errors[code] ?? t.errors['failed'] }}</p> }
-          <button class="button primary" type="button" [disabled]="busy() || !ready() || quantity() === 0" (click)="reserve()">{{ t.reserve }}</button>
-          <p class="muted small">{{ t.holdNote }}</p>
         </section>
       }
+      <p class="muted small">{{ t.demoEvent }} {{ t.queueNote }}</p>
     } @else {
       <app-not-found />
     }
-  `,
-  styles: `
-    :host { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); max-width: 42rem; margin-inline: auto; }
-    .back { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); color: var(--color-text-muted); font-size: var(--text-sm); text-decoration: none; }
-    .panel { display: grid; gap: var(--space-4); margin-top: var(--space-3); }
-    li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding-block: var(--space-4); border-bottom: 2px dashed var(--color-perforation); }
-    .what { display: grid; gap: 2px; }
-    .what strong { font-size: 1.0625rem; }
-    small { color: var(--color-text-muted); }
-    .few { color: var(--color-maybe); font-weight: 600; }
-    .stepper { display: flex; align-items: center; gap: var(--space-2); }
-    .stepper button { display: grid; place-items: center; width: var(--tap); height: var(--tap); padding: 0; background: var(--color-surface-raised); border: 1px solid var(--color-line-strong); border-radius: 50%; }
-    .stepper button:disabled { opacity: 0.35; cursor: not-allowed; }
-    output { min-width: 1.5rem; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .sum { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); color: var(--color-text-muted); font-size: var(--text-sm); }
-    .sum strong { color: var(--color-text); font: 800 1.5rem/1.2 var(--font-display); }
-    .error { color: var(--color-danger); font-weight: 600; }
-    .queue { justify-items: center; text-align: center; padding-block: var(--space-7); }
-    .queue svg { color: var(--color-no); }
-    .ahead { font: 800 4rem/1 var(--font-display); color: var(--color-go); }
   `,
 })
 export class ShopPage {
@@ -110,7 +119,16 @@ export class ShopPage {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
 
-  private readonly picked = signal<Readonly<Record<string, number>>>({});
+  /** Pornim cu un bilet din primul tip liber, ca pe prototip. */
+  private readonly picked = linkedSignal<Readonly<Record<string, number>>>(() => {
+    const first = this.sale()?.types.find((type) => type.available > 0);
+    return first ? { [first.id]: 1 } : {};
+  });
+  protected readonly prices = computed(() => {
+    const prices = (this.sale()?.types ?? []).map((type) => type.price);
+    const [min, max] = [Math.min(...prices), Math.max(...prices)];
+    return min === max ? this.i18n.money(min) : `${this.i18n.money(min)} – ${this.i18n.money(max)}`;
+  });
   private readonly admission = signal<Admission | undefined>(undefined);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -144,6 +162,10 @@ export class ShopPage {
     return this.picked()[id] ?? 0;
   }
 
+  protected full(type: SaleData['types'][number]): boolean {
+    return this.count(type.id) >= type.available || this.quantity() >= this.sale()!.maxTickets;
+  }
+
   protected add(id: string, step: 1 | -1) {
     this.picked.update((picked) => ({ ...picked, [id]: Math.max(0, (picked[id] ?? 0) + step) }));
   }
@@ -170,9 +192,8 @@ export class ShopPage {
       await this.router.navigate(['/comanda', order]);
     } catch (error) {
       const code = (error as { error?: { code?: string } }).error?.code ?? 'failed';
-      // Stocul s-a schimbat: arătăm numerele noi și golim alegerea.
+      // Stocul s-a schimbat: arătăm numerele noi și o luăm de la capăt.
       await this.router.navigateByUrl(this.router.url, { onSameUrlNavigation: 'reload' });
-      this.picked.set({});
       this.error.set(code);
       if (code === 'not-admitted') void this.ask();
     } finally {
