@@ -1,3 +1,4 @@
+import { parseSite, type Site } from './live';
 import { isLocalTime, isPlayable, programDay, realMinutes, toLocal, toMinutes, wallClock, CHANGEOVER, type ProgramSet } from './program';
 import type { StageSet } from './types';
 
@@ -50,6 +51,8 @@ export interface DraftContent {
   attendance?: Attendance;
   /** Cel mult trei trepte de preț propuse, în lei, de la cea mai ieftină. */
   prices?: PriceTier[];
+  /** Conturul și zonele desenate pe hartă; lipsește până desenează organizatorul. */
+  site?: Site;
 }
 
 export interface Attendance { low: number; mid: number; high: number }
@@ -134,9 +137,15 @@ export function parseDraft(body: unknown, artistExists: (id: string) => boolean)
     });
     if (!prices) return 'invalid';
   }
+  let site: Site | undefined;
+  if (b['site'] != null) {
+    site = parseSite(b['site']);
+    if (!site) return 'invalid';
+  }
   return {
     title, description, city, venue, startDate, capacity, price, sets, budget, sponsors, tips,
     ...(attendance && { attendance }), ...(prices?.length && { prices }),
+    ...(site && (site.perimeter.length || site.zones.length) && { site }),
   };
 }
 

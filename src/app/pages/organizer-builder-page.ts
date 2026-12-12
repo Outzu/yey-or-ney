@@ -13,14 +13,16 @@ import { planReport, replyBlocks, type ReplyBlock } from '@/domain/plan-report';
 import { CHANGEOVER, toLocal, toMinutes, type ProgramSet } from '@/domain/program';
 import { builderTexts } from '../core/builder-texts';
 import { I18n } from '../core/i18n';
+import { liveTexts } from '../core/live-texts';
 import { organizerTexts } from '../core/organizer-texts';
+import { SiteEditor } from '../ui/site-editor';
 
 type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
 
 /** Asistentul propune, organizatorul corectează, apoi planul se salvează ca ciornă. */
 @Component({
   selector: 'app-organizer-builder-page',
-  imports: [LucideArrowUp, LucideCalendar, LucideCheck, LucideMapPin, LucideRotateCcw, LucideTicketPlus, LucideUsers, LucideWandSparkles, RouterLink],
+  imports: [LucideArrowUp, LucideCalendar, LucideCheck, LucideMapPin, LucideRotateCcw, LucideTicketPlus, LucideUsers, LucideWandSparkles, RouterLink, SiteEditor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./organizer-builder-page.css', './organizer-builder-plan.css', './organizer-builder-edit.css'],
   template: `
@@ -238,6 +240,8 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
               </select>
               <button class="button" type="button" [disabled]="p.sets.length >= limits.sets" (click)="addSet(artist.value); artist.value = ''">{{ t.addSet }}</button>
             </div>
+            <h4>{{ live().editor }}</h4>
+            <app-site-editor [site]="p.site" [city]="p.city" (changed)="patch({ site: $event })" />
             <h4>{{ t.budget }}</h4>
             <ul class="costs">
               @for (cost of p.budget; track $index) {
@@ -293,6 +297,7 @@ export class OrganizerBuilderPage {
   /** Ce e scris în căsuța de mesaj. */
   protected readonly text = signal('');
   /** La al câtelea pas a ajuns asistentul, cât timp lucrează. */
+  protected readonly live = liveTexts();
   protected readonly step = signal(0);
   /** Editorul de mână stă deschis când planul a pornit fără AI. */
   protected readonly manual = signal(false);
@@ -375,7 +380,8 @@ export class OrganizerBuilderPage {
       const moved = JSON.stringify(plan?.sets) !== JSON.stringify(built.draft.sets);
       const [search, update, times] = this.ui().steps;
       this.chat.update((lines) => [...lines, { mine: false, blocks: replyBlocks(built.reply), steps: moved ? [search!, update!, times!] : [update!] }]);
-      this.change(built.draft);
+      // Asistentul nu știe de hartă: incinta desenată rămâne.
+      this.change(plan?.site ? { ...built.draft, site: plan.site } : built.draft);
     } catch (error) {
       const code = error instanceof HttpErrorResponse ? (error.error?.error as AiError | 'invalid' | 'overlap' | undefined) : undefined;
       const t = this.texts();

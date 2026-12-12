@@ -21,6 +21,7 @@ import { env } from './env';
 import { getEventDetails, getForYou, searchEvents } from './events';
 import { feed } from './feed';
 import { demoFeed } from './feed/demo';
+import { getLive } from './live';
 import { isDemoUser, organizers, visitorOf } from './organizer';
 import { sales } from './sales';
 import { buyerOf } from './sales/buyer';
@@ -242,6 +243,12 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
   if (pathname === '/api/events') {
     const { q = '', trecute, ...filter } = Object.fromEntries(searchParams);
     return ok(await searchEvents(taste, q, trecute === '1', filter, user, await (feed() ?? demoFeed()).buzz()));
+  }
+
+  const live = /^\/api\/events\/([a-z0-9-]+)\/live$/.exec(pathname)?.[1];
+  if (live) {
+    const data = await getLive(live, user);
+    return data ? ok(data) : NOT_FOUND;
   }
 
   const slug = /^\/api\/events\/([a-z0-9-]+)$/.exec(pathname)?.[1];

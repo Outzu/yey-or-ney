@@ -3,11 +3,11 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import {
   LucideArrowLeft, LucideCalendar, LucideCalendarPlus, LucideExternalLink, LucideMapPin,
-  LucideTicket,
-} from '@lucide/angular';
+  LucideTicket, LucideRadio } from '@lucide/angular';
 import type { EventDetailsData, SetRow } from '@/domain/api';
 import { feedTexts } from '../core/feed-texts';
 import { I18n } from '../core/i18n';
+import { liveTexts } from '../core/live-texts';
 import { Session } from '../core/session';
 import { shopTexts } from '../core/shop-texts';
 import { Poster } from '../ui/poster';
@@ -18,7 +18,7 @@ import { NotFound } from './not-found';
 
 @Component({
   selector: 'app-event-page',
-  imports: [
+  imports: [LucideRadio, 
     LucideArrowLeft, LucideCalendar, LucideCalendarPlus, LucideExternalLink, LucideMapPin,
     LucideTicket, NotFound, Poster, RouterLink, ScoreOrb, SetRowItem, SignInPanel,
   ],
@@ -27,6 +27,7 @@ import { NotFound } from './not-found';
   templateUrl: './event-page.html',
 })
 export class EventPage {
+  protected readonly live = liveTexts();
   readonly event = input.required<EventDetailsData | null>();
   protected readonly i18n = inject(I18n);
   protected readonly session = inject(Session);

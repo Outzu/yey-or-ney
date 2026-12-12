@@ -1,0 +1,86 @@
+import { computed, inject } from '@angular/core';
+import type { FriendStatus, ZoneKind } from '@/domain/live';
+import { I18n } from './i18n';
+
+// Separat de messages.*, ca textele hărții live să se încarce doar cu paginile ei.
+const ro = {
+  title: (event: string) => `${event}: hartă live`,
+  back: 'Înapoi la eveniment',
+  link: 'Hartă live',
+  demo: 'Simulare demo',
+  updates: (seconds: number) => `se actualizează la ${seconds} s`,
+  mapLabel: 'Harta live a evenimentului',
+  viewSite: 'Incintă',
+  viewRoads: 'Pe drum',
+  here: 'La eveniment',
+  coming: 'Pe drum',
+  home: 'Încă acasă',
+  arriving: (people: string) => `Circa ${people} ajung în următoarea jumătate de oră.`,
+  busiest: 'Cele mai aglomerate acum',
+  people: (count: string) => `${count} oameni`,
+  friends: 'Prietenii tăi',
+  friendsDemo: 'Prieteni demo: nimeni nu își trimite încă locația adevărată.',
+  friendsSignIn: 'Intră în cont ca să îți vezi prietenii pe hartă. Fără cont vezi doar mulțimea, fără persoane.',
+  status: { here: 'la eveniment', coming: 'pe drum', home: 'acasă' } satisfies Record<FriendStatus, string>,
+  legendHeat: 'mulțimea din incintă',
+  legendRoad: 'oameni pe drum (circa câți)',
+  legendFriend: 'prieten',
+  note: 'Mulțimea e simulată și se reia la fiecare 6 minute. Vezi totaluri pe zone, nu persoane; doar prietenii apar ca puncte.',
+  outline: { drawn: 'Conturul e desenat de organizator.', ours: 'Organizatorul nu a desenat încă incinta: conturul și zonele sunt aproximative.' },
+  kinds: { stage: 'Scenă', entrance: 'Intrare', bar: 'Bar', food: 'Mâncare', toilets: 'Toalete', aid: 'Prim ajutor', camping: 'Camping' } satisfies Record<ZoneKind, string>,
+  // Editorul din Event Builder
+  editor: 'Incinta pe hartă',
+  editorLead: 'Alege ce desenezi, apoi apasă pe hartă. Conturul se închide singur. Fanii văd incinta pe harta live.',
+  perimeter: 'Contur',
+  undo: 'Anulează ultimul punct',
+  clear: 'Șterge tot',
+  zoneName: 'Numele zonei',
+  removeZone: (name: string) => `Șterge zona ${name}`,
+  empty: 'Nimic desenat încă.',
+  points: (count: number) => `Contur: ${count} ${count === 1 ? 'punct' : 'puncte'}`,
+  full: 'Ai ajuns la numărul maxim de puncte.',
+  unknownCity: 'Nu știm unde e orașul: mută harta până la locul evenimentului.',
+};
+
+const en: typeof ro = {
+  title: (event) => `${event}: live map`,
+  back: 'Back to the event',
+  link: 'Live map',
+  demo: 'Demo simulation',
+  updates: (seconds) => `updates every ${seconds} s`,
+  mapLabel: 'Live map of the event',
+  viewSite: 'Venue',
+  viewRoads: 'On the way',
+  here: 'At the event',
+  coming: 'On the way',
+  home: 'Still at home',
+  arriving: (people) => `About ${people} arrive in the next half hour.`,
+  busiest: 'Busiest right now',
+  people: (count) => `${count} people`,
+  friends: 'Your friends',
+  friendsDemo: 'Demo friends: nobody shares their real location yet.',
+  friendsSignIn: 'Sign in to see your friends on the map. Without an account you only see the crowd, not people.',
+  status: { here: 'at the event', coming: 'on the way', home: 'at home' },
+  legendHeat: 'crowd inside the venue',
+  legendRoad: 'people on the way (roughly how many)',
+  legendFriend: 'friend',
+  note: 'The crowd is simulated and restarts every 6 minutes. You see totals per area, not people; only friends show as dots.',
+  outline: { drawn: 'The outline was drawn by the organiser.', ours: 'The organiser has not drawn the venue yet: the outline and areas are approximate.' },
+  kinds: { stage: 'Stage', entrance: 'Entrance', bar: 'Bar', food: 'Food', toilets: 'Toilets', aid: 'First aid', camping: 'Camping' },
+  editor: 'The venue on the map',
+  editorLead: 'Pick what to draw, then click the map. The outline closes itself. Fans see the venue on the live map.',
+  perimeter: 'Outline',
+  undo: 'Undo last point',
+  clear: 'Clear all',
+  zoneName: 'Area name',
+  removeZone: (name) => `Remove area ${name}`,
+  empty: 'Nothing drawn yet.',
+  points: (count) => `Outline: ${count} ${count === 1 ? 'point' : 'points'}`,
+  full: 'You have reached the maximum number of points.',
+  unknownCity: 'We do not know where the city is: move the map to the event location.',
+};
+
+export function liveTexts() {
+  const i18n = inject(I18n);
+  return computed(() => (i18n.locale() === 'en' ? en : ro));
+}

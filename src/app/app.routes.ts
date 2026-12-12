@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { type CanActivateFn, RedirectCommand, type ResolveFn, Router, type Routes } from '@angular/router';
 import { catchError, map, of, throwError } from 'rxjs';
+import type { LiveData } from '@/domain/live';
 import type {
   AccountData,
   ArtistOption,
@@ -62,6 +63,16 @@ const photoCredits: ResolveFn<PhotoCreditsData> = () =>
 
 const eventDetails: ResolveFn<EventDetailsData | null> = (route) =>
   getOrNull<EventDetailsData>(`/api/events/${encodeURIComponent(route.params['slug'])}`);
+
+/** Un eveniment încheiat nu are hartă live: duce înapoi la pagina lui. */
+const liveMap: ResolveFn<LiveData> = (route) => {
+  const router = inject(Router);
+  const slug = encodeURIComponent(route.params['slug']);
+  return inject(HttpClient).get<LiveData>(`/api/events/${slug}/live`).pipe(
+    catchError((error: HttpErrorResponse) =>
+      error.status === 404 ? of(new RedirectCommand(router.parseUrl(`/evenimente/${slug}`))) : throwError(() => error)),
+  );
+};
 
 const profile: ResolveFn<ProfileData | null> = (route) =>
   getOrNull<ProfileData>(`/api/profiles/${encodeURIComponent(route.params['handle'])}`);
@@ -143,6 +154,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/event-page').then((m) => m.EventPage),
     resolve: { event: eventDetails },
     runGuardsAndResolvers: 'always',
+  },
+  {
+    path: 'evenimente/:slug/live',
+    loadComponent: () => import('./pages/live-page').then((m) => m.LivePage),
+    resolve: { data: liveMap },
   },
   {
     path: 'evenimente/:slug/bilete',

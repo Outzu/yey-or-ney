@@ -136,6 +136,9 @@ export async function getGroupEvents(
 }
 
 const TRENDING = 4;
+/** Alese de noi pentru demo: stau primele în „În tendințe”, în ordinea asta. */
+const PINNED = ['beach-please-2027', 'nibiru-nebula-x-2027'];
+const pin = (slug: string) => (PINNED.indexOf(slug) + 1 || PINNED.length + 1);
 
 /** Cuvintele românești după care cineva caută un gen al cărui nume intern e altul. */
 const GENRE_WORDS: Partial<Record<Genre, string>> = { standup: 'stand-up comedy', theatre: 'teatru', sport: 'sport fotbal' };
@@ -174,9 +177,11 @@ export async function searchEvents(
     .sort((a, b) => a.startDate.localeCompare(b.startDate));
   return {
     events,
-    // Întâi cele despre care se scrie în feed, apoi cele mai apropiate.
+    // Întâi cele alese, apoi evenimentele reale: cele despre care se scrie în feed, apoi cele mai apropiate.
     trending: [...upcoming]
-      .sort((a, b) => (buzz.get(b.slug) ?? 0) - (buzz.get(a.slug) ?? 0) || a.startDate.localeCompare(b.startDate))
+      .sort((a, b) =>
+        pin(a.slug) - pin(b.slug) || Number(a.fictional) - Number(b.fictional)
+        || (buzz.get(b.slug) ?? 0) - (buzz.get(a.slug) ?? 0) || a.startDate.localeCompare(b.startDate))
       .slice(0, TRENDING)
       .map(card),
     cities: [...new Set(all.map((event) => event.city))].sort((a, b) => a.localeCompare(b, 'ro')),
