@@ -35,6 +35,17 @@ export const ro = {
     organizers: 'Organizatori',
   },
   genres,
+  organizerProfile: {
+    kicker: 'Cont de organizator',
+    note: 'De aici îți construiești evenimentele, le urmărești vânzările și le faci programul. Contul nu cumpără bilete și nu strânge puncte.',
+    work: 'Locurile tale de lucru',
+    builder: 'Event Builder',
+    builderNote: 'Descrii evenimentul și primești pagina lui, gata de publicat.',
+    sales: 'Vânzări',
+    salesNote: 'Bilete vândute, rezervări și încasări, pe fiecare eveniment.',
+    tools: 'Unelte',
+    toolsNote: 'Program fără suprapuneri și rapoarte după eveniment.',
+  },
   verdict: { go: 'Yey', maybe: 'Maybe', no: 'Ney' },
   forYou: {
     title: 'Pentru tine',

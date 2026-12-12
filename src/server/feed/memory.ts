@@ -18,6 +18,9 @@ export class MemoryFeedStore implements FeedStore {
   async posts(slug?: string) {
     return [...this.postMap.values()].filter((p) => !slug || p.slug === slug).sort(newest).map(copy);
   }
+  async groupPosts(groupId: string) {
+    return [...this.postMap.values()].filter((p) => p.groupId === groupId).sort(newest).map(copy);
+  }
   async post(id: string) {
     const post = this.postMap.get(id);
     return post && copy(post);

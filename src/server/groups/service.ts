@@ -187,6 +187,10 @@ export class Groups {
     );
   }
 
+  async isMember(user: UserRecord, id: string): Promise<boolean> {
+    return !!(await this.store.get(id))?.members.includes(user.id);
+  }
+
   /** Ce vede cine deschide linkul de invitație, înainte să intre. */
   async invite(code: string, user?: UserRecord): Promise<InviteData | undefined> {
     const group = await this.store.byCode(code);

@@ -194,6 +194,13 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
     } satisfies PhotoCreditsData);
   }
   if (pathname === '/api/feed') {
+    const groupId = searchParams.get('grup');
+    if (groupId) {
+      // Postările unui grup: publice la grupurile publice, altfel doar pentru membri.
+      if (!/^[A-Za-z0-9_-]{1,32}$/.test(groupId)) return NOT_FOUND;
+      const group = groups() ? await groups()!.view(user, groupId) : INFLUENCER_GROUPS.some((g) => g.id === groupId);
+      return group ? ok(await (feed() ?? demoFeed()).view(user, undefined, groupId)) : NOT_FOUND;
+    }
     const filter = searchParams.get('eveniment');
     const eventSlug = filter && /^[a-z0-9-]+$/.test(filter) ? filter : undefined;
     return ok(await (feed() ?? demoFeed()).view(user, eventSlug));

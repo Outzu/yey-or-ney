@@ -17,17 +17,19 @@ import { I18n } from '../core/i18n';
 import { Session } from '../core/session';
 import { BrandLogo } from '../ui/brand-logo';
 import { FanProfile } from '../ui/fan-profile';
+import { OrganizerProfile } from '../ui/organizer-profile';
 import { OrganizerSignIn } from '../ui/organizer-sign-in';
 
 /** Profilul propriu sau, pentru vizitatori, biletul de autentificare. */
 @Component({
   selector: 'app-account-page',
-  imports: [BrandLogo, FanProfile, OrganizerSignIn],
+  imports: [BrandLogo, FanProfile, OrganizerProfile, OrganizerSignIn],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let t = i18n.t().account;
     @if (profile(); as p) {
-      <app-fan-profile [profile]="p" />
+      @if (session.current().user?.organizer) { <app-organizer-profile [profile]="p" [name]="session.current().user!.name" /> }
+      @else { <app-fan-profile [profile]="p" /> }
     } @else {
       <div class="login ticket-shadow">
         <div class="ticket">

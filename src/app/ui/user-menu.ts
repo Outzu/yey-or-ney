@@ -43,13 +43,17 @@ import { NotificationPanel } from './notification-panel';
         @if (u.organizer) {
           <a routerLink="/organizator" routerLinkActive="active"><svg lucideSlidersHorizontal [size]="18" aria-hidden="true"></svg> {{ t.nav.organizer }}</a>
         }
-        <a routerLink="/bilete" routerLinkActive="active"><svg lucideTicket [size]="18" aria-hidden="true"></svg> {{ t.tickets.mine }}</a>
-        <a routerLink="/puncte" routerLinkActive="active"><svg lucideCoins [size]="18" aria-hidden="true"></svg> {{ t.nav.rewards }}</a>
+        @if (!u.organizer) {
+          <a routerLink="/bilete" routerLinkActive="active"><svg lucideTicket [size]="18" aria-hidden="true"></svg> {{ t.tickets.mine }}</a>
+          <a routerLink="/puncte" routerLinkActive="active"><svg lucideCoins [size]="18" aria-hidden="true"></svg> {{ t.nav.rewards }}</a>
+        }
         <a routerLink="/setari" routerLinkActive="active"><svg lucideSettings [size]="18" aria-hidden="true"></svg> {{ t.settings.title }}</a>
-        <a [routerLink]="[]" [queryParams]="{ gusturi: 1 }" queryParamsHandling="merge">
-          <svg lucideArrowLeftRight [size]="18" aria-hidden="true"></svg>
-          <span>{{ t.footer.taste }}<small>{{ t.forYou.takeQuiz }}</small></span>
-        </a>
+        @if (!u.organizer) {
+          <a [routerLink]="[]" [queryParams]="{ gusturi: 1 }" queryParamsHandling="merge">
+            <svg lucideArrowLeftRight [size]="18" aria-hidden="true"></svg>
+            <span>{{ t.footer.taste }}<small>{{ t.forYou.takeQuiz }}</small></span>
+          </a>
+        }
       </nav>
       <button class="out" type="button" [disabled]="busy()" (click)="signOut()"><svg lucideLogOut [size]="18" aria-hidden="true"></svg> {{ t.account.signOut }}</button>
       @if (failed()) { <p class="failed" role="alert">{{ t.nav.failed }}</p> }

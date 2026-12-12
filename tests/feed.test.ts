@@ -98,6 +98,16 @@ describe('Feed', () => {
     expect(view.postable.find((e) => e.slug === 'manele-la-subsol')!.reviewable).toBe(false);
   });
 
+  it('postările scrise într-un grup apar doar pe pagina grupului', async () => {
+    const all = async (groupId?: string) => (await feed.view(ana, undefined, groupId)).events.flatMap((e) => e.posts.map((p) => p.text));
+    await feed.create(ana, null, 'Doar pentru gașcă', null, 'grup-1');
+    await feed.create(ana, null, 'Pentru toată lumea', null);
+    expect(await all('grup-1')).toEqual(['Doar pentru gașcă']);
+    expect(await all('alt-grup')).toEqual([]);
+    expect(await all()).toContain('Pentru toată lumea');
+    expect(await all()).not.toContain('Doar pentru gașcă');
+  });
+
   it('recenzia cere un eveniment început; punctele, și bilet, o singură dată', async () => {
     expect(await feed.create(ana, null, 'Super', 5)).toBe('no-event');
     expect(await feed.create(ana, 'manele-la-subsol', 'Abia aștept', 5)).toBe('not-started');

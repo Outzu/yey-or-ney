@@ -96,6 +96,12 @@
       </ul>
     }
   </section>
+  @if (g.id; as id) {
+    <section class="events" aria-labelledby="postari-grup">
+      <h2 id="postari-grup">{{ feed().feed.groupTitle }}</h2>
+      <app-group-feed [groupId]="id" [canPost]="true" />
+    </section>
+  }
   }
 
   @if (g.id && (!g.isPublic || g.isMember)) {

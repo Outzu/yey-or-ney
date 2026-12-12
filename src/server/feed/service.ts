@@ -69,14 +69,16 @@ export class Feed {
   async buzz(): Promise<Map<string, number>> {
     await this.seed();
     const counts = new Map<string, number>();
-    for (const { slug } of await this.store.posts()) if (slug) counts.set(slug, (counts.get(slug) ?? 0) + 1);
+    for (const { slug, groupId } of await this.store.posts()) if (slug && !groupId) counts.set(slug, (counts.get(slug) ?? 0) + 1);
     return counts;
   }
 
-  async view(viewer: UserRecord | undefined, slug?: string): Promise<FeedData> {
+  /** Cu `groupId` întoarce doar postările scrise în grup; feed-ul obișnuit nu le arată niciodată. */
+  async view(viewer: UserRecord | undefined, slug?: string, groupId?: string): Promise<FeedData> {
     await this.seed();
     if (viewer) await this.syncProfile(viewer);
-    const posts = (await this.store.posts(slug)).slice(0, SHOWN);
+    const found = groupId ? await this.store.groupPosts(groupId) : (await this.store.posts(slug)).filter((post) => !post.groupId);
+    const posts = found.slice(0, SHOWN);
     const comments = await this.store.comments(posts.map((post) => post.id));
     const authors = await this.authors([...posts, ...comments].map((item) => item.authorId));
     const tickets = new Set(viewer ? await this.ticketsOf(viewer.id) : []);
@@ -151,7 +153,7 @@ export class Feed {
    * punctele pentru ea și semnul „bilet verificat” rămân doar ale celor cu bilet.
    */
   async create(
-    user: UserRecord, slug: string | null, text: string, stars: number | null,
+    user: UserRecord, slug: string | null, text: string, stars: number | null, groupId?: string,
   ): Promise<{ id: string; earned: number } | FeedError> {
     const event = slug === null ? undefined : await findEvent(slug);
     if (!event && (slug !== null || stars !== null)) return 'no-event';
@@ -160,7 +162,7 @@ export class Feed {
     const verified = !!event && (await this.ticketsOf(user.id)).includes(event.slug);
     const id = newId();
     await this.store.createPost({
-      id, slug, authorId: user.id, text, stars, verified, likes: [], createdAt: new Date(this.now()).toISOString(),
+      id, slug, authorId: user.id, ...(groupId && { groupId }), text, stars, verified, likes: [], createdAt: new Date(this.now()).toISOString(),
     });
     // Recenzia cu bilet e suma mare, o dată pe eveniment. Orice altceva e o postare obișnuită, cu plafon pe zi:
     // ștergerea și repostarea nu aduc nimic în plus față de plafon.

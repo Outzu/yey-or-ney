@@ -13,13 +13,15 @@ import { Session } from '../core/session';
 import { toSquareJpeg } from '../core/photo';
 import { ArtistFace } from '../ui/artist-face';
 import { GroupEventCard } from '../ui/group-event-card';
+import { feedTexts } from '../core/feed-texts';
+import { GroupFeed } from '../ui/group-feed';
 import { PublicGroup } from '../ui/public-group';
 import { ScoreOrb } from '../ui/score-orb';
 import { NotFound } from './not-found';
 
 @Component({
   selector: 'app-group-page',
-  imports: [ArtistFace, GroupEventCard, LucideArrowLeft, LucideCamera, LucideGlobe, LucideLock, LucideUserPlus, LucideUsers, NotFound, PublicGroup, RouterLink, ScoreOrb],
+  imports: [ArtistFace, GroupEventCard, GroupFeed, LucideArrowLeft, LucideCamera, LucideGlobe, LucideLock, LucideUserPlus, LucideUsers, NotFound, PublicGroup, RouterLink, ScoreOrb],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './group-page.css',
   templateUrl: './group-page.html',
@@ -28,6 +30,7 @@ export class GroupPage {
   readonly group = input.required<GroupView | null>();
 
   protected readonly i18n = inject(I18n);
+  protected readonly feed = feedTexts();
   protected readonly session = inject(Session);
   private readonly http = inject(HttpClient);
   private readonly coins = inject(Coins);

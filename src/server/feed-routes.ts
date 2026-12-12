@@ -3,6 +3,7 @@ import { MAX_COMMENT, MAX_POST, parseStars, parseText, rewardFor } from '@/domai
 import { withUser } from './account-routes';
 import type { UserRecord } from './accounts/types';
 import { feed } from './feed';
+import { groups } from './groups';
 import type { Feed } from './feed/service';
 
 const json = express.json({ limit: '8kb' });
@@ -22,8 +23,14 @@ feedRoutes.post('/feed/posts', json, posting(async (feed, user, req, res) => {
   const slug = req.body?.slug ?? null;
   const text = parseText(req.body?.text, MAX_POST);
   const stars = parseStars(req.body?.stars);
+  const groupId: unknown = req.body?.groupId ?? undefined;
   if ((slug !== null && typeof slug !== 'string') || !text || stars === undefined) return void res.sendStatus(400);
-  const result = await feed.create(user, slug, text, stars);
+  if (groupId !== undefined) {
+    // În grup scriu doar membrii lui.
+    if (typeof groupId !== 'string' || !/^[A-Za-z0-9_-]{1,32}$/.test(groupId)) return void res.sendStatus(400);
+    if (!(await groups()?.isMember(user, groupId))) return void res.sendStatus(403);
+  }
+  const result = await feed.create(user, slug, text, stars, groupId);
   if (result === 'too-many') res.status(429).json({ error: result });
   else if (result === 'no-event' || result === 'not-started') res.status(400).json({ error: result });
   else res.status(201).json(result);

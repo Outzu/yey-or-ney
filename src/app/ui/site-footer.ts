@@ -35,10 +35,10 @@ import { Logo } from './logo';
         <nav [attr.aria-label]="t.account">
           <h2>{{ t.account }}</h2>
           <a routerLink="/cont">{{ session.current().user ? i18n.t().profile.mine : nav.signIn }}</a>
-          @if (session.current().user) {
-            <a routerLink="/bilete">{{ i18n.t().tickets.mine }}</a>
+          @if (session.current().user; as user) {
+            @if (!user.organizer) { <a routerLink="/bilete">{{ i18n.t().tickets.mine }}</a> }
             <a routerLink="/setari">{{ i18n.t().settings.title }}</a>
-            <a [routerLink]="[]" [queryParams]="{ gusturi: 1 }" queryParamsHandling="merge">{{ t.taste }}</a>
+            @if (!user.organizer) { <a [routerLink]="[]" [queryParams]="{ gusturi: 1 }" queryParamsHandling="merge">{{ t.taste }}</a> }
           }
         </nav>
         <nav [attr.aria-label]="t.project">

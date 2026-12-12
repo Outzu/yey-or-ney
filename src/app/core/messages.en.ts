@@ -31,6 +31,17 @@ export const en: Messages = {
     organizers: 'Organisers',
   },
   genres,
+  organizerProfile: {
+    kicker: 'Organizer account',
+    note: 'This is where you build your events, follow their sales and set their schedule. The account does not buy tickets or collect points.',
+    work: 'Your workplaces',
+    builder: 'Event Builder',
+    builderNote: 'Describe the event and get its page, ready to publish.',
+    sales: 'Sales',
+    salesNote: 'Tickets sold, reservations and revenue for each event.',
+    tools: 'Tools',
+    toolsNote: 'A schedule without clashes and reports after the event.',
+  },
   verdict: { go: 'Yey', maybe: 'Maybe', no: 'Ney' },
   forYou: {
     title: 'For you',

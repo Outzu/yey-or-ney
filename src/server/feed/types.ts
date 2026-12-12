@@ -6,6 +6,8 @@ export interface PostRecord {
   slug: string | null;
   /** Id-ul contului sau „demo:<fan>” pentru postările inventate. */
   authorId: string;
+  /** Grupul în care a fost scrisă; astfel de postări apar doar pe pagina grupului. */
+  groupId?: string;
   text: string;
   stars: number | null;
   /** Lipsește la postările vechi, când biletul era obligatoriu. */
@@ -70,6 +72,7 @@ export interface DailyLimit {
 /** Firestore în realitate, memorie în teste și cu LOCAL_ACCOUNTS. */
 export interface FeedStore {
   posts(slug?: string): Promise<PostRecord[]>;
+  groupPosts(groupId: string): Promise<PostRecord[]>;
   post(id: string): Promise<PostRecord | undefined>;
   /** Creează postarea dacă nu există; folosit pentru cele demo. */
   ensurePost(post: PostRecord): Promise<void>;

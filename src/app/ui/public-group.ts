@@ -5,6 +5,8 @@ import type { PublicGroupData } from '@/domain/api';
 import { I18n } from '../core/i18n';
 import { Session } from '../core/session';
 import { ArtistFace } from './artist-face';
+import { feedTexts } from '../core/feed-texts';
+import { GroupFeed } from './group-feed';
 import { GroupPosts } from './group-posts';
 import { Poster } from './poster';
 import { ScoreOrb } from './score-orb';
@@ -12,7 +14,7 @@ import { ScoreOrb } from './score-orb';
 /** Ce are în plus un grup public: evenimentele cu potrivirea ta, postările și gusturile membrilor. */
 @Component({
   selector: 'app-public-group',
-  imports: [ArtistFace, GroupPosts, LucideCalendar, LucideMapPin, LucideMessageSquare, LucideUsers, Poster, RouterLink, ScoreOrb],
+  imports: [ArtistFace, GroupFeed, GroupPosts, LucideCalendar, LucideMapPin, LucideMessageSquare, LucideUsers, Poster, RouterLink, ScoreOrb],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let g = group();
@@ -36,6 +38,13 @@ import { ScoreOrb } from './score-orb';
         } @empty { <li class="muted">{{ t.empty }}</li> }
       </ul>
     </section>
+
+    @if (g.isMember || !g.demo) {
+      <section aria-labelledby="postari-grup">
+        <h2 id="postari-grup"><svg lucideMessageSquare [size]="20" aria-hidden="true"></svg> {{ feed().feed.groupTitle }}</h2>
+        <app-group-feed [groupId]="g.id" [canPost]="g.isMember" />
+      </section>
+    }
 
     <div class="columns">
       @if (g.posts.length > 0) {
@@ -98,5 +107,6 @@ import { ScoreOrb } from './score-orb';
 export class PublicGroup {
   readonly group = input.required<PublicGroupData>();
   protected readonly i18n = inject(I18n);
+  protected readonly feed = feedTexts();
   protected readonly session = inject(Session);
 }

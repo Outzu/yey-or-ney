@@ -23,9 +23,10 @@ import { Session } from '../core/session';
       <span class="avatar" aria-hidden="true">
         @if (session.current().user?.photo; as src) { <img [src]="src" alt="" /> } @else { {{ session.current().user?.name.charAt(0) }} }
       </span>
-      <div><h2>{{ review() ? t.composeReview : t.composePost }}</h2><p class="muted small">{{ session.current().user?.name }}@if (fixed() && feed().event; as event) { · {{ event.title }} }</p></div>
+      <div><h2>{{ groupId() ? t.composeGroup : review() ? t.composeReview : t.composePost }}</h2><p class="muted small">{{ session.current().user?.name }}@if (fixed() && feed().event; as event) { · {{ event.title }} }</p></div>
     </div>
     <form (submit)="$event.preventDefault(); publish(text)">
+      @if (!groupId()) {
       <div class="kind" role="group" [attr.aria-label]="t.kind">
         <button type="button" [attr.aria-pressed]="!review()" (click)="review.set(false)">
           <svg lucideMessageSquareText [size]="16" aria-hidden="true"></svg> {{ t.post }}
@@ -35,7 +36,8 @@ import { Session } from '../core/session';
         </button>
       </div>
 
-      @if (fixed()) {
+      }
+      @if (fixed() || groupId()) {
     } @else if (review() || withEvent()) {
         <div class="pick">
           <label for="post-event">{{ t.event }}</label>
@@ -69,7 +71,7 @@ import { Session } from '../core/session';
           <span class="verdict" aria-hidden="true">{{ stars() ? t.verdicts[stars()! - 1] : t.stars }}</span>
         </fieldset>
       }
-      @if (review() || !fixed()) { <p class="note">{{ review() ? t.reviewNote(reviewPoints) : t.postNote }}</p> }
+      @if (review() || !(fixed() || groupId())) { <p class="note">{{ review() ? t.reviewNote(reviewPoints) : t.postNote }}</p> }
 
       <div class="box">
         <label class="visually-hidden" for="post-text">{{ t.text }}</label>
@@ -148,6 +150,8 @@ export class FeedComposer {
   readonly feed = input.required<FeedData>();
   /** Pe pagina unui eveniment postarea e mereu despre el, deci nu mai e nimic de ales. */
   readonly fixed = input(false);
+  /** În grup: postarea rămâne pe pagina grupului, fără eveniment sau stele. */
+  readonly groupId = input<string>();
   readonly posted = output<void>();
 
   protected readonly texts = feedTexts();
@@ -202,7 +206,8 @@ export class FeedComposer {
       const { id, earned } = await firstValueFrom(
         this.http.post<{ id: string; earned?: number }>('/api/feed/posts', {
           text,
-          slug: this.fixed() ? (this.feed().event?.slug ?? null) : this.review() || this.withEvent() ? this.chosen() : null,
+          ...(this.groupId() && { groupId: this.groupId() }),
+          slug: this.groupId() ? null : this.fixed() ? (this.feed().event?.slug ?? null) : this.review() || this.withEvent() ? this.chosen() : null,
           stars: this.review() ? this.stars() : null,
         }),
       );

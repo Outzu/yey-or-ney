@@ -28,6 +28,10 @@ export class FirestoreFeedStore implements FeedStore {
       : this.postCol.orderBy('createdAt', 'desc').limit(LIMIT);
     return (await query.get()).docs.map((doc) => doc.data() as PostRecord).sort(newest);
   }
+  async groupPosts(groupId: string) {
+    const found = await this.postCol.where('groupId', '==', groupId).limit(LIMIT).get();
+    return found.docs.map((doc) => doc.data() as PostRecord).sort(newest);
+  }
   async post(id: string) {
     return (await this.postCol.doc(id).get()).data() as PostRecord | undefined;
   }
