@@ -8,6 +8,9 @@ const genres: Record<Genre, string> = {
   dnb: 'drum and bass', jazz: 'jazz', soul: 'soul', folk: 'folk',
 };
 
+const artistCount = (count: number) =>
+  `${count} ${plural.select(count) === 'few' ? '' : 'de '}artiști`;
+
 export const ro = {
   nav: {
     home: 'Yey or Ney, pagina principală',
@@ -15,7 +18,10 @@ export const ro = {
     listeningAs: 'Asculți ca',
     skip: 'Sari la conținut',
     failed: 'Nu am putut salva alegerea. Încearcă din nou.',
+    signIn: 'Intră în cont',
+    account: (name: string) => `Contul tău, ${name}`,
   },
+  genres,
   verdict: { go: 'Yey', maybe: 'Maybe', no: 'Ney' },
   forYou: {
     title: 'For You',
@@ -33,6 +39,8 @@ export const ro = {
     map: 'Hartă',
     empty: 'Niciun eveniment nu ajunge la 70% pentru gusturile astea.',
     showAll: 'Arată toate evenimentele',
+    noTaste: 'Alege câțiva artiști care îți plac și calculăm scorurile pentru tine.',
+    chooseArtists: 'Alege artiștii',
     mapLabel: 'Harta evenimentelor',
     mapNote: 'Pozițiile sunt aproximative.',
   },
@@ -60,6 +68,69 @@ export const ro = {
       `Line-up parțial, verificat pe ${date}. Prețurile și artiștii se pot schimba, verifică pe site-ul oficial.`,
     notFound: 'Nu am găsit pagina.',
     poster: (title: string) => `Afiș ${title}`,
+  },
+  account: {
+    title: 'Contul tău',
+    signInTitle: 'Intră în cont',
+    signInNote: 'Scorurile vor fi calculate după muzica ta, nu după un fan demo.',
+    google: 'Continuă cu Google',
+    spotify: 'Continuă cu Spotify',
+    local: 'Cont local de test',
+    unavailable: 'Conturile nu sunt pornite pe acest server.',
+    errors: {
+      anulat: 'Autentificarea a fost anulată sau a expirat. Încearcă din nou.',
+      'alt-cont': 'Serviciul acesta este deja legat de alt cont.',
+      esuat: 'Autentificarea nu a reușit. Încearcă din nou.',
+    } as Record<string, string>,
+    music: 'Muzica ta',
+    noMusic: 'Nu ai ales încă niciun artist.',
+    editMusic: 'Schimbă artiștii',
+    takeout: 'Importă din YouTube Music',
+    takeoutNote: 'În Google Takeout bifează YouTube și YouTube Music, iar la istoric alege formatul JSON. Încarcă aici watch-history.json. Fișierul rămâne pe dispozitivul tău; trimitem doar numele artiștilor și de câte ori i-ai ascultat.',
+    takeoutFound: (count: number) =>
+      count === 0
+        ? 'Niciun artist din istoric nu e încă în catalogul nostru.'
+        : count === 1
+          ? 'Am găsit un artist din catalog.'
+          : `Am găsit ${artistCount(count)} din catalog.`,
+    takeoutBad: 'Fișierul nu pare să fie watch-history.json în format JSON.',
+    services: 'Conturi conectate',
+    link: (service: string) => `Conectează ${service}`,
+    unlink: (service: string) => `Deconectează ${service}`,
+    lastLink: 'Conectează alt serviciu înainte să îl deconectezi pe acesta.',
+    spotifyNote: 'Spotify e folosit doar pentru autentificare. Nu citim ce asculți acolo.',
+    privacy: 'Confidențialitate',
+    name: 'Nume afișat',
+    save: 'Salvează',
+    isPublic: 'Profil public',
+    isPublicNote: 'Oricine are linkul îți vede numele și ce alegi mai jos.',
+    showArtists: 'Arată artiștii preferați',
+    showEvents: 'Arată evenimentele la care am participat',
+    viewProfile: 'Vezi profilul public',
+    signOut: 'Ieși din cont',
+    signOutNote: 'Te deconectează de pe toate dispozitivele.',
+    delete: 'Șterge contul',
+    deleteNote: 'Se șterg definitiv gusturile, profilul și conturile conectate. Nu se pot recupera.',
+    deleteConfirm: (handle: string) => `Scrie ${handle} ca să confirmi`,
+    saved: 'Salvat.',
+    failed: 'Nu a mers. Încearcă din nou.',
+  },
+  interview: {
+    title: 'Ce asculți?',
+    genresTitle: 'Alege genurile',
+    artistsTitle: 'Alege cel puțin trei artiști',
+    search: 'Caută un artist',
+    noResults: 'Nu avem încă artistul acesta în catalog.',
+    favouritesTitle: 'Pe care îi asculți cel mai des?',
+    favouritesNote: 'Cel mult trei.',
+    picked: (count: number) => (count === 1 ? 'Un artist ales' : `${artistCount(count)} aleși`),
+    save: 'Vezi scorurile mele',
+  },
+  profile: {
+    artists: 'Artiști preferați',
+    noArtists: 'Niciun artist ales încă.',
+    events: 'Evenimente la care a participat',
+    noEvents: 'Niciun eveniment încă.',
   },
   reason: {
     frequent: (artist: string) => `Asculți frecvent ${artist}`,

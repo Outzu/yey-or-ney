@@ -7,8 +7,10 @@ import {
 import express, { type CookieOptions } from 'express';
 import { join } from 'node:path';
 import { eventToIcs } from '@/domain/calendar';
+import { accountRoutes } from '@/server/account-routes';
 import { handleGet } from '@/server/api';
 import { findEvent } from '@/server/catalog';
+import { env } from '@/server/env';
 import { COOKIES, parseFan, parseLocale } from '@/server/preferences';
 
 const app = express();
@@ -18,7 +20,7 @@ app.disable('x-powered-by');
 const cookieOptions: CookieOptions = {
   httpOnly: true,
   sameSite: 'lax',
-  secure: process.env['NODE_ENV'] === 'production',
+  secure: env.production,
   path: '/',
   maxAge: 365 * 24 * 60 * 60 * 1000,
 };
@@ -36,6 +38,16 @@ app.use((_req, res, next) => {
   res.setHeader('Cache-Control', 'private, no-store');
   next();
 });
+
+// Pe lângă SameSite=Lax: scrierile sunt acceptate doar din paginile noastre.
+app.use('/api', (req, res, next) => {
+  const site = req.get('sec-fetch-site');
+  const foreign = site !== undefined && site !== 'same-origin' && site !== 'none';
+  if (foreign && req.method !== 'GET' && req.method !== 'HEAD') res.sendStatus(403);
+  else next();
+});
+
+app.use('/api', accountRoutes);
 
 app.post('/api/preferences', express.json({ limit: '1kb' }), (req, res) => {
   const locale = parseLocale(req.body?.locale);

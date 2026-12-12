@@ -16,7 +16,11 @@ import { EventMap } from '../ui/event-map';
   template: `
     @let t = i18n.t().forYou;
     <h1>{{ t.title }}</h1>
-    <p class="lead">{{ t.goCount(goEvents().length, session.current().fan.name) }}</p>
+    <p class="lead">{{ t.goCount(goEvents().length, session.current().user?.name ?? session.current().fan.name) }}</p>
+
+    @if (session.current().user?.hasTaste === false) {
+      <p class="prompt">{{ t.noTaste }} <a routerLink="/gusturi">{{ t.chooseArtists }}</a></p>
+    }
 
     <div class="toolbar">
       <nav [attr.aria-label]="t.filter">

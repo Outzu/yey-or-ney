@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DOCUMENT, effect, inject, signal } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
+import { LucideCircleUser } from '@lucide/angular';
 import { LOCALES, type Locale } from '@/domain/api';
 import { I18n } from './core/i18n';
 import { Session } from './core/session';
@@ -8,7 +9,7 @@ const LOCALE_NAMES: Record<Locale, string> = { ro: 'Română', en: 'English' };
 
 @Component({
   selector: 'app-root',
-  imports: [RouterLink, RouterOutlet],
+  imports: [LucideCircleUser, RouterLink, RouterOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app.css',
   template: `
@@ -18,6 +19,11 @@ const LOCALE_NAMES: Record<Locale, string> = { ro: 'Română', en: 'English' };
         <span class="yey">Yey</span> or <span class="ney">Ney</span>
       </a>
       <div class="controls" [attr.aria-busy]="busy()">
+        @if (session.current().user; as user) {
+          <a class="account" routerLink="/cont" [attr.aria-label]="i18n.t().nav.account(user.name)">
+            <svg lucideCircleUser [size]="20" aria-hidden="true"></svg> {{ user.name }}
+          </a>
+        } @else {
         <label>
           <span>{{ i18n.t().nav.listeningAs }}</span>
           <select #fan (change)="update({ fan: fan.value })">
@@ -26,6 +32,10 @@ const LOCALE_NAMES: Record<Locale, string> = { ro: 'Română', en: 'English' };
             }
           </select>
         </label>
+        @if (session.current().signInOptions.length > 0) {
+          <a class="account" routerLink="/cont">{{ i18n.t().nav.signIn }}</a>
+        }
+        }
         <label>
           <span>{{ i18n.t().nav.language }}</span>
           <select #language (change)="setLocale(language.value)">

@@ -8,7 +8,9 @@ import type { Locale, SessionData } from '@/domain/api';
 export class Session {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
-  private readonly data = signal<SessionData>({ locale: 'ro', fan: { id: '', name: '' }, fans: [] });
+  private readonly data = signal<SessionData>({
+    locale: 'ro', fan: { id: '', name: '' }, fans: [], user: null, signInOptions: [],
+  });
   readonly current = this.data.asReadonly();
 
   async load(): Promise<void> {

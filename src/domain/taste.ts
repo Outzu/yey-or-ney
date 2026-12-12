@@ -1,0 +1,84 @@
+import type { Artist, Taste } from './types';
+
+export const MIN_ARTISTS = 3;
+export const MAX_ARTISTS = 60;
+export const MAX_FAVOURITES = 3;
+
+const FAVOURITE = 1;
+/** Sub 0,5, ca explicația să spună „e printre artiștii tăi”, nu „asculți frecvent”. */
+const PICKED = 0.45;
+
+/**
+ * Gusturile rezultate din interviu. Id-urile necunoscute sunt ignorate, iar
+ * artiștii deja cunoscuți (de exemplu din Takeout) își păstrează ponderea.
+ */
+export function tasteFromInterview(
+  picked: readonly string[],
+  favourites: readonly string[],
+  known: ReadonlySet<string>,
+  current: Taste = {},
+): Record<string, number> {
+  const weightOf = (id: string) => {
+    const weight = current[id];
+    return weight !== undefined && weight < FAVOURITE ? weight : PICKED;
+  };
+  const loved = new Set(favourites.slice(0, MAX_FAVOURITES));
+  return Object.fromEntries(
+    [...new Set(picked)]
+      .filter((id) => known.has(id))
+      .slice(0, MAX_ARTISTS)
+      .map((id) => [id, loved.has(id) ? FAVOURITE : weightOf(id)]),
+  );
+}
+
+/** Păstrează cel mai puternic semnal pentru fiecare artist. */
+export function mergeTaste(a: Taste, b: Taste): Record<string, number> {
+  const merged: Record<string, number> = { ...a };
+  for (const [id, weight] of Object.entries(b)) merged[id] = Math.max(merged[id] ?? 0, weight);
+  return merged;
+}
+
+/**
+ * Numără redările pe artist din watch-history.json (Google Takeout). Rulează în
+ * browser: istoricul rămâne la utilizator, iar serverul primește doar totalurile.
+ */
+export function countTakeoutPlays(history: unknown): Record<string, number> {
+  if (!Array.isArray(history)) throw new Error('not-a-history');
+  const counts = new Map<string, number>();
+  for (const entry of history as { header?: unknown; subtitles?: { name?: unknown }[] }[]) {
+    if (entry?.header !== 'YouTube Music') continue;
+    const name = Array.isArray(entry.subtitles) ? entry.subtitles[0]?.name : undefined;
+    if (typeof name !== 'string') continue;
+    const artist = name.replace(/ - Topic$/, '').trim();
+    if (artist) counts.set(artist, (counts.get(artist) ?? 0) + 1);
+  }
+  // Serverul nu are nevoie de artiștii ascultați o dată, din întâmplare.
+  const top = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 500);
+  return Object.fromEntries(top);
+}
+
+const normalise = (name: string) =>
+  name
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/\b(official|vevo)\b|vevo$/g, '')
+    .replace(/[^\p{L}\p{N}]/gu, '');
+
+/** Leagă numele din istoric de catalog. 1 = artistul cel mai ascultat dintre cei găsiți. */
+export function tasteFromPlays(
+  counts: Readonly<Record<string, number>>,
+  artists: Iterable<Artist>,
+): Record<string, number> {
+  const byName = new Map<string, string>();
+  for (const artist of artists) if (!artist.fictional) byName.set(normalise(artist.name), artist.id);
+  const plays = new Map<string, number>();
+  for (const [name, count] of Object.entries(counts)) {
+    const id = byName.get(normalise(name));
+    if (id && Number.isFinite(count) && count > 0) plays.set(id, (plays.get(id) ?? 0) + count);
+  }
+  const max = Math.max(0, ...plays.values());
+  return Object.fromEntries(
+    [...plays].map(([id, count]) => [id, Math.max(0.05, Math.round((count / max) * 100) / 100)]),
+  );
+}

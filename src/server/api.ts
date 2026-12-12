@@ -1,19 +1,88 @@
+import type { AccountData, ArtistOption, ProfileData, SessionData } from '@/domain/api';
+import type { Taste } from '@/domain/types';
+import { accounts, signInOptions } from './accounts';
+import type { UserRecord } from './accounts/types';
+import { findEvent, getArtists } from './catalog';
 import { getEventDetails, getForYou } from './events';
-import { readPreferences, toSession } from './preferences';
+import { COOKIES, listFans, readCookie, readPreferences } from './preferences';
 
-export type ApiResult = { status: 200; body: object } | { status: 404 };
+export type ApiResult = { status: 200; body: object } | { status: 401 | 404 };
+
+const ok = (body: object): ApiResult => ({ status: 200, body });
+const NOT_FOUND: ApiResult = { status: 404 };
+
+export async function currentUser(cookieHeader: string): Promise<UserRecord | undefined> {
+  return accounts()?.fromSession(readCookie(cookieHeader, COOKIES.session));
+}
+
+async function sortedArtists(taste: Taste) {
+  const catalog = await getArtists();
+  return Object.entries(taste)
+    .sort((a, b) => b[1] - a[1])
+    .map(([id, weight]) => ({ id, weight, name: catalog.get(id)?.name ?? id }));
+}
+
+async function toAccount(user: UserRecord): Promise<AccountData> {
+  return {
+    name: user.displayName,
+    handle: user.handle,
+    isPublic: user.isPublic,
+    showArtists: user.showArtists,
+    showEvents: user.showEvents,
+    links: (['google', 'spotify'] as const).filter((provider) => user.links[provider]),
+    artists: await sortedArtists(user.taste),
+  };
+}
+
+async function toProfile(user: UserRecord): Promise<ProfileData> {
+  const events = await Promise.all(user.attended.map(findEvent));
+  return {
+    name: user.displayName,
+    artists: user.showArtists ? (await sortedArtists(user.taste)).slice(0, 12).map((a) => a.name) : null,
+    events: user.showEvents
+      ? events.flatMap((event) => (event ? [{ slug: event.slug, title: event.title }] : []))
+      : null,
+  };
+}
+
+async function listArtistOptions(): Promise<ArtistOption[]> {
+  return [...(await getArtists()).values()]
+    .filter((artist) => !artist.fictional)
+    .map(({ id, name, genres }) => ({ id, name, genres }));
+}
 
 /**
  * Rutele GET din /api. Le apelează atât Express (pentru browser), cât și
  * randarea de pe server, direct, fără un drum în plus prin rețea.
  */
 export async function handleGet(pathname: string, cookieHeader: string): Promise<ApiResult> {
-  const preferences = readPreferences(cookieHeader);
-  if (pathname === '/api/session') return { status: 200, body: toSession(preferences) };
-  if (pathname === '/api/for-you') {
-    return { status: 200, body: await getForYou(preferences.fan.taste) };
+  if (pathname === '/api/artists') return ok(await listArtistOptions());
+
+  const handle = /^\/api\/profiles\/([a-z0-9-]+)$/.exec(pathname)?.[1];
+  if (handle) {
+    const profile = await accounts()?.publicProfile(handle);
+    return profile ? ok(await toProfile(profile)) : NOT_FOUND;
   }
+
+  const { locale, fan } = readPreferences(cookieHeader);
+  const user = await currentUser(cookieHeader);
+  const taste = user?.taste ?? fan.taste;
+
+  if (pathname === '/api/session') {
+    return ok({
+      locale,
+      fan: { id: fan.id, name: fan.name },
+      fans: listFans(),
+      user: user
+        ? { name: user.displayName, hasTaste: Object.keys(user.taste).length > 0 }
+        : null,
+      signInOptions: signInOptions(),
+    } satisfies SessionData);
+  }
+  if (pathname === '/api/account') return user ? ok(await toAccount(user)) : { status: 401 };
+  if (pathname === '/api/for-you') return ok(await getForYou(taste));
+
   const slug = /^\/api\/events\/([a-z0-9-]+)$/.exec(pathname)?.[1];
-  const event = slug && (await getEventDetails(slug, preferences.fan.taste));
-  return event ? { status: 200, body: event } : { status: 404 };
+  const event = slug && (await getEventDetails(slug, taste));
+  return event ? ok(event) : NOT_FOUND;
 }

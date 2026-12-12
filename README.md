@@ -4,15 +4,25 @@
 
 ## Pornire
 
-Ai nevoie de Node.js 22.12 sau mai nou.
+Ai nevoie de Node.js 22.22.3, 24.15 sau 26, ori mai nou.
 
 ```sh
 npm install
 npm start        # http://localhost:4200
 npm test         # matching, program personal, calendar, API
 npm run lint
-npm run build && npm run serve:ssr   # varianta de producție, http://localhost:4000
+npm run build && npm run serve:ssr   # varianta de producție, http://127.0.0.1:4000
 ```
+
+## Conturi
+
+Fără chei, aplicația merge cu fanii demo. Ca să încerci conturile fără Firebase, pune `LOCAL_ACCOUNTS=1`
+în `.env.local`: primești un cont de test, ținut în memorie până la oprirea serverului. Pentru Google și
+Spotify completează cheile descrise în `.env.example`.
+
+Autentificarea are loc integral pe server, iar browserul primește doar un cookie `httpOnly`. Din Spotify
+folosim numai identitatea. Istoricul Google Takeout este citit în browser; serverul primește doar
+numărul de redări pe artist. Profilul este privat până când îl publici.
 
 ## Cum e organizat
 

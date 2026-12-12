@@ -1,0 +1,25 @@
+// .env.local există doar pe calculatorul de dezvoltare; în producție vin din App Hosting.
+try {
+  process.loadEnvFile('.env.local');
+} catch {
+  // Fără fișier, aplicația merge cu fanii demo și fără conturi.
+}
+
+const read = (name: string) => process.env[name] || undefined;
+
+const pair = (id?: string, secret?: string) => (id && secret ? { id, secret } : undefined);
+
+export const env = {
+  production: process.env['NODE_ENV'] === 'production',
+  /** Originea publică. Spotify nu acceptă „localhost”, doar 127.0.0.1. */
+  publicUrl: new URL(read('PUBLIC_URL') ?? 'http://127.0.0.1:4000'),
+  firebaseWebApiKey: read('FIREBASE_WEB_API_KEY'),
+  google: pair(read('GOOGLE_CLIENT_ID'), read('GOOGLE_CLIENT_SECRET')),
+  spotify: pair(read('SPOTIFY_CLIENT_ID'), read('SPOTIFY_CLIENT_SECRET')),
+  /** Conturi în memorie, fără parolă, ca proiectul să poată fi încercat fără Firebase. */
+  localAccounts: read('LOCAL_ACCOUNTS') === '1',
+};
+
+if (env.production && env.localAccounts) {
+  throw new Error('LOCAL_ACCOUNTS nu are voie să fie pornit în producție.');
+}

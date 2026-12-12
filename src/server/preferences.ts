@@ -1,8 +1,8 @@
 import { DEMO_FANS } from '@/data/fans';
-import { LOCALES, type Locale, type SessionData } from '@/domain/api';
+import { LOCALES, type Locale } from '@/domain/api';
 import type { FanProfile } from '@/domain/types';
 
-export const COOKIES = { locale: 'locale', fan: 'demo-fan' } as const;
+export const COOKIES = { locale: 'locale', fan: 'demo-fan', session: 'session', oauth: 'oauth' } as const;
 
 export interface Preferences {
   locale: Locale;
@@ -12,10 +12,10 @@ export interface Preferences {
 export const parseLocale = (value: unknown) => LOCALES.find((locale) => locale === value);
 export const parseFan = (value: unknown) => DEMO_FANS.find((fan) => fan.id === value);
 
-function readCookie(header: string, name: string): string | undefined {
+export function readCookie(header: string, name: string): string | undefined {
   for (const part of header.split(';')) {
     const [key, value] = part.trim().split('=');
-    if (key === name) return value;
+    if (key === name && value) return value;
   }
   return undefined;
 }
@@ -28,10 +28,4 @@ export function readPreferences(cookieHeader: string): Preferences {
   };
 }
 
-export function toSession({ locale, fan }: Preferences): SessionData {
-  return {
-    locale,
-    fan: { id: fan.id, name: fan.name },
-    fans: DEMO_FANS.map(({ id, name }) => ({ id, name })),
-  };
-}
+export const listFans = () => DEMO_FANS.map(({ id, name }) => ({ id, name }));

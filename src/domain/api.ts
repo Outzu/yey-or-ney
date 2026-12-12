@@ -1,5 +1,5 @@
 import type { Reason, Verdict } from './matching';
-import type { Price } from './types';
+import type { Genre, Price } from './types';
 
 /** Contractul dintre server (/api) și browser. */
 
@@ -10,6 +10,35 @@ export interface SessionData {
   locale: Locale;
   fan: { id: string; name: string };
   fans: { id: string; name: string }[];
+  /** null pentru vizitatori, care folosesc fanii demo. */
+  user: { name: string; hasTaste: boolean } | null;
+  signInOptions: SignInOption[];
+}
+
+export type LinkedService = 'google' | 'spotify';
+export type SignInOption = LinkedService | 'local';
+
+export interface ArtistOption {
+  id: string;
+  name: string;
+  genres: Genre[];
+}
+
+export interface AccountData {
+  name: string;
+  handle: string;
+  isPublic: boolean;
+  showArtists: boolean;
+  showEvents: boolean;
+  links: LinkedService[];
+  artists: { id: string; name: string; weight: number }[];
+}
+
+export interface ProfileData {
+  name: string;
+  /** null când utilizatorul a ales să ascundă secțiunea. */
+  artists: string[] | null;
+  events: { slug: string; title: string }[] | null;
 }
 
 export interface EventCardData {

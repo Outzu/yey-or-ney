@@ -19,11 +19,11 @@
         <li><svg lucideTicket [size]="20" aria-hidden="true"></svg> {{ i18n.price(e.price) }}</li>
       </ul>
       <div class="actions">
-        <a class="primary" [href]="'/api/events/' + e.slug + '/calendar.ics'" download>
+        <a class="button primary" [href]="'/api/events/' + e.slug + '/calendar.ics'" download>
           <svg lucideCalendarPlus [size]="20" aria-hidden="true"></svg> {{ t.addToCalendar }}
         </a>
         @if (e.website) {
-          <a class="secondary" [href]="e.website" target="_blank" rel="noopener noreferrer">
+          <a class="button" [href]="e.website" target="_blank" rel="noopener noreferrer">
             <svg lucideExternalLink [size]="20" aria-hidden="true"></svg> {{ t.officialSite }}
           </a>
         }

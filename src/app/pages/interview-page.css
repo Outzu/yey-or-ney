@@ -1,0 +1,21 @@
+h1 { font-size: var(--text-hero); font-weight: 800; }
+fieldset { margin: var(--space-6) 0 0; padding: 0; border: 0; min-width: 0; }
+legend { padding: 0; margin-bottom: var(--space-3); font-family: var(--font-display); font-weight: 600; font-size: var(--text-lg); }
+.note { margin-block: var(--space-3); color: var(--color-text-muted); }
+input[type="search"] {
+  width: min(100%, 24rem); min-height: var(--tap); margin-bottom: var(--space-4); padding-inline: var(--space-4);
+  font: inherit; color: var(--color-text); background: var(--color-surface-raised);
+  border: 1px solid var(--color-line); border-radius: var(--radius-pill);
+}
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.chips label { position: relative; }
+.chips input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.chips span { display: flex; align-items: center; min-height: var(--tap); padding-inline: var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-pill); }
+.chips input:hover + span { border-color: var(--color-text); }
+.chips input:checked + span { background: var(--color-text); color: var(--color-bg); border-color: var(--color-text); }
+.chips input:disabled + span { opacity: 0.5; }
+.chips input:focus-visible + span { outline: 2px solid var(--color-text); outline-offset: 3px; }
+.footer {
+  position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4);
+  margin-top: var(--space-6); padding-block: var(--space-4); background: var(--color-bg);
+}

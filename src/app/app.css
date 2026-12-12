@@ -16,6 +16,8 @@ select {
   background: var(--color-surface-raised); color: var(--color-text);
   border: 1px solid var(--color-line); border-radius: var(--radius-sm);
 }
+.account { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.account:hover { text-decoration: underline; }
 .skip { position: absolute; left: -999rem; }
 .skip:focus {
   left: var(--space-4); top: var(--space-2); z-index: 1000;
