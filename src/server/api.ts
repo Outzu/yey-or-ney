@@ -170,7 +170,8 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
     const taste = user?.taste ?? fan.taste;
     const demo = INFLUENCER_GROUPS.find((group) => group.id === groupId);
     const group = groups() ? await groups()!.view(user, groupId, taste) : demo && (await influencerView(demo, taste));
-    return group ? ok(group) : NOT_FOUND;
+    // Chimia compară gusturile celui care privește; fără ele nu avem ce compara.
+    return group ? ok(user && knowsFan(user.taste, user.prefs) ? group : { ...group, chemistry: null }) : NOT_FOUND;
   }
 
   const inviteCode = /^\/api\/invites\/([A-Za-z0-9-]{1,16})$/.exec(pathname)?.[1];

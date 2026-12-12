@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EventCardData, EventDetailsData, EventSearchData, SessionData } from '@/domain/api';
+import { INFLUENCER_GROUPS } from '@/data/influencer-groups';
 import { handleGet } from '@/server/api';
 
 const get = async <T>(path: string, cookies = '') => {
@@ -57,4 +58,9 @@ describe('/api', () => {
     expect(await handleGet('/api/events/nu-exista', '')).toEqual({ status: 404 });
     expect(await handleGet('/api/altceva', '')).toEqual({ status: 404 });
   });
+});
+
+it('vizitatorul nu primește chimia cu un grup public: nu îi știm gusturile', async () => {
+  const id = INFLUENCER_GROUPS[0]!.id;
+  expect(await get<{ chemistry: number | null }>(`/api/groups/${id}`, '')).toMatchObject({ chemistry: null });
 });

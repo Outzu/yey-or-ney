@@ -39,8 +39,6 @@ export const en: Messages = {
     headingMatch: 'that match you',
     lead: 'We know what you listen to and only show events worth your night and your money.',
     upcoming: 'Coming up soon',
-    demoTitle: 'Try a demo fan',
-    demoNote: 'The quickest way to see how it works. Switch between them and watch the events reorder.',
     goCount: (count, name) =>
       count === 0
         ? `No event is a clear Yey for ${name}.`
@@ -52,8 +50,8 @@ export const en: Messages = {
     filter: 'Filter',
     empty: 'No event reaches 70% for this taste.',
     showAll: 'Show all events',
-    noTaste: 'Choose a few artists you like and we will score events for you.',
-    chooseArtists: 'Choose artists',
+    noTaste: 'Answer a few questions and we will show how well each event suits you.',
+    takeQuiz: 'Start the questions',
   },
   event: {
     match: (score) => `${score}% match`,

@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { LucideCalendar, LucideMapPin } from '@lucide/angular';
 import type { EventCardData } from '@/domain/api';
 import { I18n } from '../core/i18n';
+import { Session } from '../core/session';
 import { Poster } from './poster';
 
 /** Biletul mic, pe verticală, din rândurile de pe prima pagină. */
@@ -14,7 +15,7 @@ import { Poster } from './poster';
     @let e = event();
     <a class="ticket" [routerLink]="['/evenimente', e.slug]">
       <app-poster [event]="e" />
-      <span class="rank">{{ e.score }}%</span>
+      @if (session.scored()) { <span class="rank">{{ e.score }}%</span> }
       <div>
         <h3>{{ e.title }}</h3>
         <p><svg lucideCalendar [size]="15" aria-hidden="true"></svg> {{ i18n.shortDates(e.startDate, e.endDate) }}</p>
@@ -38,4 +39,5 @@ import { Poster } from './poster';
 export class EventTile {
   readonly event = input.required<EventCardData>();
   protected readonly i18n = inject(I18n);
+  protected readonly session = inject(Session);
 }

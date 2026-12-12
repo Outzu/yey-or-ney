@@ -43,8 +43,6 @@ export const ro = {
     headingMatch: 'care ți se potrivesc',
     lead: 'Știm ce muzică asculți și îți arătăm doar evenimentele care merită seara și banii.',
     upcoming: 'Urmează în curând',
-    demoTitle: 'Încearcă un fan demo',
-    demoNote: 'Cel mai rapid mod de a vedea cum merge. Schimbă între ei și vezi cum se reordonează evenimentele.',
     goCount: (count: number, name: string) =>
       count === 0
         ? `Niciun eveniment nu e un Yey clar pentru ${name}.`
@@ -56,8 +54,8 @@ export const ro = {
     filter: 'Filtru',
     empty: 'Niciun eveniment nu ajunge la 70% pentru gusturile astea.',
     showAll: 'Arată toate evenimentele',
-    noTaste: 'Alege câțiva artiști care îți plac și calculăm scorurile pentru tine.',
-    chooseArtists: 'Alege artiștii',
+    noTaste: 'Răspunde la câteva întrebări și îți arătăm cât ți se potrivește fiecare eveniment.',
+    takeQuiz: 'Începe chestionarul',
   },
   event: {
     match: (score: number) => `Potrivire ${score}%`,

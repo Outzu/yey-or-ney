@@ -15,6 +15,7 @@ import { Router } from '@angular/router';
 import type * as Leaflet from 'leaflet';
 import type { EventCardData } from '@/domain/api';
 import { I18n } from '../core/i18n';
+import { Session } from '../core/session';
 import { searchTexts } from '../core/search-texts';
 
 /** Stilurile sunt globale (prefix yn-map) pentru că Leaflet își creează singur elementele. */
@@ -29,7 +30,7 @@ import { searchTexts } from '../core/search-texts';
     /* Plăcile OSM sunt luminoase; le colorăm local în bleumarin, fără alt furnizor de hărți. */
     .yn-map .leaflet-tile-pane { filter: invert(1) grayscale(1) brightness(0.95) contrast(0.95) sepia(0.6) hue-rotate(200deg) saturate(2.2); }
     .yn-map-pin {
-      display: grid; place-items: center; border-radius: 50%; background: var(--verdict); color: var(--color-on-light);
+      display: grid; place-items: center; border-radius: 50%; background: var(--verdict, var(--color-no)); color: var(--color-on-light);
       border: 3px solid #fff; box-shadow: 0 6px 18px -4px rgb(0 0 0 / 0.7); font-weight: 800; font-size: 0.78rem;
     }
     .yn-map-pin:hover, .yn-map-pin:focus-visible { filter: brightness(1.12); z-index: 5000 !important; }
@@ -53,6 +54,7 @@ export class EventMap {
   protected readonly t = searchTexts();
   private readonly i18n = inject(I18n);
   private readonly router = inject(Router);
+  private readonly session = inject(Session);
   private readonly element = viewChild.required<ElementRef<HTMLElement>>('map');
   private readonly ready = signal<{ L: typeof Leaflet; markers: Leaflet.LayerGroup } | null>(null);
 
@@ -76,6 +78,7 @@ export class EventMap {
     effect(() => {
       const ready = this.ready();
       const events = this.events();
+      const scored = this.session.scored();
       if (!ready) return;
       const { L, markers } = ready;
       markers.clearLayers();
@@ -87,20 +90,20 @@ export class EventMap {
         places.set(place, shift / 18 + 1);
         const icon = L.divIcon({
           className: 'yn-map-pin',
-          html: `${event.score}%`,
-          iconSize: [46, 46],
-          iconAnchor: [23 - shift, 23],
+          html: scored ? `${event.score}%` : '',
+          iconSize: scored ? [46, 46] : [26, 26],
+          iconAnchor: [(scored ? 23 : 13) - shift, scored ? 23 : 13],
           popupAnchor: [shift, -20],
         });
         const marker = L.marker([event.lat, event.lng], {
           icon,
-          title: `${event.title}, ${event.score}%`,
-          alt: `${event.title}, ${event.score}%`,
-          zIndexOffset: event.score * 10,
+          title: scored ? `${event.title}, ${event.score}%` : event.title,
+          alt: scored ? `${event.title}, ${event.score}%` : event.title,
+          zIndexOffset: scored ? event.score * 10 : 0,
         })
           .bindPopup(this.popup(event))
           .addTo(markers);
-        marker.getElement()?.setAttribute('data-verdict', event.verdict);
+        if (scored) marker.getElement()?.setAttribute('data-verdict', event.verdict);
       }
     });
   }
@@ -110,7 +113,8 @@ export class EventMap {
     const link = document.createElement('a');
     link.className = 'yn-map-popup';
     link.href = `/evenimente/${event.slug}`;
-    link.dataset['verdict'] = event.verdict;
+    const scored = this.session.scored();
+    if (scored) link.dataset['verdict'] = event.verdict;
     link.addEventListener('click', (click) => {
       if (click.ctrlKey || click.metaKey || click.shiftKey) return;
       click.preventDefault();
@@ -122,7 +126,7 @@ export class EventMap {
     const t = this.i18n.t();
     const body = document.createElement('span');
     const lines: [string, string][] = [
-      ['b', `${t.verdict[event.verdict]} · ${event.score}%`],
+      ...(scored ? [['b', `${t.verdict[event.verdict]} · ${event.score}%`] as [string, string]] : []),
       ['strong', event.title],
       ['small', this.i18n.dates(event.startDate, event.endDate)],
       ['small', `${event.venue}, ${event.city}`],

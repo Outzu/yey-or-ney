@@ -48,7 +48,7 @@ import { NotificationPanel } from './notification-panel';
         <a routerLink="/setari" routerLinkActive="active"><svg lucideSettings [size]="18" aria-hidden="true"></svg> {{ t.settings.title }}</a>
         <a [routerLink]="[]" [queryParams]="{ gusturi: 1 }" queryParamsHandling="merge">
           <svg lucideArrowLeftRight [size]="18" aria-hidden="true"></svg>
-          <span>{{ t.footer.taste }}<small>{{ t.forYou.chooseArtists }}</small></span>
+          <span>{{ t.footer.taste }}<small>{{ t.forYou.takeQuiz }}</small></span>
         </a>
       </nav>
       <button class="out" type="button" [disabled]="busy()" (click)="signOut()"><svg lucideLogOut [size]="18" aria-hidden="true"></svg> {{ t.account.signOut }}</button>

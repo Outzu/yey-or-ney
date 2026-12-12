@@ -5,16 +5,17 @@ import type { EventSearchData } from '@/domain/api';
 import { I18n } from '../core/i18n';
 import { searchTexts } from '../core/search-texts';
 import { Session } from '../core/session';
-import { DemoFans } from '../ui/demo-fans';
 import { EventCard } from '../ui/event-card';
 import { EventFilters } from '../ui/event-filters';
 import { EventMap } from '../ui/event-map';
 import { SearchBox } from '../ui/search-box';
+import { SignInPanel } from '../ui/sign-in-panel';
+import { TastePrompt } from '../ui/taste-prompt';
 import { ViewTabs } from '../ui/view-tabs';
 
 @Component({
   selector: 'app-events-page',
-  imports: [DemoFans, EventCard, EventFilters, EventMap, RouterLink, SearchBox, ViewTabs],
+  imports: [EventCard, EventFilters, EventMap, RouterLink, SearchBox, SignInPanel, TastePrompt, ViewTabs],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>{{ i18n.t().search.title }}</h1>
@@ -25,6 +26,8 @@ import { ViewTabs } from '../ui/view-tabs';
       @if (filtered()) { <a routerLink="/evenimente" [queryParams]="{ vedere: vedere() }">{{ t().clear }}</a> }
       <app-view-tabs [asMap]="asMap()" />
     </div>
+    @if (!session.current().user) { <app-sign-in-panel>{{ t().signIn }}</app-sign-in-panel> }
+    @else if (!session.scored()) { <app-taste-prompt /> }
     @if (asMap()) {
       <app-event-map [events]="found().events" />
       <p class="muted small">{{ t().mapNote }}</p>
@@ -33,7 +36,6 @@ import { ViewTabs } from '../ui/view-tabs';
         @for (event of found().events; track event.slug) { <li><app-event-card [event]="event" /></li> }
       </ul>
     }
-    @if (!session.current().user) { <app-demo-fans /> }
   `,
   styles: `
     :host, ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }

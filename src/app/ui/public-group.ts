@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { LucideCalendar, LucideMapPin, LucideMessageSquare, LucideUsers } from '@lucide/angular';
 import type { PublicGroupData } from '@/domain/api';
 import { I18n } from '../core/i18n';
+import { Session } from '../core/session';
 import { ArtistFace } from './artist-face';
 import { GroupPosts } from './group-posts';
 import { Poster } from './poster';
@@ -18,7 +19,7 @@ import { ScoreOrb } from './score-orb';
     @let t = i18n.t().groups;
     <section aria-labelledby="evenimente-grup">
       <h2 id="evenimente-grup">{{ t.publicEvents }}</h2>
-      <p class="muted">{{ t.publicEventsNote }}</p>
+      @if (session.scored()) { <p class="muted">{{ t.publicEventsNote }}</p> }
       <ul class="events ticket-shadow">
         @for (event of g.events; track event.slug) {
           <li class="ticket" [class.going]="event.hostGoing">
@@ -30,7 +31,7 @@ import { ScoreOrb } from './score-orb';
               @if (event.hostGoing && g.owner; as owner) { <p class="host">{{ t.hostGoing(owner.name) }}</p> }
               <p class="fit"><svg lucideUsers [size]="14" aria-hidden="true"></svg> {{ t.groupFit(event.groupScore) }}</p>
             </div>
-            <app-score-orb class="stub" [score]="event.score" [verdict]="event.verdict" />
+            @if (session.scored()) { <app-score-orb class="stub" [score]="event.score" [verdict]="event.verdict" /> }
           </li>
         } @empty { <li class="muted">{{ t.empty }}</li> }
       </ul>
@@ -97,4 +98,5 @@ import { ScoreOrb } from './score-orb';
 export class PublicGroup {
   readonly group = input.required<PublicGroupData>();
   protected readonly i18n = inject(I18n);
+  protected readonly session = inject(Session);
 }

@@ -3,7 +3,7 @@
   <a class="back" routerLink="/evenimente"><svg lucideArrowLeft [size]="16" aria-hidden="true"></svg> {{ t.back }}</a>
 
   <div class="ticket-shadow">
-    <section class="hero ticket">
+    <section class="hero ticket" [class.plain]="!session.scored()">
       <app-poster [event]="e" />
       <div class="body">
         @if (e.fictional) { <span class="badge">{{ t.fictional }}</span> }
@@ -14,9 +14,11 @@
           <span><svg lucideMapPin [size]="17" aria-hidden="true"></svg> {{ e.venue }}, {{ e.city }}</span>
         </p>
         @if (e.description; as text) { <p>{{ text[i18n.locale()] }}</p> }
+        @if (session.scored()) {
         <ul class="reasons">
           @for (reason of reasons(); track reason) { <li>{{ reason }}</li> }
         </ul>
+        } @else { <ng-container [ngTemplateOutlet]="cost" /> }
         <div class="actions">
           @if (e.onSale) {
             <a class="button primary" [routerLink]="['/evenimente', e.slug, 'bilete']"><svg lucideTicket [size]="18" aria-hidden="true"></svg> {{ i18n.t().tickets.buy }}</a>
@@ -36,17 +38,24 @@
           @if (e.onSale && !e.fictional) { {{ shop().shop.demoEvent(true) }} }
         </p>
       </div>
+      @if (session.scored()) {
       <div class="stub">
         <app-score-orb [score]="e.score" [verdict]="e.verdict" [large]="true" />
+        <ng-container [ngTemplateOutlet]="cost" />
+        <span class="admit" aria-hidden="true">Admit one</span>
+      </div>
+      }
+      <ng-template #cost>
         <p class="price">
           @if (e.price; as price) { <small>{{ t.from }}</small>{{ i18n.amount(price) }}@if (price.plusFees) { <small>{{ t.plusFees }}</small> } }
           @else { <small>{{ t.noPrice }}</small> }
         </p>
-        <span class="admit" aria-hidden="true">Admit one</span>
-      </div>
+      </ng-template>
     </section>
   </div>
 
+  <!-- Programul personal pornește din gusturi; fără ele rămâne doar programul întreg. -->
+  @if (session.scored()) {
   <section aria-labelledby="program">
     <h2 id="program">{{ t.planTitle }}</h2>
     <p class="muted small">{{ e.schedule.length === 0 ? t.noTimes : e.plan.length === 0 ? t.planEmpty : t.planNote }}</p>
@@ -67,6 +76,7 @@
       </ul>
     }
   </section>
+  }
 
   <section aria-labelledby="artisti">
     @if (e.schedule.length > 0) {
@@ -77,7 +87,7 @@
           @for (set of day.sets; track set.key) {
             <li appSetRow [artist]="set.artist" [score]="set.score" [verdict]="set.verdict" [time]="time(set)" [inPlan]="set.inPlan">
               <span>{{ set.stage }}</span>
-              @if (set.inPlan) { <span>{{ t.inPlan }}</span> }
+              @if (session.scored() && set.inPlan) { <span>{{ t.inPlan }}</span> }
             </li>
           }
         </ol>
@@ -87,7 +97,7 @@
       <ul class="lineup">
         @for (artist of e.artists; track artist.name) {
           <li appSetRow [artist]="artist.name" [score]="artist.score" [verdict]="artist.verdict">
-            <span>{{ i18n.reason(artist.reason) }}</span>
+            @if (session.scored()) { <span>{{ i18n.reason(artist.reason) }}</span> }
             @if (artist.day) { <span>{{ i18n.day(artist.day) }}</span> }
           </li>
         }

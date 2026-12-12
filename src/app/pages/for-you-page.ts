@@ -10,6 +10,7 @@ import { EventCard } from '../ui/event-card';
 import { EventMap } from '../ui/event-map';
 import { EventTile } from '../ui/event-tile';
 import { SearchBox } from '../ui/search-box';
+import { TastePrompt } from '../ui/taste-prompt';
 import { ViewTabs } from '../ui/view-tabs';
 
 const UPCOMING = 4;
@@ -17,7 +18,7 @@ const UPCOMING = 4;
 @Component({
   selector: 'app-for-you-page',
   imports: [
-    EventCard, EventMap, EventTile, LucideCalendarClock, RouterLink, SearchBox, ViewTabs,
+    EventCard, EventMap, EventTile, LucideCalendarClock, RouterLink, SearchBox, TastePrompt, ViewTabs,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './for-you-page.css',
@@ -25,22 +26,22 @@ const UPCOMING = 4;
     @let t = i18n.t().forYou;
     @let user = session.current().user;
     <div class="head">
-      <h1>{{ t.heading }} <span class="gradient-text">{{ t.headingMatch }}</span></h1>
-      <p class="muted">{{ t.goCount(goEvents().length, user?.name ?? '') }}</p>
+      <h1>{{ t.heading }} @if (session.scored()) { <span class="gradient-text">{{ t.headingMatch }}</span> }</h1>
+      @if (session.scored()) { <p class="muted">{{ t.goCount(goEvents().length, user?.name ?? '') }}</p> }
     </div>
     <div class="tools">
+      @if (session.scored()) {
       <nav class="tabs" [attr.aria-label]="t.filter">
         <a routerLink="/" [queryParams]="{ filtru: null }" queryParamsHandling="merge" [attr.aria-current]="onlyGo() ? null : 'true'">{{ t.all }} {{ events().length }}</a>
         <a routerLink="/" [queryParams]="{ filtru: 'go' }" queryParamsHandling="merge" [attr.aria-current]="onlyGo() ? 'true' : null">{{ t.onlyGo }} {{ goEvents().length }}</a>
       </nav>
+      }
       <app-view-tabs [asMap]="asMap()" />
     </div>
 
     <app-search-box />
 
-    @if (user?.hasTaste === false) {
-      <p class="panel prompt">{{ t.noTaste }} <a class="button primary" [routerLink]="[]" [queryParams]="{ gusturi: 1 }" queryParamsHandling="merge">{{ t.chooseArtists }}</a></p>
-    }
+    @if (user && !session.scored()) { <app-taste-prompt /> }
 
     <!-- Cu un filtru sau cu harta deschisă, rezultatele vin imediat sub căutare. -->
     @if (!onlyGo() && !asMap()) {
@@ -77,7 +78,7 @@ export class ForYouPage {
   protected readonly i18n = inject(I18n);
   protected readonly search = searchTexts();
   protected readonly session = inject(Session);
-  protected readonly onlyGo = computed(() => this.filtru() === 'go');
+  protected readonly onlyGo = computed(() => this.session.scored() && this.filtru() === 'go');
   protected readonly asMap = computed(() => this.vedere() === 'harta');
   protected readonly goEvents = computed(() => this.events().filter((e) => e.verdict === 'go'));
   protected readonly visible = computed(() => (this.onlyGo() ? this.goEvents() : this.events()));

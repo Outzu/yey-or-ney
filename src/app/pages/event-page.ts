@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
@@ -20,7 +21,7 @@ import { NotFound } from './not-found';
   selector: 'app-event-page',
   imports: [
     LucideArrowLeft, LucideCalendar, LucideCalendarPlus, LucideExternalLink, LucideMapPin,
-    LucideTicket, NotFound, Poster, RouterLink, ScoreOrb, SetRowItem, SignInPanel,
+    LucideTicket, NgTemplateOutlet, NotFound, Poster, RouterLink, ScoreOrb, SetRowItem, SignInPanel,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './event-page.css',

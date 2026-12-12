@@ -26,6 +26,7 @@ const ro = {
   list: 'Listă',
   map: 'Hartă',
   mapLabel: 'Harta evenimentelor',
+  signIn: 'Intră în cont și răspunde la câteva întrebări, ca să vezi cât ți se potrivește fiecare eveniment.',
   mapNote: 'Pozițiile sunt aproximative.',
   open: 'Vezi evenimentul →',
 };
@@ -51,6 +52,7 @@ const en: typeof ro = {
   list: 'List',
   map: 'Map',
   mapLabel: 'Event map',
+  signIn: 'Sign in and answer a few questions to see how well each event suits you.',
   mapNote: 'Positions are approximate.',
   open: 'See the event →',
 };

@@ -26,7 +26,7 @@
 <section class="panel">
   <h2>{{ t.music }}</h2>
   <p [class.note]="a.artists.length === 0">{{ artistNames() || t.noMusic }}</p>
-  <a class="button primary" [routerLink]="[]" [queryParams]="{ gusturi: 1 }" queryParamsHandling="merge">{{ a.artists.length > 0 ? t.editMusic : i18n.t().forYou.chooseArtists }}</a>
+  <a class="button primary" [routerLink]="[]" [queryParams]="{ gusturi: 1 }" queryParamsHandling="merge">{{ a.artists.length > 0 ? t.editMusic : i18n.t().forYou.takeQuiz }}</a>
   <app-music-connect [account]="a" />
   <label class="text">
     {{ t.takeout }}
