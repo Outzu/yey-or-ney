@@ -99,7 +99,8 @@ export class Feed {
         stars: post.stars,
         verified: !!event && !post.authorId.startsWith(DEMO) && (post.verified ?? true),
         moment: event ? momentOf(today(Date.parse(post.createdAt)), event) : null,
-        photos: (post.photos ?? (post.photo ? [post.photo] : [])).map((v) => `/api/feed/posts/${post.id}/photo?v=${v}`),
+        // Pozele postărilor demo sunt fișiere din public/feed, date direct ca adresă.
+        photos: (post.photos ?? (post.photo ? [post.photo] : [])).map((v) => (v.startsWith('/feed/') ? v : `/api/feed/posts/${post.id}/photo?v=${v}`)),
         likes: post.likes.length,
         liked: !!viewer && post.likes.includes(viewer.id),
         comments: comments

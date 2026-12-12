@@ -293,7 +293,7 @@ export const ro = {
   photoCredits: {
     title: 'Credite foto',
     note: 'Fotografiile artiștilor vin din Wikimedia Commons, sub licențe libere. Le-am micșorat și decupat.',
-    fansNote: 'Portretele fanilor demo și ale influencerilor inventați vin de pe Unsplash. Oamenii din poze nu au nicio legătură cu aceste profiluri.',
+    fansNote: 'Portretele fanilor demo și ale influencerilor inventați, ca și pozele din postările demo din feed, vin de pe Unsplash. Oamenii și locurile din poze nu au nicio legătură cu aceste profiluri sau cu evenimentele.',
   },
   groups: {
     title: 'Grupuri',

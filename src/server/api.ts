@@ -1,5 +1,6 @@
 import { ARTIST_PHOTOS } from '@/data/artist-photos';
 import { FAN_PHOTOS } from '@/data/fan-photos';
+import { FEED_PHOTOS } from '@/data/feed-photos';
 import { INFLUENCER_GROUPS } from '@/data/influencer-groups';
 import {
   MUSIC_SOURCES,
@@ -190,7 +191,10 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
     ]);
     return ok({
       artists: artists.map(({ id, name }) => ({ name, ...ARTIST_PHOTOS[id]! })),
-      fans: Object.entries(FAN_PHOTOS).map(([id, credit]) => ({ name: names.get(id) ?? id, ...credit })),
+      fans: [
+        ...Object.entries(FAN_PHOTOS).map(([id, credit]) => ({ name: names.get(id) ?? id, ...credit })),
+        ...Object.values(FEED_PHOTOS).map(({ label, ...credit }) => ({ name: `Feed: ${label}`, ...credit })),
+      ],
     } satisfies PhotoCreditsData);
   }
   if (pathname === '/api/feed') {

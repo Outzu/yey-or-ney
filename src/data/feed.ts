@@ -1,4 +1,5 @@
 import type { CommentRecord, PostRecord } from '@/server/feed/types';
+import type { FeedPhoto } from './feed-photos';
 
 /**
  * Postări inventate ale fanilor demo, ca feed-ul să nu fie gol și ca raportul de final al organizatorului
@@ -6,8 +7,11 @@ import type { CommentRecord, PostRecord } from '@/server/feed/types';
  * (cozi, sunet, transport), niciodată despre ce a făcut un artist anume: nu punem vorbe în dreptul nimănui.
  */
 const post = (
-  id: string, slug: string, fan: string, createdAt: string, text: string, stars: number | null = null,
-): PostRecord => ({ id: `demo-${id}`, slug, authorId: `demo:${fan}`, text, stars, likes: [], createdAt });
+  id: string, slug: string, fan: string, createdAt: string, text: string, stars: number | null = null, photo?: FeedPhoto,
+): PostRecord => ({
+  id: `demo-${id}`, slug, authorId: `demo:${fan}`, text, stars, likes: [], createdAt,
+  ...(photo ? { photos: [`/feed/${photo}.webp`] } : {}),
+});
 
 export const DEMO_POSTS: readonly PostRecord[] = [
   post('craciun-1', 'craciun-la-subsol', 'denis', '2026-12-06T01:40:00+02:00',
@@ -72,6 +76,28 @@ export const DEMO_POSTS: readonly PostRecord[] = [
     'Nelu pe ponton, la Snagov, în iulie. Cine vine cu mașina din București?'),
   post('cartier-1', 'cartier-live', 'ilinca', '2026-12-07T12:30:00+02:00',
     'MC Covrig și Blocul 47 în aceeași seară la Iași. Merg cu frate-miu.'),
+
+  // Cu poze (public/feed): recenzii, glume și întrebări de drum și de cazare. Pozele sunt de pe Unsplash, nu de la evenimente.
+  post('toamna-6', 'toamna-la-hala-2026', 'radu', '2026-10-19T12:20:00+03:00',
+    'Coada la burgeri a fost mai lungă decât setul pe care l-am ratat stând la ea. Burgerul, recunosc, a meritat.', null, 'food-truck'),
+  post('nebula-4', 'nibiru-nebula-x-2026', 'tudor', '2026-07-27T18:10:00+03:00',
+    'Luminile de la scena mare s-au văzut până în camping. Am stat în spate și tot a fost spectacol.', 5, 'stage-lights'),
+  post('beach-4', 'beach-please-2026', 'mara', '2026-07-13T19:40:00+03:00',
+    'Confetti la final și tot câmpul cu mâinile sus. Am mai găsit nisip în ghete o săptămână după.', 4, 'crowd-field'),
+  post('castle-4', 'electric-castle-2027', 'denis', '2026-12-11T20:30:00+02:00',
+    'Gheata de anul trecut încă n-a iertat noroiul. O iau și la vară, că alta nu mai sacrific.', null, 'mud'),
+  post('ponton-2', 'ponton-fest-2027', 'ilinca', '2026-12-12T10:15:00+02:00',
+    'Stă cineva cu cortul la Ponton Fest? Avem două saltele și un prelungitor, căutăm vecini de treabă.', null, 'tents'),
+  post('beach-5', 'beach-please-2027', 'radu', '2026-12-12T13:40:00+02:00',
+    'Am găsit un hostel în Costinești, cameră de patru cu paturi suprapuse. Mai avem două locuri: cine intră la împărțit?', null, 'bunk-beds'),
+  post('live-1', 'nibiru-live', 'denis', '2026-12-12T16:05:00+02:00',
+    'Plecăm din București spre Costinești vineri, pe la 6 dimineața. Două locuri libere în mașină, benzina la comun.', null, 'night-road'),
+  post('castle-5', 'electric-castle-2027', 'mara', '2026-12-12T17:30:00+02:00',
+    'Merge cineva cu trenul din București la Cluj pentru Electric Castle? Căutăm gașcă de compartiment, noi aducem cărțile de joc.', null, 'train'),
+  post('beach-6', 'beach-please-2027', 'tudor', '2026-12-12T19:10:00+02:00',
+    'Autostrada Soarelui în ziua festivalului: cel mai lung set din tot weekendul. Plecați cu noaptea în cap.', null, 'traffic'),
+  post('live-2', 'nibiru-live', 'ilinca', '2026-12-12T21:45:00+02:00',
+    'Planul: prindem răsăritul pe plajă după ultimul set. Realitatea: adormim la 2, lângă boxa din stânga.', null, 'beach'),
 ];
 
 const comment = (id: string, postId: string, fan: string, createdAt: string, text: string): CommentRecord => ({
@@ -82,4 +108,10 @@ export const DEMO_COMMENTS: readonly CommentRecord[] = [
   comment('c1', 'craciun-1', 'radu', '2026-12-06T09:00:00+02:00', 'Confirm, sunetul a fost peste așteptări.'),
   comment('c2', 'craciun-2', 'denis', '2026-12-06T11:40:00+02:00', 'Data viitoare te iau la Nelu din primul rând.'),
   comment('c3', 'subsol-1', 'tudor', '2026-12-10T20:05:00+02:00', 'Eu vin, dar doar dacă plecăm înainte de 2.'),
+  comment('c4', 'live-1', 'tudor', '2026-12-12T16:40:00+02:00', 'Vin eu, dar aleg muzica până la Fetești.'),
+  comment('c5', 'live-1', 'mara', '2026-12-12T17:05:00+02:00', 'Al doilea loc e al meu. Aduc cafea pentru toată mașina.'),
+  comment('c6', 'ponton-2', 'radu', '2026-12-12T11:00:00+02:00', 'Avem un cort de patru cu două locuri libere. Ne punem lângă voi.'),
+  comment('c7', 'beach-5', 'ilinca', '2026-12-12T14:10:00+02:00', 'Intru eu, dacă nu sforăie nimeni.'),
+  comment('c8', 'castle-5', 'denis', '2026-12-12T18:00:00+02:00', 'Trenul de noapte sau cel de dimineață? La cel de noapte vin și eu.'),
+  comment('c9', 'beach-6', 'denis', '2026-12-12T19:30:00+02:00', 'Noi mergem cu trenul tocmai de-asta.'),
 ];
