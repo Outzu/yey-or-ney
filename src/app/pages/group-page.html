@@ -2,7 +2,7 @@
 @if (group(); as g) {
   <a class="back" routerLink="/grupuri"><svg lucideArrowLeft [size]="18" aria-hidden="true"></svg> {{ t.back }}</a>
   <div [class.ticket-shadow]="g.isPublic">
-  <section class="hero" [class.single]="!g.code && g.chemistry === null" [class.public]="g.isPublic" [class.ticket]="g.isPublic">
+  <section class="hero" [class.single]="g.chemistry === null" [class.public]="g.isPublic" [class.ticket]="g.isPublic">
     <div class="crew">
       <div class="title">
         <div class="avatar">
@@ -57,28 +57,30 @@
       </ul>
       @if (!g.id) { <p class="muted small">{{ t.demoGroupNote }}</p> }
     </div>
-    @if (g.code || g.chemistry !== null) {
+    @if (g.chemistry !== null) {
       <div class="invite">
-        @if (g.chemistry !== null) {
-          <div class="chemistry">
-            <app-score-orb [score]="g.chemistry" />
-            <h2>{{ t.chemistry }}</h2>
-            <p class="muted small">{{ t.chemistryNote }}</p>
-          </div>
-        }
-        @if (g.code; as code) {
-        <h2>{{ t.invite }}</h2>
-        <p class="muted">{{ t.inviteNote }}</p>
-        <div class="link">
-          <input class="field" type="text" readonly [value]="inviteLink()" [attr.aria-label]="t.inviteLink" />
-          <button class="button primary" type="button" (click)="copy()">{{ t.copyLink }}</button>
+        <div class="chemistry">
+          <app-score-orb [score]="g.chemistry" />
+          <h2>{{ t.chemistry }}</h2>
+          <p class="muted small">{{ t.chemistryNote }}</p>
         </div>
-        <p class="muted">{{ t.code }}: <code>{{ code }}</code></p>
-        }
       </div>
     }
   </section>
   </div>
+  @if (g.code; as code) {
+    <section class="panel join" aria-labelledby="invita">
+      <div>
+        <h2 id="invita">{{ t.invite }}</h2>
+        <p class="muted">{{ t.inviteNote }}</p>
+      </div>
+      <div class="link">
+        <input class="field" type="text" readonly [value]="inviteLink()" [attr.aria-label]="t.inviteLink" />
+        <button class="button primary" type="button" (click)="copy()">{{ t.copyLink }}</button>
+      </div>
+      <p class="muted">{{ t.code }}: <code>{{ code }}</code></p>
+    </section>
+  }
   <p class="status" role="status">{{ message() }}</p>
   @if (alone()) { <p class="panel">{{ t.alone }}</p> }
 
