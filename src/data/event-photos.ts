@@ -1,0 +1,43 @@
+/**
+ * Imaginile din public/events, luate din prototip. „poster” e afișul organizatorului, arătat întreg;
+ * „photo” e o fotografie de atmosferă de pe Unsplash, peste care scriem noi titlul.
+ * Afișele au drepturi de autor: înainte de lansare trebuie acordul organizatorilor.
+ */
+export const EVENT_PHOTOS: Readonly<Record<string, 'poster' | 'photo'>> = {
+  'beach-please-2026': 'photo',
+  'electric-castle-2026': 'photo',
+  'nibiru-nebula-x-2026': 'photo',
+  'subcarpati-quantic-2026': 'poster',
+  'farul-fcsb-2026-12-04': 'photo',
+  'kadebostany-quantic-2026': 'poster',
+  'nibiru-live': 'photo',
+  'borgore-form-space-2026': 'poster',
+  'micutzu-vin-ursii-reduta-2026': 'photo',
+  'bdlp-princess-2026': 'poster',
+  'adrian-norocel-princess-2026': 'poster',
+  'vita-de-vie-expirat-2026': 'poster',
+  'florin-salam-craciun-2026': 'poster',
+  'tzanca-uraganu-princess-2026': 'poster',
+  'revelion-2027-princess': 'poster',
+  'fcsb-cfr-cluj-2027': 'photo',
+  'u-cluj-dinamo-2027': 'photo',
+  'gaitele-tnb-2027': 'photo',
+  '3-sud-est-sala-palatului-2027': 'poster',
+  'o-scrisoare-pierduta-act-2027': 'photo',
+  'teo-vio-costel-orizont-electric-2027': 'photo',
+  'take-ianke-cadar-cluj-2027': 'photo',
+  '30-seconds-to-mars-cluj-2027': 'poster',
+  'iris-arenele-2027': 'poster',
+  'beirut-arenele-2027': 'poster',
+  'jazz-in-the-park-2027': 'poster',
+  'neversea-2027': 'photo',
+  'beach-please-2027': 'poster',
+  'electric-castle-2027': 'poster',
+  'nibiru-galaxia-2027': 'poster',
+  'nibiru-nebula-x-2027': 'poster',
+  'rockstadt-fest-2027': 'poster',
+  'nibiru-rock-days-2027': 'poster',
+  'untold-2027': 'poster',
+  'summer-well-2027': 'poster',
+  'saga-2027': 'photo',
+};

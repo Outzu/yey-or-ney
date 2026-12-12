@@ -6,6 +6,7 @@ const genres: Record<Genre, string> = {
   manele: 'manele', pop: 'pop', rock: 'rock', indie: 'indie', metal: 'metal',
   hiphop: 'hip-hop', trap: 'trap', edm: 'EDM', techno: 'techno', house: 'house',
   dnb: 'drum and bass', jazz: 'jazz', soul: 'soul', folk: 'folk',
+  standup: 'stand-up', theatre: 'teatru', sport: 'sport',
 };
 
 const artistCount = (count: number) =>
@@ -60,7 +61,9 @@ export const ro = {
   event: {
     match: (score: number) => `Potrivire ${score}%`,
     fictional: 'Eveniment demo',
-    fictionalNote: 'Evenimentul, locul și artiștii sunt inventați, pentru demonstrații.',
+    fictionalNote: 'Eveniment pentru demonstrații: data, programul și participarea artiștilor nu sunt reale.',
+    unverified: 'Date încă neverificate pe site-ul oficial. Orele și restul artiștilor lipsesc.',
+    ended: 'S-a terminat',
     from: 'Bilete de la',
     matchLabel: 'potrivire',
     plusFees: '+ taxe',
@@ -94,7 +97,9 @@ export const ro = {
         : count === 1
           ? `Un eveniment pentru „${query}”.`
           : `${count} ${plural.select(count) === 'few' ? '' : 'de '}evenimente pentru „${query}”.`,
-    byDate: 'Toate evenimentele, în ordinea datei.',
+    showPast: 'Arată și evenimentele trecute',
+    hidePast: 'Ascunde evenimentele trecute',
+    byDate: 'Evenimentele, în ordinea datei.',
   },
   footer: {
     tagline: 'Gusturile tale muzicale vs. fiecare festival și concert din România: Yey sau Ney?',

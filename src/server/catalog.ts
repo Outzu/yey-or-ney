@@ -13,9 +13,16 @@ export async function getArtists(): Promise<ReadonlyMap<string, Artist>> {
   return artists;
 }
 
+const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' });
+
+export const hasEnded = (event: EventRecord, now: Date) => event.endDate < DAY.format(now);
+
+export async function listAllEvents(): Promise<EventRecord[]> {
+  return EVENTS;
+}
+
 export async function listUpcomingEvents(now: Date): Promise<EventRecord[]> {
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' }).format(now);
-  return EVENTS.filter((event) => event.endDate >= today);
+  return EVENTS.filter((event) => !hasEnded(event, now));
 }
 
 export async function findEvent(slug: string): Promise<EventRecord | undefined> {

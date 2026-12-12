@@ -17,8 +17,9 @@ import {
 import { groupScore } from '@/domain/group';
 import { buildPersonalPlan, groupByDay, type ScoredSet } from '@/domain/schedule';
 import { fold } from '@/domain/text';
-import type { EventRecord, Taste } from '@/domain/types';
-import { findEvent, getArtists, listUpcomingEvents } from './catalog';
+import type { EventRecord, Genre, Taste } from '@/domain/types';
+import { findEvent, getArtists, hasEnded, listAllEvents, listUpcomingEvents } from './catalog';
+import { eventPhoto } from './photos';
 
 const TOP_ARTISTS = 3;
 
@@ -32,13 +33,15 @@ const KINDS: Record<Reason['kind'], ArtistKind> = {
 
 const nameIn = (catalog: Catalog) => (id: string) => catalog.get(id)?.name ?? id;
 
-function toCard(event: EventRecord, match: EventMatch, catalog: Catalog): EventCardData {
+function toCard(event: EventRecord, match: EventMatch, catalog: Catalog, now = new Date()): EventCardData {
   const { slug, title, startDate, endDate, venue, city, lat, lng, price, fictional } = event;
   const topArtists = match.artists
     .slice(0, TOP_ARTISTS)
     .map(({ artistId, reason }) => ({ name: nameIn(catalog)(artistId), kind: KINDS[reason.kind] }));
   return {
     slug, title, startDate, endDate, venue, city, lat, lng, price, fictional,
+    ended: hasEnded(event, now),
+    photo: eventPhoto(slug),
     score: match.score,
     verdict: match.verdict,
     reason: match.reason,
@@ -105,21 +108,25 @@ export async function getGroupEvents(
     .sort((a, b) => b.score - a.score || a.startDate.localeCompare(b.startDate));
 }
 
-/** Toate evenimentele, cronologic; caută în titlu, loc, oraș, artiști și genuri. */
+/** Cuvintele românești după care cineva caută un gen al cărui nume intern e altul. */
+const GENRE_WORDS: Partial<Record<Genre, string>> = { standup: 'stand-up comedy', theatre: 'teatru', sport: 'sport fotbal' };
+
+/** Evenimentele, cronologic; caută în titlu, loc, oraș, artiști și genuri. */
 export async function searchEvents(
   taste: Taste,
   query: string,
+  past = false,
   now = new Date(),
 ): Promise<EventCardData[]> {
   const catalog = await getArtists();
   const words = fold(query.slice(0, 80)).split(/\s+/).filter(Boolean);
-  return (await listUpcomingEvents(now))
+  return (past ? await listAllEvents() : await listUpcomingEvents(now))
     .filter((event) => {
       const artists = event.lineup.map(({ artistId }) => catalog.get(artistId));
       const text = fold(
         [
           event.title, event.venue, event.city,
-          ...artists.flatMap((artist) => (artist ? [artist.name, ...artist.genres] : [])),
+          ...artists.flatMap((artist) => (artist ? [artist.name, ...artist.genres, ...artist.genres.map((genre) => GENRE_WORDS[genre] ?? '')] : [])),
         ].join(' '),
       );
       return words.every((word) => text.includes(word));
@@ -164,6 +171,8 @@ export async function getEventDetails(
     onSale: isOnSale(event.slug),
     website: event.website,
     checkedAt: event.checkedAt,
+    unverified: !!event.unverified,
+    description: event.description ?? null,
     artists: match.artists.map(({ artistId, score, reason }) => ({
       name: name(artistId),
       score,

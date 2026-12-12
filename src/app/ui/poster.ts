@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import type { EventCardData } from '@/domain/api';
 import { I18n } from '../core/i18n';
 
-/** Afiș generat din slug: nu folosim afișele oficiale, care au drepturi de autor. */
+/** Afișul evenimentului, o fotografie cu titlul scris peste ea sau, fără imagine, un desen generat din slug. */
 @Component({
   selector: 'app-poster',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -13,17 +13,24 @@ import { I18n } from '../core/i18n';
     '[style.--second]': 'art().second',
   },
   template: `
+    @if (event().photo; as photo) {
+      @if (photo.kind === 'poster') { <img class="blur" [src]="photo.src" alt="" loading="lazy" /> }
+      <img [class.whole]="photo.kind === 'poster'" [src]="photo.src" alt="" loading="lazy" />
+    } @else {
     <svg viewBox="0 0 320 240" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
       @for (beam of art().beams; track $index) {
         <polygon [attr.points]="beam.points" [class.second]="beam.second" />
       }
       <path class="crowd" [attr.d]="art().crowd" />
     </svg>
+    }
+    @if (event().photo?.kind !== 'poster') {
     <div aria-hidden="true">
       <strong>{{ event().title }}</strong>
       <span class="artists">{{ artists() }}</span>
       <span>{{ i18n.numericDate(event().startDate) }} · {{ event().city }}</span>
     </div>
+    }
   `,
   styles: `
     :host {
@@ -31,6 +38,9 @@ import { I18n } from '../core/i18n';
       background: linear-gradient(160deg, color-mix(in srgb, var(--main) 55%, black), color-mix(in srgb, var(--second) 22%, black) 75%);
     }
     svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .whole { object-fit: contain; }
+    .blur { scale: 1.2; filter: blur(18px) brightness(0.6) saturate(1.2); }
     polygon { fill: var(--main); opacity: 0.35; mix-blend-mode: screen; }
     polygon.second { fill: var(--second); opacity: 0.45; }
     .crowd { fill: var(--color-bg); opacity: 0.75; }
@@ -39,7 +49,7 @@ import { I18n } from '../core/i18n';
       background: linear-gradient(to top, rgb(0 0 0 / 0.88) 55%, transparent);
       font-family: var(--font-display); font-size: max(0.56rem, 3.4cqi); font-weight: 600; line-height: 1.25; text-transform: uppercase;
     }
-    strong { font-weight: 900; font-size: 8.6cqi; line-height: 0.98; letter-spacing: -0.04em; overflow-wrap: anywhere; }
+    strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-weight: 900; font-size: 8.6cqi; line-height: 0.98; letter-spacing: -0.04em; overflow-wrap: anywhere; }
     span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .artists { color: color-mix(in srgb, var(--main) 80%, white); font-weight: 700; }
   `,

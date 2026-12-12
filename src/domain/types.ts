@@ -1,6 +1,7 @@
 export const GENRES = [
   "manele", "pop", "rock", "indie", "metal", "hiphop", "trap",
   "edm", "techno", "house", "dnb", "jazz", "soul", "folk",
+  "standup", "theatre", "sport",
 ] as const;
 export type Genre = (typeof GENRES)[number];
 
@@ -52,6 +53,7 @@ export interface Price {
 export interface EventRecord {
   slug: string;
   title: string;
+  description?: { ro: string; en: string };
   /** YYYY-MM-DD, inclusiv ambele capete. */
   startDate: string;
   endDate: string;
@@ -64,6 +66,8 @@ export interface EventRecord {
   /** Gol când organizatorul nu a publicat încă orele. */
   sets: StageSet[];
   fictional: boolean;
+  /** Preluat din prototip, fără să fi fost verificat pe site-ul oficial. */
+  unverified?: true;
   website?: string;
   /** Când au fost verificate datele publice (YYYY-MM-DD). */
   checkedAt?: string;

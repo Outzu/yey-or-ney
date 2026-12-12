@@ -41,6 +41,6 @@ export class SearchBox {
 
   protected search(event: Event, value: string) {
     event.preventDefault();
-    void this.router.navigate(['/evenimente'], { queryParams: { q: value.trim() || null } });
+    void this.router.navigate(['/evenimente'], { queryParams: { q: value.trim() || null }, queryParamsHandling: 'merge' });
   }
 }

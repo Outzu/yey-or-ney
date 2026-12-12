@@ -33,7 +33,7 @@ const forYou: ResolveFn<EventCardData[]> = () =>
 
 const allEvents: ResolveFn<EventCardData[]> = (route) =>
   inject(HttpClient).get<EventCardData[]>('/api/events', {
-    params: { q: route.queryParams['q'] ?? '' },
+    params: { q: route.queryParams['q'] ?? '', trecute: route.queryParams['trecute'] ?? '' },
   });
 
 /** Setările cer un cont; vizitatorii ajung la autentificare. */

@@ -7,11 +7,13 @@
       <app-poster [event]="e" />
       <div class="body">
         @if (e.fictional) { <span class="badge">{{ t.fictional }}</span> }
+        @if (e.ended) { <span class="badge">{{ t.ended }}</span> }
         <h1>{{ e.title }}</h1>
         <p class="meta">
           <span><svg lucideCalendar [size]="17" aria-hidden="true"></svg> {{ i18n.dates(e.startDate, e.endDate) }}</span>
           <span><svg lucideMapPin [size]="17" aria-hidden="true"></svg> {{ e.venue }}, {{ e.city }}</span>
         </p>
+        @if (e.description; as text) { <p>{{ text[i18n.locale()] }}</p> }
         <ul class="reasons">
           @for (reason of reasons(); track reason) { <li>{{ reason }}</li> }
         </ul>
@@ -29,7 +31,7 @@
           }
         </div>
         <p class="muted small">
-          @if (e.fictional) { {{ t.fictionalNote }} } @else if (e.checkedAt) { {{ t.partial(i18n.fullDate(e.checkedAt)) }} }
+          @if (e.fictional) { {{ t.fictionalNote }} } @else if (e.unverified) { {{ t.unverified }} } @else if (e.checkedAt) { {{ t.partial(i18n.fullDate(e.checkedAt)) }} }
         </p>
       </div>
       <div class="stub">

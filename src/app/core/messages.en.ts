@@ -5,6 +5,7 @@ const genres: Record<Genre, string> = {
   manele: 'manele', pop: 'pop', rock: 'rock', indie: 'indie', metal: 'metal',
   hiphop: 'hip-hop', trap: 'trap', edm: 'EDM', techno: 'techno', house: 'house',
   dnb: 'drum and bass', jazz: 'jazz', soul: 'soul', folk: 'folk',
+  standup: 'stand-up', theatre: 'theatre', sport: 'sport',
 };
 
 export const en: Messages = {
@@ -56,7 +57,9 @@ export const en: Messages = {
   event: {
     match: (score) => `${score}% match`,
     fictional: 'Demo event',
-    fictionalNote: 'This event, its venue and its artists are invented for demos.',
+    fictionalNote: 'Event for demos: the date, programme and artists taking part are not real.',
+    unverified: 'Not yet checked against the official site. Times and other artists are missing.',
+    ended: 'Ended',
     from: 'Tickets from',
     matchLabel: 'match',
     plusFees: '+ fees',
@@ -90,6 +93,8 @@ export const en: Messages = {
         : count === 1
           ? `One event for “${query}”.`
           : `${count} events for “${query}”.`,
+    showPast: 'Show past events too',
+    hidePast: 'Hide past events',
     byDate: 'All events, by date.',
   },
   footer: {

@@ -99,6 +99,10 @@ export interface EventCardData {
   lng: number;
   price: Price | null;
   fictional: boolean;
+  /** S-a terminat deja. */
+  ended: boolean;
+  /** Afișul se arată întreg; peste fotografie scriem titlul. */
+  photo: { src: string; kind: 'poster' | 'photo' } | null;
   score: number;
   verdict: Verdict;
   reason: Reason;
@@ -136,6 +140,8 @@ export interface EventDetailsData extends EventCardData {
   onSale: boolean;
   website?: string;
   checkedAt?: string;
+  unverified: boolean;
+  description: Translated | null;
   artists: ArtistRow[];
   /** Goale când organizatorul nu a publicat încă orele. */
   schedule: ScheduleDay[];

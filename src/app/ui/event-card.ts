@@ -18,6 +18,7 @@ import { ScoreOrb } from './score-orb';
       <app-poster [event]="e" />
       <div class="body">
         @if (e.fictional) { <span class="badge">{{ t.fictional }}</span> }
+        @if (e.ended) { <span class="badge">{{ t.ended }}</span> }
         <h3><a [routerLink]="['/evenimente', e.slug]">{{ e.title }}</a></h3>
         <p class="meta">
           <span><svg lucideCalendar [size]="16" aria-hidden="true"></svg> {{ i18n.dates(e.startDate, e.endDate) }}</span>

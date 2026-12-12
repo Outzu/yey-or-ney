@@ -1,6 +1,9 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ARTISTS } from "@/data/artists";
+import { EVENT_PHOTOS } from "@/data/event-photos";
 import { EVENTS } from "@/data/events";
+import { PROTO_EVENTS } from "@/data/proto-events";
 import { DEMO_FANS } from "@/data/fans";
 import { matchEvent } from "@/domain/matching";
 
@@ -24,8 +27,18 @@ describe("datele seed", () => {
   it("nu pun artiști inventați la festivaluri reale sau ore neanunțate", () => {
     for (const event of EVENTS.filter((e) => !e.fictional)) {
       expect(event.sets).toEqual([]);
-      expect(event.checkedAt).toBeTruthy();
+      // Datele neverificate nu au voie să pară verificate.
+      expect(!!event.checkedAt, event.slug).toBe(!event.unverified);
       expect(event.lineup.some((l) => catalog.get(l.artistId)?.fictional)).toBe(false);
+    }
+  });
+
+  it("au imagine pentru fiecare eveniment din prototip, iar fișierele există", () => {
+    const slugs = new Set(EVENTS.map((e) => e.slug));
+    for (const { slug } of PROTO_EVENTS) expect(EVENT_PHOTOS).toHaveProperty([slug]);
+    for (const slug of Object.keys(EVENT_PHOTOS)) {
+      expect(slugs, slug).toContain(slug);
+      expect(existsSync(`public/events/${slug}.webp`), slug).toBe(true);
     }
   });
 

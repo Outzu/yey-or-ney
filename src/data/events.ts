@@ -1,4 +1,5 @@
 import type { EventRecord, LineupEntry, StageSet } from "@/domain/types";
+import { PROTO_EVENTS } from "./proto-events";
 
 const CHECKED = "2026-12-12";
 const lineup = (...ids: string[]): LineupEntry[] => ids.map((artistId) => ({ artistId }));
@@ -212,4 +213,4 @@ const INVENTED: EventRecord[] = [
   }),
 ];
 
-export const EVENTS: EventRecord[] = [...REAL, ...INVENTED];
+export const EVENTS: EventRecord[] = [...REAL, ...INVENTED, ...PROTO_EVENTS];
