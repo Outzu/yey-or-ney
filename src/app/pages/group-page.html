@@ -1,0 +1,78 @@
+@let t = i18n.t().groups;
+@if (group(); as g) {
+  <a class="back" routerLink="/grupuri"><svg lucideArrowLeft [size]="18" aria-hidden="true"></svg> {{ t.back }}</a>
+  <section class="hero" [class.single]="!g.code">
+    <div class="crew">
+      <p class="kicker">{{ t.members(g.members.length) }}</p>
+      <div class="title">
+        <div class="avatar">
+          <span class="face">@if (g.photo; as photo) { <img [src]="photo" alt="" /> } @else { <svg lucideUsers [size]="40" aria-hidden="true"></svg> }</span>
+          @if (g.id && g.isOwner) {
+            <label class="camera" [class.busy]="busy()">
+              <svg lucideCamera [size]="17" aria-hidden="true"></svg>
+              <input #file type="file" accept="image/*" [attr.aria-label]="t.changePhoto" [disabled]="busy()" (change)="upload(g.id, file)" />
+            </label>
+          }
+        </div>
+        <h1>{{ g.id ? g.name : t.demoName }}</h1>
+      </div>
+      <ul class="members" [attr.aria-label]="t.membersTitle">
+        @for (member of g.members; track $index) {
+          <li>
+            <app-artist-face [artist]="member" />
+            <span>
+              <strong>{{ member.name }}</strong>&ngsp;
+              @switch (member.kind) {
+                @case ('you') { <i>· {{ t.you }}</i> }
+                @case ('demo') { <i>· {{ t.demoTag }}</i> }
+              }
+              @if (member.artists.length > 0) { <small>{{ member.artists.join(', ') }}</small> }
+              @else if (!member.hasTaste) { <small>{{ t.noTaste }}</small> }
+            </span>
+          </li>
+        }
+      </ul>
+      @if (g.id) {
+        <button class="button" type="button" [attr.aria-pressed]="g.demoFriends" [title]="t.demoNote" [disabled]="busy()" (click)="setDemoFriends(g.id, !g.demoFriends)">
+          <svg lucideUserPlus [size]="16" aria-hidden="true"></svg> {{ t.demo }}
+        </button>
+      } @else { <p class="muted small">{{ t.demoGroupNote }}</p> }
+    </div>
+    @if (g.code; as code) {
+      <div class="invite">
+        <h2>{{ t.invite }}</h2>
+        <p class="muted">{{ t.inviteNote }}</p>
+        <div class="link">
+          <input class="field" type="text" readonly [value]="inviteLink()" [attr.aria-label]="t.inviteLink" />
+          <button class="button primary" type="button" (click)="copy()">{{ t.copyLink }}</button>
+        </div>
+        <p class="muted">{{ t.code }}: <code>{{ code }}</code></p>
+      </div>
+    }
+  </section>
+  <p class="status" role="status">{{ message() }}</p>
+  @if (alone()) { <p class="panel">{{ t.alone }}</p> }
+
+  <section class="events" aria-labelledby="evenimente-grup">
+    <h2 id="evenimente-grup">{{ t.eventsTitle }}</h2>
+    <p class="muted">{{ t.shortFormula }}</p>
+    @if (g.events.length === 0) {
+      <p class="muted">{{ t.empty }}</p>
+    } @else {
+      <ul class="ticket-shadow">
+        @for (event of g.events; track event.slug) { <li><app-group-event-card [event]="event" /></li> }
+      </ul>
+    }
+  </section>
+
+  @if (g.id) {
+    <div class="actions">
+      <button class="button" type="button" [disabled]="busy()" (click)="leave(g.id)">{{ t.leave }}</button>
+      @if (g.isOwner) {
+        <button class="button" type="button" [disabled]="busy()" (click)="remove(g.id)">{{ t.delete }}</button>
+      }
+    </div>
+  }
+} @else {
+  <app-not-found />
+}

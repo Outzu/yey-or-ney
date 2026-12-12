@@ -252,6 +252,18 @@ accountRoutes.put('/groups/:id/demo', json, withUser(async (user, req, res) => {
   res.sendStatus((await groups()!.setDemoFriends(user, String(req.params['id']), on)) ? 204 : 404);
 }));
 
+accountRoutes.get('/groups/:id/photo', withUser(async (user, req, res) => {
+  const photo = await groups()!.photo(user, String(req.params['id']));
+  if (!photo) return void res.sendStatus(404);
+  res.set({ 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+  res.type('image/jpeg').send(photo);
+}));
+
+accountRoutes.put('/groups/:id/photo', express.raw({ type: 'image/jpeg', limit: '100kb' }), withUser(async (user, req, res) => {
+  if (!isJpeg(req.body)) return void res.sendStatus(400);
+  res.sendStatus((await groups()!.setPhoto(user, String(req.params['id']), req.body)) ? 204 : 404);
+}));
+
 accountRoutes.delete('/groups/:id/members/me', withUser(async (user, req, res) => {
   res.sendStatus((await groups()!.leave(user, String(req.params['id']))) ? 204 : 404);
 }));

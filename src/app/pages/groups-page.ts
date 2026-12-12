@@ -48,7 +48,7 @@ import { Session } from '../core/session';
             @for (group of d.groups; track group.id) {
               <li>
                 <a class="panel" [routerLink]="['/grupuri', group.id]">
-                  <span class="icon"><svg lucideUsers [size]="20" aria-hidden="true"></svg></span>
+                  <span class="icon">@if (group.photo; as photo) { <img [src]="photo" alt="" /> } @else { <svg lucideUsers [size]="20" aria-hidden="true"></svg> }</span>
                   <span class="text">
                     <strong>{{ group.name }}</strong>
                     <small>{{ t.members(group.members) }}@if (group.isOwner) { · <svg lucideCrown [size]="13" aria-hidden="true"></svg> {{ t.owner }} }</small>
@@ -97,6 +97,7 @@ import { Session } from '../core/session';
     .groups a { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); text-decoration: none; transition: border-color var(--ease); }
     .groups a:hover { border-color: var(--color-go); }
     .icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; flex: none; border-radius: 50%; background: color-mix(in srgb, var(--color-go) 14%, transparent); color: var(--color-go); }
+    .icon img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
     .text { display: grid; gap: 2px; min-width: 0; flex: 1; }
     .text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .text small { display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-muted); }

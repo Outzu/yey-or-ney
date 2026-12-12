@@ -16,11 +16,11 @@ import {
 import { firstValueFrom } from 'rxjs';
 import type { ProfileData } from '@/domain/api';
 import { I18n } from '../core/i18n';
+import { toSquareJpeg } from '../core/photo';
 import { Session } from '../core/session';
 import { ArtistFace } from './artist-face';
 
 const FEW = 6;
-const PHOTO_SIDE = 256;
 
 /** Profilul de fan: același pentru proprietar, care îl poate schimba, și pentru vizitatori. */
 @Component({
@@ -78,25 +78,4 @@ export class FanProfile {
       this.busy.set(false);
     }
   }
-}
-
-/** Decupează centrul și îl micșorează. Redesenarea scoate și metadatele, inclusiv locația. */
-async function toSquareJpeg(file: File): Promise<Blob> {
-  const image = await createImageBitmap(file);
-  const side = Math.min(image.width, image.height);
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = PHOTO_SIDE;
-  canvas.getContext('2d')!.drawImage(
-    image,
-    (image.width - side) / 2, (image.height - side) / 2, side, side,
-    0, 0, PHOTO_SIDE, PHOTO_SIDE,
-  );
-  image.close();
-  return new Promise((resolve, reject) =>
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('Imaginea nu a putut fi convertită.'))),
-      'image/jpeg',
-      0.85,
-    ),
-  );
 }

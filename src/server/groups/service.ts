@@ -3,8 +3,10 @@ import type { GroupData, GroupMember, GroupSummary, InviteData } from '@/domain/
 import { CODE_ALPHABET, CODE_LENGTH } from '@/domain/group';
 import type { FanProfile, Taste } from '@/domain/types';
 import type { UserRecord } from '../accounts/types';
+import { getArtists } from '../catalog';
 import { getGroupEvents } from '../events';
 import { listFans } from '../preferences';
+import { fanPhoto, userPhoto } from '../photos';
 import type { GroupRecord, GroupStore } from './types';
 
 export const MAX_MEMBERS = 20;
@@ -13,29 +15,46 @@ export const MAX_NAME = 40;
 
 export type JoinResult = { id: string } | { error: 'not-found' | 'full' | 'too-many' };
 
-type Scored = GroupMember & { taste: Taste };
+const SHOWN_ARTISTS = 2;
+
+/** artists se completează în toData, din taste; showArtists spune dacă avem voie. */
+type Scored = Omit<GroupMember, 'artists'> & { taste: Taste; showArtists: boolean };
+
+const groupPhoto = (group: GroupRecord) =>
+  group.photo ? `/api/groups/${group.id}/photo?v=${group.photo}` : null;
 
 const newCode = () =>
   Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
 
 async function toData(group: Omit<GroupData, 'members' | 'events'>, members: Scored[]): Promise<GroupData> {
   const scored = members.filter((member) => member.hasTaste);
+  const catalog = await getArtists();
+  const favourites = (taste: Taste) =>
+    Object.entries(taste)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, SHOWN_ARTISTS)
+      .map(([id]) => catalog.get(id)?.name ?? id);
   return {
     ...group,
-    members: members.map(({ name, kind, hasTaste }) => ({ name, kind, hasTaste })),
+    members: members.map(({ name, kind, photo, hasTaste, taste, showArtists }) => ({
+      name, kind, photo, hasTaste, artists: showArtists ? favourites(taste) : [],
+    })),
     events: await getGroupEvents(scored),
   };
 }
 
-const demoMembers = (fans: readonly FanProfile[]): Scored[] =>
-  fans.map(({ name, taste }) => ({ name, kind: 'demo', hasTaste: true, taste }));
+const fanMember = ({ id, name, taste }: FanProfile, kind: 'you' | 'demo'): Scored => ({
+  name, kind, photo: fanPhoto(id), hasTaste: true, taste, showArtists: true,
+});
+
+const demoMembers = () => listFans().map((fan) => fanMember(fan, 'demo'));
 
 /** Grupul vizitatorilor: fanul demo ales, plus ceilalți fani demo. Nu se salvează. */
 export function demoGroup(you: FanProfile): Promise<GroupData> {
   const others = listFans().filter((fan) => fan.id !== you.id);
   return toData(
-    { id: null, name: '', code: null, isOwner: false, demoFriends: true },
-    [{ name: you.name, kind: 'you', hasTaste: true, taste: you.taste }, ...demoMembers(others)],
+    { id: null, name: '', photo: null, code: null, isOwner: false, demoFriends: true },
+    [fanMember(you, 'you'), ...others.map((fan) => fanMember(fan, 'demo'))],
   );
 }
 
@@ -69,6 +88,7 @@ export class Groups {
       .map((group) => ({
         id: group.id,
         name: group.name,
+        photo: groupPhoto(group),
         members: group.members.length + (group.demoFriends ? listFans().length : 0),
         isOwner: group.ownerId === user.id,
       }));
@@ -79,17 +99,23 @@ export class Groups {
     const group = await this.memberOf(user, id);
     if (!group) return undefined;
     const accounts = await this.users(group.members);
-    const members: Scored[] = accounts.map((account) => ({
-      name: account.displayName,
-      kind: account.id === user.id ? 'you' : 'friend',
-      hasTaste: Object.keys(account.taste).length > 0,
-      taste: account.taste,
-    }));
-    if (group.demoFriends) members.push(...demoMembers(listFans()));
+    const members: Scored[] = accounts.map((account) => {
+      const isYou = account.id === user.id;
+      return {
+        name: account.displayName,
+        kind: isYou ? 'you' : 'friend',
+        photo: isYou || account.isPublic ? userPhoto(account) : null,
+        hasTaste: Object.keys(account.taste).length > 0,
+        taste: account.taste,
+        showArtists: isYou || (account.isPublic && account.showArtists),
+      };
+    });
+    if (group.demoFriends) members.push(...demoMembers());
     return toData(
       {
         id: group.id,
         name: group.name,
+        photo: groupPhoto(group),
         code: group.code,
         isOwner: group.ownerId === user.id,
         demoFriends: group.demoFriends,
@@ -131,6 +157,19 @@ export class Groups {
   async setDemoFriends(user: UserRecord, id: string, on: boolean): Promise<boolean> {
     if (!(await this.memberOf(user, id))) return false;
     await this.store.setDemoFriends(id, on);
+    return true;
+  }
+
+  async photo(user: UserRecord, id: string): Promise<Buffer | undefined> {
+    const group = await this.memberOf(user, id);
+    return group?.photo ? this.store.photo(id) : undefined;
+  }
+
+  /** Doar proprietarul schimbă poza grupului. */
+  async setPhoto(user: UserRecord, id: string, jpeg: Buffer): Promise<boolean> {
+    const group = await this.store.get(id);
+    if (group?.ownerId !== user.id) return false;
+    await this.store.setPhoto(id, jpeg, randomBytes(4).toString('hex'));
     return true;
   }
 

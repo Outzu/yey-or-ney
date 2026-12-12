@@ -114,6 +114,36 @@ describe('Groups', () => {
     expect(await groups.view(bogdan, id)).toBeUndefined();
   });
 
+  it('arată poza și artiștii altui membru doar dacă are profilul public', async () => {
+    const ana = await signUp('Ana');
+    const bogdan = await signUp('Bogdan', { metallica: 1, korn: 0.5, inna: 0.2 });
+    await accounts.setPhoto(bogdan, Buffer.from('poza'));
+    const id = (await groups.create(ana, 'Test'))!;
+    await groups.join(bogdan, await codeOf(ana, id));
+    const seen = async () => (await groups.view(ana, id))!.members[1]!;
+
+    expect(await seen()).toMatchObject({ photo: null, artists: [], hasTaste: true });
+    await accounts.update(bogdan, { isPublic: true });
+    expect(await seen()).toMatchObject({ artists: ['Metallica', 'Korn'] });
+    expect((await seen()).photo).toContain('/api/photos/');
+    await accounts.update(bogdan, { showArtists: false });
+    expect((await seen()).artists).toEqual([]);
+  });
+
+  it('poza grupului o schimbă doar proprietarul și o văd doar membrii', async () => {
+    const ana = await signUp('Ana');
+    const bogdan = await signUp('Bogdan');
+    const id = (await groups.create(ana, 'Test'))!;
+    const jpeg = Buffer.from('poza');
+    expect(await groups.setPhoto(bogdan, id, jpeg)).toBe(false);
+    expect(await groups.setPhoto(ana, id, jpeg)).toBe(true);
+    expect(await groups.photo(bogdan, id)).toBeUndefined();
+    await groups.join(bogdan, await codeOf(ana, id));
+    expect(await groups.setPhoto(bogdan, id, jpeg)).toBe(false);
+    expect(await groups.photo(bogdan, id)).toEqual(jpeg);
+    expect((await groups.list(bogdan))[0]!.photo).toContain(`/api/groups/${id}/photo?v=`);
+  });
+
   it('nu primește mai mult de MAX_MEMBERS membri', async () => {
     const owner = await signUp('Ana');
     const id = (await groups.create(owner, 'Mare'))!;
@@ -129,7 +159,7 @@ describe('grupul demo', () => {
   it('pune fanul ales alături de ceilalți fani demo', async () => {
     const group = await demoGroup(DEMO_FANS[1]);
     expect(group.id).toBeNull();
-    expect(group.members[0]).toEqual({ name: DEMO_FANS[1].name, kind: 'you', hasTaste: true });
+    expect(group.members[0]).toMatchObject({ name: DEMO_FANS[1].name, kind: 'you', hasTaste: true, artists: ['Florin Salam', 'Tzancă Uraganu'] });
     expect(group.members).toHaveLength(DEMO_FANS.length);
   });
 

@@ -3,6 +3,8 @@ export interface GroupRecord {
   /** Codul de invitație; cine îl are poate intra. */
   code: string;
   name: string;
+  /** Versiunea pozei de grup; imaginea stă separat. */
+  photo?: string;
   ownerId: string;
   /** Id-urile conturilor, în ordinea intrării; proprietarul e primul. */
   members: string[];
@@ -22,5 +24,8 @@ export interface GroupStore {
   /** Scoate membrul; ultimul membru șterge grupul, iar proprietarul își predă rolul. */
   removeMember(id: string, userId: string): Promise<void>;
   setDemoFriends(id: string, on: boolean): Promise<void>;
+  photo(id: string): Promise<Buffer | undefined>;
+  setPhoto(id: string, jpeg: Buffer, version: string): Promise<void>;
+  /** Șterge grupul cu tot cu poză. */
   delete(id: string): Promise<void>;
 }

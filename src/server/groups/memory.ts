@@ -9,6 +9,7 @@ export function withoutMember(group: GroupRecord, userId: string): GroupRecord |
 
 export class MemoryGroupStore implements GroupStore {
   private readonly groups = new Map<string, GroupRecord>();
+  private readonly photos = new Map<string, Buffer>();
 
   async get(id: string) {
     const group = this.groups.get(id);
@@ -38,13 +39,23 @@ export class MemoryGroupStore implements GroupStore {
     if (!group) return;
     const rest = withoutMember(group, userId);
     if (rest) this.groups.set(id, rest);
-    else this.groups.delete(id);
+    else await this.delete(id);
   }
   async setDemoFriends(id: string, on: boolean) {
     const group = this.groups.get(id);
     if (group) group.demoFriends = on;
   }
+  async photo(id: string) {
+    return this.photos.get(id);
+  }
+  async setPhoto(id: string, jpeg: Buffer, version: string) {
+    const group = this.groups.get(id);
+    if (!group) return;
+    this.photos.set(id, jpeg);
+    group.photo = version;
+  }
   async delete(id: string) {
+    this.photos.delete(id);
     this.groups.delete(id);
   }
 }

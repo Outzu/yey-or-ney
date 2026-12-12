@@ -18,6 +18,7 @@ import { sales } from './sales';
 import { orderData, saleData, salesReports } from './sales/views';
 import { groups } from './groups';
 import { demoGroup } from './groups/service';
+import { artistPhoto, userPhoto } from './photos';
 import { COOKIES, listFans, readCookie, readPreferences } from './preferences';
 
 export type ApiResult = { status: 200; body: object | null } | { status: 404 };
@@ -35,10 +36,6 @@ async function sortedArtists(taste: Taste) {
     .sort((a, b) => b[1] - a[1])
     .map(([id, weight]) => ({ id, weight, name: catalog.get(id)?.name ?? id }));
 }
-
-const artistPhoto = (id: string) => (id in ARTIST_PHOTOS ? `/artists/${id}.webp` : null);
-const userPhoto = (user: UserRecord) =>
-  user.photo ? `/api/photos/${user.handle}?v=${user.photo}` : null;
 
 /** Artiștii găsiți în conturile muzicale, păstrați în cookie până la confirmare. */
 export function readFound(cookieHeader: string): AccountData['found'] {

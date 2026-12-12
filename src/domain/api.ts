@@ -191,6 +191,9 @@ export type MemberKind = 'you' | 'friend' | 'demo';
 export interface GroupMember {
   name: string;
   kind: MemberKind;
+  /** Ca pe profil: poza și artiștii altora apar doar dacă și-au făcut profilul public. */
+  photo: string | null;
+  artists: string[];
   /** Fără artiști aleși, membrul nu intră încă în scor. */
   hasTaste: boolean;
 }
@@ -198,6 +201,7 @@ export interface GroupMember {
 export interface GroupSummary {
   id: string;
   name: string;
+  photo: string | null;
   members: number;
   isOwner: boolean;
 }
@@ -212,6 +216,7 @@ export interface GroupData {
   /** null pentru grupul demo al vizitatorilor, care nu se salvează. */
   id: string | null;
   name: string;
+  photo: string | null;
   code: string | null;
   isOwner: boolean;
   demoFriends: boolean;

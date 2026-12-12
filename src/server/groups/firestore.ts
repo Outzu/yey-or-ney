@@ -5,6 +5,7 @@ import type { GroupRecord, GroupStore } from './types';
 export class FirestoreGroupStore implements GroupStore {
   private readonly db = firestore();
   private readonly groups = this.db.collection('groups');
+  private readonly photos = this.db.collection('groupPhotos');
 
   async get(id: string) {
     return (await this.groups.doc(id).get()).data() as GroupRecord | undefined;
@@ -38,13 +39,23 @@ export class FirestoreGroupStore implements GroupStore {
       if (!group) return;
       const rest = withoutMember(group, userId);
       if (rest) tx.update(ref, { members: rest.members, ownerId: rest.ownerId });
-      else tx.delete(ref);
+      else tx.delete(ref).delete(this.photos.doc(id));
     });
   }
   async setDemoFriends(id: string, on: boolean) {
     await this.groups.doc(id).update({ demoFriends: on });
   }
+  async photo(id: string) {
+    return (await this.photos.doc(id).get()).data()?.['jpeg'] as Buffer | undefined;
+  }
+  async setPhoto(id: string, jpeg: Buffer, version: string) {
+    // update eșuează dacă grupul a fost șters între timp, deci nu rămâne o poză orfană.
+    await this.db.batch()
+      .update(this.groups.doc(id), { photo: version })
+      .set(this.photos.doc(id), { jpeg })
+      .commit();
+  }
   async delete(id: string) {
-    await this.groups.doc(id).delete();
+    await this.db.batch().delete(this.groups.doc(id)).delete(this.photos.doc(id)).commit();
   }
 }
