@@ -24,6 +24,8 @@ export interface LiveData {
   counts: { here: number; coming: number; home: number };
   /** Câți ajung în următoarea jumătate de oră. */
   arriving: number;
+  /** Oameni pe metru pătrat: media pe toată incinta și cel mai aglomerat pătrat. `area` e suprafața incintei, în m². */
+  density: { average: number; peak: number; area: number };
   /** Mulțimea din incintă, pe pătrate: totaluri, nu persoane. */
   heat: (Point & { people: number })[];
   /** Cei de pe drum, grupați pe zone. */
@@ -156,6 +158,33 @@ function cluster(points: readonly Point[], cell: number, each: number): (Point &
   return [...cells.values()].map(({ lat, lng, count }) => ({ lat: round(lat / count), lng: round(lng / count), people: Math.round(count * each) }));
 }
 
+/** Latura unui pătrat din heatmap, în metri. */
+export const CELL = 22;
+
+/** Suprafața incintei în m², din conturul ei. */
+export function siteArea({ perimeter }: Site): number {
+  if (perimeter.length < 3) return 0;
+  const { lat } = perimeter[0]!;
+  const east = Math.cos((lat * Math.PI) / 180) / METRE;
+  let twice = 0;
+  perimeter.forEach((a, i) => {
+    const b = perimeter[(i + 1) % perimeter.length]!;
+    twice += (a.lng * east) * (b.lat / METRE) - (b.lng * east) * (a.lat / METRE);
+  });
+  return Math.abs(twice) / 2;
+}
+
+/** Oameni pe m² în incintă: media și vârful (cel mai plin pătrat din heatmap). */
+export function density(site: Site, here: number, heat: readonly { people: number }[]): LiveData['density'] {
+  const area = siteArea(site);
+  const two = (value: number) => Math.round(value * 100) / 100;
+  return {
+    average: area ? two(here / area) : 0,
+    peak: two(Math.max(0, ...heat.map((cell) => cell.people)) / CELL ** 2),
+    area: Math.round(area),
+  };
+}
+
 export interface Crowd extends Pick<LiveData, 'counts' | 'arriving' | 'heat' | 'travelling'> {
   zones: number[];
   friends: (Point & { status: FriendStatus })[];
@@ -171,7 +200,7 @@ export function simulate(center: Point, site: Site, people: number, friends: num
     // Cei de acasă sunt restul, ca rotunjirile să nu adauge sau să piardă pe cineva.
     counts: { here: count('here'), coming: count('coming'), home: Math.round(people) - count('here') - count('coming') },
     arriving: Math.round(agents.filter((a) => a.soon).length * each),
-    heat: cluster(here, 22 * METRE, each),
+    heat: cluster(here, CELL * METRE, each),
     travelling: cluster(agents.filter((a) => a.status === 'coming'), 0.045, each),
     zones: site.zones.map((_, i) => Math.round(here.filter((a) => a.zone === i).length * each)),
     friends: Array.from({ length: friends }, (_, i) => {

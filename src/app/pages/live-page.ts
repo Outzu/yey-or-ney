@@ -41,6 +41,7 @@ interface Layers { L: typeof Leaflet; map: Leaflet.Map; site: Leaflet.LayerGroup
       @for (kpi of kpis(); track kpi.key) {
         <div [attr.data-kind]="kpi.key"><dt>{{ kpi.label }}</dt><dd>{{ i18n.count(kpi.people) }}</dd><dd class="muted small">{{ kpi.share }}%</dd></div>
       }
+      <div data-kind="density"><dt>{{ t.density }}</dt><dd>{{ perM2(d.density.average) }} <small>{{ t.perM2 }}</small></dd><dd class="muted small">{{ t.densityNote(perM2(d.density.peak), i18n.count(d.density.area)) }}</dd></div>
     </dl>
     <p class="muted small">{{ t.arriving(i18n.count(d.arriving)) }}</p>
 
@@ -102,11 +103,13 @@ interface Layers { L: typeof Leaflet; map: Leaflet.Map; site: Leaflet.LayerGroup
     .yn-live-road { display: grid; place-items: center; background: var(--color-maybe); border: 2px solid #fff; border-radius: 50%; color: #1a1300; font-size: 0.7rem; font-weight: 800; box-shadow: 0 6px 16px -4px rgb(0 0 0 / 0.7); }
     .yn-live-friend { display: grid; place-items: center; overflow: hidden; background: var(--color-go); border: 3px solid var(--color-go); border-radius: 50%; color: var(--color-on-neon); font-weight: 800; box-shadow: 0 0 0 3px rgb(0 0 0 / 0.5), 0 0 18px var(--color-go); transition: transform 2.8s linear; }
     .yn-live .yn-live-friend img { width: 32px !important; height: 32px !important; max-width: 32px !important; object-fit: cover; border-radius: 50%; }
-    .yn-live-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+    .yn-live-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
     .yn-live-kpis div { display: grid; gap: 2px; padding: 14px 16px; background: var(--color-surface); border: 1px solid var(--color-line); border-left: 3px solid var(--kpi); border-radius: 16px; }
     .yn-live-kpis [data-kind="here"] { --kpi: var(--color-go); }
     .yn-live-kpis [data-kind="coming"] { --kpi: var(--color-maybe); }
     .yn-live-kpis [data-kind="home"] { --kpi: var(--color-text-muted); }
+    .yn-live-kpis [data-kind="density"] { --kpi: #ef4444; }
+    .yn-live-kpis dd small { color: var(--color-text-muted); font: 600 var(--text-sm) var(--font-body); }
     .yn-live-kpis dt { color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
     .yn-live-kpis dd { margin: 0; font: 800 1.6rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
     .yn-live-kpis dd.small { font: inherit; font-size: var(--text-sm); }
@@ -131,7 +134,7 @@ interface Layers { L: typeof Leaflet; map: Leaflet.Map; site: Leaflet.LayerGroup
     @media (max-width: 720px) {
       .yn-live { height: 60dvh; }
       .yn-live-cols { grid-template-columns: minmax(0, 1fr); }
-      .yn-live-kpis { gap: var(--space-2); }
+      .yn-live-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
       .yn-live-kpis div { padding: 10px 12px; }
       .yn-live-kpis dd { font-size: 1.2rem; }
       .yn-live-tag { top: auto; bottom: 26px; left: 12px; }
@@ -145,6 +148,11 @@ export class LivePage {
   protected readonly i18n = inject(I18n);
   /** true când harta arată drumurile, nu incinta. */
   protected readonly roads = signal(false);
+
+  /** Densitatea cu două zecimale, scrisă după limbă (0,35 sau 0.35). */
+  protected perM2(value: number): string {
+    return value.toLocaleString(this.i18n.locale() === 'ro' ? 'ro-RO' : 'en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
 
   protected readonly kpis = computed(() => {
     const { counts } = this.live();

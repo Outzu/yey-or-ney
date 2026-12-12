@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CYCLE_MS, defaultSite, parseSite, simulate } from '@/domain/live';
+import { CELL, CYCLE_MS, defaultSite, density, offset, parseSite, simulate, siteArea } from '@/domain/live';
 import { parseDraft } from '@/domain/organizer';
 import { handleGet } from '@/server/api';
 import type { LiveData } from '@/domain/live';
@@ -79,4 +79,15 @@ describe('prietenii de pe harta live', () => {
       });
     }
   });
+});
+
+it('densitatea e oameni pe metru pătrat: media pe incintă și vârful pe un pătrat din heatmap', () => {
+  const corner = { lat: 44.43, lng: 26.1 };
+  // Un pătrat de 100 m pe 200 m.
+  const site = { perimeter: [corner, offset(corner, 100, 0), offset(corner, 100, 200), offset(corner, 0, 200)], zones: [] };
+  expect(Math.abs(siteArea(site) - 20_000)).toBeLessThan(40);
+  const found = density(site, 5000, [{ people: 484 }, { people: 968 }]);
+  expect(found.average).toBe(0.25);
+  expect(found.peak).toBe(Math.round((968 / CELL ** 2) * 100) / 100);
+  expect(density({ perimeter: [], zones: [] }, 100, []).average).toBe(0);
 });

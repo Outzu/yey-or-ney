@@ -1,6 +1,6 @@
 import { SALES } from '@/data/sales';
 import { SITES } from '@/data/sites';
-import { defaultSite, FROM_WEST, simulate, type LiveData } from '@/domain/live';
+import { defaultSite, density, FROM_WEST, simulate, siteArea, type LiveData } from '@/domain/live';
 import type { UserRecord } from './accounts/types';
 import { findEvent, hasEnded } from './catalog';
 import { feed } from './feed';
@@ -9,6 +9,8 @@ import { listFans } from './preferences';
 
 /** Fără bilete puse în vânzare nu știm capacitatea. */
 const DEFAULT_CROWD = 5_000;
+/** Câți oameni are simularea pentru fiecare metru pătrat de incintă, cu tot cu cei de pe drum și de acasă. */
+const CROWD_PER_M2 = 0.35;
 /** Orașe de pe litoral: acolo oamenii vin doar dinspre uscat. */
 const SEASIDE = new Set(['Costinești', 'Constanța', 'Mamaia', 'Năvodari', 'Vama Veche']);
 
@@ -22,7 +24,10 @@ export async function getLive(slug: string, user: UserRecord | undefined, now = 
   const { title, venue, city, lat, lng } = event;
   const drawn = SITES[slug];
   const site = drawn ?? defaultSite({ lat, lng }, [...new Set(event.sets.map((set) => set.stage))]);
-  const people = SALES[slug]?.types.reduce((sum, type) => sum + type.capacity, 0) ?? DEFAULT_CROWD;
+  const sold = SALES[slug]?.types.reduce((sum, type) => sum + type.capacity, 0) ?? DEFAULT_CROWD;
+  // Simularea umple incinta ca la un eveniment adevărat: altfel câteva sute de oameni s-ar pierde pe hectare întregi.
+  // Doar la incintele desenate și la evenimentele reale; serile inventate, mici, rămân la capacitatea lor.
+  const people = drawn || !event.fictional ? Math.max(sold, Math.round(siteArea(site) * CROWD_PER_M2)) : sold;
   const fans = user ? listFans() : [];
   const crowd = simulate({ lat, lng }, site, people, fans.length, now.getTime(), SEASIDE.has(city) ? FROM_WEST : undefined);
   const friends = fans.map(({ id, name }, i) => ({ id, name, photo: fanPhoto(id), ...crowd.friends[i]! }));
@@ -36,6 +41,7 @@ export async function getLive(slug: string, user: UserRecord | undefined, now = 
     drawn: !!drawn,
     counts: crowd.counts,
     arriving: crowd.arriving,
+    density: density(site, crowd.counts.here, crowd.heat),
     heat: crowd.heat,
     travelling: crowd.travelling,
     zones: site.zones.map((zone, i) => ({ ...zone, people: crowd.zones[i]! })),
