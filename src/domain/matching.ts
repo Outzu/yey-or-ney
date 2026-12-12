@@ -201,8 +201,8 @@ export const FIT = {
   wayOverBudget: -20,
 } as const;
 
-/** Curs rotunjit, doar pentru comparația cu bugetul. */
-const EUR_IN_LEI = 5;
+/** Curs rotunjit, pentru comparația cu bugetul și pentru biletele demo. */
+export const EUR_IN_LEI = 5;
 const ELECTRONIC: readonly Genre[] = ["edm", "techno", "house", "dnb"];
 
 export const CITY_AT: Readonly<Record<string, readonly [number, number]>> = {

@@ -1,19 +1,22 @@
+import { EUR_IN_LEI } from '@/domain/matching';
 import type { Sale } from '@/domain/sales';
+import { EVENTS } from './events';
 import { PROTO_EVENTS } from './proto-events';
 
 const YEY10 = { percent: 10, maxUses: 100 };
 
 /**
- * Evenimentele din prototip au, ca acolo, un singur tip de bilet, la prețul afișat. Unele sunt reale, dar
+ * Evenimentele din prototip și festivalurile reale cu preț anunțat au un singur tip de bilet, la prețul afișat.
+ * Comenzile sunt în lei, deci prețurile în euro se trec la cursul folosit și la bugete. Unele sunt reale, dar
  * nu avem contract cu organizatorii lor: biletele sunt demo, ale organizatorului demo, și se plătesc doar
  * de probă (env.ts refuză o cheie Stripe reală).
  */
 const IMPORTED: Record<string, Sale> = Object.fromEntries(
-  PROTO_EVENTS.map(({ slug, price }) => [slug, {
+  [...PROTO_EVENTS, ...EVENTS.filter((event) => !event.fictional)].flatMap(({ slug, price }) => price ? [[slug, {
     currency: 'RON',
-    types: [{ id: 'general', name: { ro: 'Acces general', en: 'General admission' }, price: price!.amount * 100, capacity: 500 }],
+    types: [{ id: 'general', name: { ro: 'Acces general', en: 'General admission' }, price: Math.round(price.amount * (price.currency === 'EUR' ? EUR_IN_LEI : 1)) * 100, capacity: 500 }],
     promos: {},
-  }]),
+  }]] : []),
 );
 
 /** Evenimentele cu bilete. Dacă evenimentul s-a încheiat, serviciul de vânzări nu mai primește comenzi. */

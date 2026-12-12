@@ -149,14 +149,16 @@ describe('cumpărătorul fără cont', () => {
 });
 
 describe('datele vânzărilor', () => {
-  it('vindem la evenimentele inventate și la toate cele din prototip, de la prețul afișat și peste minimul Stripe', () => {
+  it('vindem la evenimentele inventate, la cele din prototip și la festivalurile cu preț anunțat, de la prețul afișat și peste minimul Stripe', () => {
     for (const { slug } of PROTO_EVENTS) expect(Object.hasOwn(SALES, slug), slug).toBe(true);
+    expect(SALES['beach-please-2027']!.types[0]!.price).toBe(94500);
+    // Fără preț anunțat nu avem ce vinde.
+    expect(Object.hasOwn(SALES, 'untold-2027')).toBe(false);
     for (const [slug, data] of Object.entries(SALES)) {
       const event = EVENTS.find((e) => e.slug === slug);
-      // Evenimentele verificate, cu site oficial, rămân la organizatorii lor.
-      expect(event && !event.website, slug).toBe(true);
+      expect(event?.price, slug).toBeTruthy();
       const cheapest = Math.min(...data.types.map((t) => t.price));
-      expect(cheapest).toBe(event!.price!.amount * 100);
+      expect(cheapest).toBe(event!.price!.amount * (event!.price!.currency === 'EUR' ? 5 : 1) * 100);
       for (const promo of Object.keys(data.promos)) {
         for (const type of data.types) {
           expect(totals(data, { [type.id]: 1 }, promo).total).toBeGreaterThanOrEqual(200);
