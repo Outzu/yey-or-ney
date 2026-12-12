@@ -8,10 +8,15 @@
     <nav [attr.aria-label]="t.explore">
       <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="exact">{{ t.forYou }}</a>
       <a routerLink="/evenimente" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="exact">{{ t.events }}</a>
+      <a routerLink="/feed" routerLinkActive="active" ariaCurrentWhenActive="page">{{ t.feed }}</a>
       <a routerLink="/grupuri" routerLinkActive="active" ariaCurrentWhenActive="page">{{ t.groups }}</a>
     </nav>
     <div class="right">
       @if (user) {
+        <a class="round bell" routerLink="/notificari" [attr.aria-label]="t.notifications(user.unread)">
+          <svg lucideBell [size]="20" aria-hidden="true"></svg>
+          @if (user.unread > 0) { <span class="unread" aria-hidden="true">{{ user.unread > 9 ? '9+' : user.unread }}</span> }
+        </a>
         <a class="round avatar" routerLink="/cont" [attr.aria-label]="t.account(user.name)">@if (user.photo) { <img [src]="user.photo" alt="" /> } @else { <svg lucideUser [size]="20" aria-hidden="true"></svg> }</a>
       } @else {
         <a class="cta" routerLink="/cont">{{ t.signIn }}</a>
@@ -40,11 +45,23 @@
         <span class="icon"><svg lucideCalendarDays [size]="18" aria-hidden="true"></svg></span> {{ t.events }}
         <svg class="chevron" lucideChevronRight [size]="16" aria-hidden="true"></svg>
       </a>
+      <a routerLink="/feed" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="menu.close()">
+        <span class="icon"><svg lucideNewspaper [size]="18" aria-hidden="true"></svg></span> {{ t.feed }}
+        <svg class="chevron" lucideChevronRight [size]="16" aria-hidden="true"></svg>
+      </a>
       <a routerLink="/grupuri" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="menu.close()">
         <span class="icon"><svg lucideUsers [size]="18" aria-hidden="true"></svg></span> {{ t.groups }}
         <svg class="chevron" lucideChevronRight [size]="16" aria-hidden="true"></svg>
       </a>
       @if (user) {
+        <a routerLink="/notificari" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="menu.close()">
+          <span class="icon"><svg lucideBell [size]="18" aria-hidden="true"></svg></span> {{ t.notifications(user.unread) }}
+          <svg class="chevron" lucideChevronRight [size]="16" aria-hidden="true"></svg>
+        </a>
+        <a routerLink="/puncte" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="menu.close()">
+          <span class="icon"><svg lucideCoins [size]="18" aria-hidden="true"></svg></span> {{ t.rewards }}
+          <svg class="chevron" lucideChevronRight [size]="16" aria-hidden="true"></svg>
+        </a>
         <a routerLink="/setari" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="menu.close()">
           <span class="icon"><svg lucideSettings [size]="18" aria-hidden="true"></svg></span> {{ i18n.t().settings.title }}
           <svg class="chevron" lucideChevronRight [size]="16" aria-hidden="true"></svg>

@@ -12,6 +12,7 @@ import { handleGet } from '@/server/api';
 import { findEvent } from '@/server/catalog';
 import { env } from '@/server/env';
 import { sales } from '@/server/sales';
+import { feedRoutes } from '@/server/feed-routes';
 import { salesRoutes } from '@/server/sales-routes';
 import { COOKIES, parseFan, parseLocale } from '@/server/preferences';
 
@@ -50,6 +51,7 @@ app.use('/api', (req, res, next) => {
 });
 
 app.use('/api', salesRoutes);
+app.use('/api', feedRoutes);
 app.use('/api', accountRoutes);
 
 app.post('/api/preferences', express.json({ limit: '1kb' }), (req, res) => {

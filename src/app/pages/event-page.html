@@ -29,6 +29,7 @@
               <svg lucideExternalLink [size]="18" aria-hidden="true"></svg> {{ t.officialSite }}
             </a>
           }
+          <a class="button" routerLink="/feed" [queryParams]="{ eveniment: e.slug }">{{ t.feedLink }}</a>
         </div>
         <p class="muted small">
           @if (e.fictional) { {{ t.fictionalNote }} } @else if (e.unverified) { {{ t.unverified }} } @else if (e.checkedAt) { {{ t.partial(i18n.fullDate(e.checkedAt)) }} }

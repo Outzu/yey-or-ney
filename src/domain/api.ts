@@ -12,7 +12,7 @@ export interface SessionData {
   fan: { id: string; name: string };
   fans: { id: string; name: string; artists: string[] }[];
   /** null pentru vizitatori, care folosesc fanii demo. */
-  user: { name: string; photo: string | null; hasTaste: boolean } | null;
+  user: { name: string; photo: string | null; hasTaste: boolean; unread: number } | null;
   signInOptions: SignInOption[];
 }
 
@@ -313,4 +313,78 @@ export interface InviteData {
   members: number;
   /** Utilizatorul curent e deja în grup. */
   isMember: boolean;
+}
+
+export interface FeedAuthor {
+  name: string;
+  photo: string | null;
+  /** Fan inventat, folosit ca feed-ul să nu fie gol. */
+  demo: boolean;
+}
+
+export interface FeedComment {
+  id: string;
+  author: FeedAuthor;
+  text: string;
+  createdAt: string;
+}
+
+export interface FeedPost {
+  id: string;
+  slug: string;
+  author: FeedAuthor;
+  isMine: boolean;
+  text: string;
+  /** null pentru o postare simplă, 1–5 pentru o recenzie. */
+  stars: number | null;
+  photo: string | null;
+  likes: number;
+  liked: boolean;
+  comments: FeedComment[];
+  /** Comentariile cer bilet la eveniment, verificat pe server. */
+  canComment: boolean;
+  createdAt: string;
+}
+
+export interface FeedEventGroup {
+  slug: string;
+  title: string;
+  startDate: string;
+  endDate: string;
+  /** Media stelelor din recenzii; null fără recenzii. */
+  average: number | null;
+  reviews: number;
+  posts: FeedPost[];
+}
+
+export interface FeedData {
+  /** Evenimentul filtrat din URL, dacă există. */
+  slug: string | null;
+  events: FeedEventGroup[];
+  /** Evenimentele la care utilizatorul are bilet, deci poate posta. */
+  canPostAt: { slug: string; title: string }[];
+  signedIn: boolean;
+}
+
+export type NotificationKind = 'like' | 'comment' | 'points';
+
+export interface NotificationData {
+  id: string;
+  kind: NotificationKind;
+  /** Cine a apreciat sau a comentat. */
+  actor: string;
+  slug: string | null;
+  /** Pentru puncte: câte și pentru ce. */
+  points: number | null;
+  reason: string | null;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface RewardsData {
+  points: number;
+  steps: { kind: string; points: number; done: boolean }[];
+  reviewPoints: number;
+  rewards: { cost: number; percent: number; affordable: boolean }[];
+  codes: { code: string; percent: number; used: boolean; createdAt: string }[];
 }

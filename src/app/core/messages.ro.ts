@@ -20,6 +20,9 @@ export const ro = {
     forYou: 'Pentru tine',
     events: 'Evenimente',
     groups: 'Grupuri',
+    feed: 'Feed',
+    notifications: (count: number) => (count === 0 ? 'Notificări' : `Notificări, ${count} necitite`),
+    rewards: 'Puncte și reduceri',
     menu: 'Meniu',
     openMenu: 'Deschide meniul',
     closeMenu: 'Închide meniul',
@@ -67,6 +70,7 @@ export const ro = {
     back: 'Toate evenimentele',
     addToCalendar: 'Adaugă în calendar',
     officialSite: 'Site oficial',
+    feedLink: 'Recenzii și postări',
     lineup: 'Artiști',
     planTitle: 'Programul tău',
     planNote: 'Artiștii care ți se potrivesc cel mai bine, fără suprapuneri.',
@@ -186,6 +190,10 @@ export const ro = {
       {
         title: 'Google Takeout',
         text: 'Istoricul din Google Takeout este citit în browserul tău. La server ajung doar numele artiștilor și numărul de redări.',
+      },
+      {
+        title: 'Feed, notificări și puncte',
+        text: 'Postările, pozele, stelele, comentariile și aprecierile tale se văd de oricine deschide feed-ul, împreună cu numele și poza ta de profil. Poți posta doar dacă ai bilet, iar biletul îl verificăm pe server, din comenzile tale. Păstrăm notificările, punctele și codurile de reducere luate pe ele. Pozele sunt redesenate în browser înainte de trimitere, deci pierd metadatele, inclusiv locația. Toate se șterg odată cu contul.',
       },
       {
         title: 'Cookie-uri și hartă',

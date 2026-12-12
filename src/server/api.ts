@@ -18,6 +18,8 @@ import type { UserRecord } from './accounts/types';
 import { findEvent, getArtists } from './catalog';
 import { env } from './env';
 import { getEventDetails, getForYou, searchEvents } from './events';
+import { feed } from './feed';
+import { demoFeed } from './feed/demo';
 import { sales } from './sales';
 import { buyerOf } from './sales/buyer';
 import { orderData, saleData, salesReports } from './sales/views';
@@ -138,7 +140,12 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
         })),
       ),
       user: user
-        ? { name: user.displayName, photo: userPhoto(user), hasTaste: Object.keys(user.taste).length > 0 }
+        ? {
+            name: user.displayName,
+            photo: userPhoto(user),
+            hasTaste: Object.keys(user.taste).length > 0,
+            unread: (await feed()?.unread(user)) ?? 0,
+          }
         : null,
       signInOptions: signInOptions(),
     } satisfies SessionData);
@@ -179,6 +186,14 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
       fans: Object.entries(FAN_PHOTOS).map(([id, credit]) => ({ name: names.get(id) ?? id, ...credit })),
     } satisfies PhotoCreditsData);
   }
+  if (pathname === '/api/feed') {
+    const filter = searchParams.get('eveniment');
+    const eventSlug = filter && /^[a-z0-9-]+$/.test(filter) ? filter : undefined;
+    return ok(await (feed() ?? demoFeed()).view(user, eventSlug));
+  }
+  if (pathname === '/api/notifications') return ok(user && feed() ? await feed()!.notifications(user) : null);
+  if (pathname === '/api/rewards') return ok(user && feed() ? await feed()!.rewards(user) : null);
+
   const shop = sales();
   const saleSlug = /^\/api\/sales\/([a-z0-9-]+)$/.exec(pathname)?.[1];
   if (saleSlug) {

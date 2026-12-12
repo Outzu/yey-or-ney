@@ -16,6 +16,9 @@ export const en: Messages = {
     forYou: 'For you',
     events: 'Events',
     groups: 'Groups',
+    feed: 'Feed',
+    notifications: (count: number) => (count === 0 ? 'Notifications' : `Notifications, ${count} unread`),
+    rewards: 'Points and discounts',
     menu: 'Menu',
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
@@ -63,6 +66,7 @@ export const en: Messages = {
     back: 'All events',
     addToCalendar: 'Add to calendar',
     officialSite: 'Official site',
+    feedLink: 'Reviews and posts',
     lineup: 'Artists',
     planTitle: 'Your schedule',
     planNote: 'The artists that suit you best, with no overlaps.',
@@ -182,6 +186,10 @@ export const en: Messages = {
       {
         title: 'Google Takeout',
         text: 'Your Google Takeout history is read in your browser. The server only gets artist names and play counts.',
+      },
+      {
+        title: 'Feed, notifications and points',
+        text: 'Your posts, photos, stars, comments and likes are visible to anyone who opens the feed, together with your name and profile photo. You can post only with a ticket, which we check on the server against your orders. We keep your notifications, points and the discount codes you took with them. Photos are redrawn in your browser before upload, so they lose their metadata, including location. All of it is deleted with your account.',
       },
       {
         title: 'Cookies and map',

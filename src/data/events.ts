@@ -140,6 +140,22 @@ function invented(
 
 /** Evenimente, cluburi și artiști inventați, ca să putem testa programul cu ore. */
 const INVENTED: EventRecord[] = [
+  // Deja trecut: nu mai apare în liste, dar are recenzii demo în feed.
+  invented({
+    slug: "craciun-la-subsol",
+    title: "Crăciun la Subsol",
+    startDate: "2026-12-05",
+    endDate: "2026-12-05",
+    venue: "Club Subsol",
+    city: "București",
+    lat: 44.4323,
+    lng: 26.1006,
+    price: { amount: 50, currency: "RON" },
+    sets: [
+      set("crina-briliant", "Ring", "2026-12-05T22:00:00+02:00", "2026-12-05T23:30:00+02:00"),
+      set("nelu-subsol", "Ring", "2026-12-05T23:30:00+02:00", "2026-12-06T02:00:00+02:00"),
+    ],
+  }),
   invented({
     slug: "manele-la-subsol",
     title: "Manele la Subsol",
