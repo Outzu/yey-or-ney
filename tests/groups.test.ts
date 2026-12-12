@@ -1,0 +1,143 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { DEMO_FANS } from '@/data/fans';
+import type { GroupData } from '@/domain/api';
+import { groupScore, normalizeCode } from '@/domain/group';
+import { MemoryAuth, MemoryUserStore } from '@/server/accounts/memory';
+import { Accounts } from '@/server/accounts/service';
+import type { UserRecord } from '@/server/accounts/types';
+import { handleGet } from '@/server/api';
+import { MemoryGroupStore } from '@/server/groups/memory';
+import { Groups, MAX_MEMBERS, demoGroup } from '@/server/groups/service';
+
+describe('groupScore', () => {
+  it('ia 60% din medie și 40% din cel mai mic scor', () => {
+    expect(groupScore([90, 90])).toBe(90);
+    // media 70, minimul 50: 0.6 * 70 + 0.4 * 50 = 62
+    expect(groupScore([90, 50])).toBe(62);
+    expect(groupScore([80])).toBe(80);
+    expect(groupScore([])).toBe(0);
+  });
+
+  it('nu lasă media să ascundă un prieten nemulțumit', () => {
+    const hated = groupScore([100, 100, 100, 0]);
+    expect(hated).toBe(45);
+    expect(hated).toBeLessThan((100 + 100 + 100 + 0) / 4);
+  });
+});
+
+describe('normalizeCode', () => {
+  it('acceptă litere mici, spații și cratime, dar nu caractere ambigue', () => {
+    expect(normalizeCode(' abc-234 ')).toBe('ABC234');
+    expect(normalizeCode('ABC10O')).toBeUndefined();
+    expect(normalizeCode('ABC23')).toBeUndefined();
+  });
+});
+
+describe('Groups', () => {
+  let accounts: Accounts;
+  let groups: Groups;
+  const signUp = async (name: string, taste: Record<string, number> = { ian: 1, azteca: 0.5, deliric: 0.5 }) => {
+    const id = await accounts.signInLocally(name);
+    const user = (await accounts.byIds([id]))[0]!;
+    await accounts.update(user, { taste });
+    return (await accounts.byIds([id]))[0]!;
+  };
+  const codeOf = async (user: UserRecord, id: string) => (await groups.view(user, id))!.code!;
+
+  beforeEach(() => {
+    accounts = new Accounts(new MemoryAuth(), new MemoryUserStore());
+    groups = new Groups(new MemoryGroupStore(), (ids) => accounts.byIds(ids));
+  });
+
+  it('creează un grup, invită prin cod și arată grupul doar membrilor', async () => {
+    const ana = await signUp('Ana');
+    const bogdan = await signUp('Bogdan');
+    const id = (await groups.create(ana, '  Gașca  '))!;
+    const code = await codeOf(ana, id);
+
+    expect(await groups.view(bogdan, id)).toBeUndefined();
+    expect(await groups.invite(code, bogdan)).toMatchObject({ name: 'Gașca', owner: 'Ana', members: 1, isMember: false });
+    expect(await groups.join(bogdan, code)).toEqual({ id });
+    expect(await groups.join(bogdan, code)).toEqual({ id });
+
+    const view = (await groups.view(bogdan, id))!;
+    expect(view.members.map((m) => [m.name, m.kind])).toEqual([['Ana', 'friend'], ['Bogdan', 'you']]);
+    expect(view.isOwner).toBe(false);
+    expect(await groups.join(bogdan, 'ZZZZZZ')).toEqual({ error: 'not-found' });
+  });
+
+  it('calculează scorul grupului din scorurile membrilor', async () => {
+    const ana = await signUp('Ana', { 'florin-salam': 1, 'tzanca-uraganu': 0.9 });
+    const radu = await signUp('Radu', { 'charlotte-de-witte': 1, 'boris-brejcha': 0.9 });
+    const id = (await groups.create(ana, 'Mix'))!;
+    await groups.join(radu, await codeOf(ana, id));
+
+    const { events } = (await groups.view(ana, id))!;
+    expect(events.length).toBeGreaterThan(0);
+    for (const event of events) {
+      const scores = event.members.map((m) => m.score);
+      expect(event.score).toBe(groupScore(scores));
+      expect(event.leastSatisfied.score).toBe(Math.min(...scores));
+    }
+    const sorted = events.map((e) => e.score);
+    expect(sorted).toEqual([...sorted].sort((a, b) => b - a));
+  });
+
+  it('lasă deoparte membrii fără artiști și adaugă prietenii demo la cerere', async () => {
+    const ana = await signUp('Ana');
+    const empty = await signUp('Gol', {});
+    const id = (await groups.create(ana, 'Test'))!;
+    await groups.join(empty, await codeOf(ana, id));
+
+    let view = (await groups.view(ana, id))!;
+    expect(view.members.find((m) => m.name === 'Gol')?.hasTaste).toBe(false);
+    expect(view.events[0]!.members.map((m) => m.name)).toEqual(['Ana']);
+
+    expect(await groups.setDemoFriends(ana, id, true)).toBe(true);
+    view = (await groups.view(ana, id))!;
+    expect(view.demoFriends).toBe(true);
+    expect(view.members.filter((m) => m.kind === 'demo')).toHaveLength(DEMO_FANS.length);
+    expect(view.events[0]!.members).toHaveLength(1 + DEMO_FANS.length);
+  });
+
+  it('predă grupul când pleacă proprietarul și îl șterge când pleacă toți', async () => {
+    const ana = await signUp('Ana');
+    const bogdan = await signUp('Bogdan');
+    const id = (await groups.create(ana, 'Test'))!;
+    await groups.join(bogdan, await codeOf(ana, id));
+
+    expect(await groups.delete(bogdan, id)).toBe(false);
+    await groups.leave(ana, id);
+    expect((await groups.view(bogdan, id))!.isOwner).toBe(true);
+    await groups.removeUser(bogdan.id);
+    expect(await groups.list(bogdan)).toEqual([]);
+    expect(await groups.view(bogdan, id)).toBeUndefined();
+  });
+
+  it('nu primește mai mult de MAX_MEMBERS membri', async () => {
+    const owner = await signUp('Ana');
+    const id = (await groups.create(owner, 'Mare'))!;
+    const code = await codeOf(owner, id);
+    for (let i = 1; i < MAX_MEMBERS; i++) {
+      expect(await groups.join(await signUp(`Fan ${i}`), code)).toEqual({ id });
+    }
+    expect(await groups.join(await signUp('În plus'), code)).toEqual({ error: 'full' });
+  });
+});
+
+describe('grupul demo', () => {
+  it('pune fanul ales alături de ceilalți fani demo', async () => {
+    const group = await demoGroup(DEMO_FANS[1]);
+    expect(group.id).toBeNull();
+    expect(group.members[0]).toEqual({ name: DEMO_FANS[1].name, kind: 'you', hasTaste: true });
+    expect(group.members).toHaveLength(DEMO_FANS.length);
+  });
+
+  it('e disponibil prin /api fără cont, iar grupurile reale nu', async () => {
+    const result = await handleGet('/api/groups/demo', 'demo-fan=radu');
+    expect(result.status).toBe(200);
+    expect((result as { body: GroupData }).body.members[0]?.name).toBe('Radu');
+    expect(await handleGet('/api/groups', '')).toEqual({ status: 200, body: null });
+    expect(await handleGet('/api/groups/abc123', '')).toEqual({ status: 404 });
+  });
+});

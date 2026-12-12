@@ -7,6 +7,9 @@ import type {
   ArtistOption,
   EventCardData,
   EventDetailsData,
+  GroupData,
+  GroupSummary,
+  InviteData,
   ProfileData,
 } from '@/domain/api';
 import { AccountPage } from './pages/account-page';
@@ -48,6 +51,20 @@ const eventDetails: ResolveFn<EventDetailsData | null> = (route) =>
 const profile: ResolveFn<ProfileData | null> = (route) =>
   getOrNull<ProfileData>(`/api/profiles/${encodeURIComponent(route.params['handle'])}`);
 
+const groupList: ResolveFn<{ groups: GroupSummary[] } | null> = () =>
+  inject(HttpClient).get<{ groups: GroupSummary[] } | null>('/api/groups');
+
+const demoGroup: ResolveFn<GroupData> = () => inject(HttpClient).get<GroupData>('/api/groups/demo');
+
+const group: ResolveFn<GroupData | null> = (route) =>
+  getOrNull<GroupData>(`/api/groups/${encodeURIComponent(route.params['id'])}`);
+
+const invite: ResolveFn<InviteData | null> = (route) =>
+  getOrNull<InviteData>(`/api/invites/${encodeURIComponent(route.params['code'])}`);
+
+// Grupurile se încarcă la cerere, ca pachetul inițial să rămână sub buget.
+const groupPage = () => import('./pages/group-page').then((m) => m.GroupPage);
+
 export const routes: Routes = [
   { path: '', component: ForYouPage, resolve: { events: forYou }, runGuardsAndResolvers: 'always' },
   {
@@ -64,6 +81,10 @@ export const routes: Routes = [
   },
   { path: 'cont', component: AccountPage, resolve: { account }, runGuardsAndResolvers: 'always' },
   { path: 'gusturi', component: InterviewPage, resolve: { account, artists } },
+  { path: 'grupuri', loadComponent: () => import('./pages/groups-page').then((m) => m.GroupsPage), resolve: { data: groupList }, runGuardsAndResolvers: 'always' },
+  { path: 'grupuri/demo', loadComponent: groupPage, resolve: { group: demoGroup }, runGuardsAndResolvers: 'always' },
+  { path: 'grupuri/intra/:code', loadComponent: () => import('./pages/invite-page').then((m) => m.InvitePage), resolve: { invite }, runGuardsAndResolvers: 'always' },
+  { path: 'grupuri/:id', loadComponent: groupPage, resolve: { group }, runGuardsAndResolvers: 'always' },
   { path: 'confidentialitate', component: PrivacyPage },
   { path: 'u/:handle', component: ProfilePage, resolve: { profile } },
   { path: '**', component: NotFound },

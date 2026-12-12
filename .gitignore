@@ -13,3 +13,6 @@ Thumbs.db
 .vscode/
 .idea/
 .claude/
+
+# cheia contului de serviciu Firebase
+yeyney.json

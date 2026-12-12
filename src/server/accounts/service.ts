@@ -94,6 +94,12 @@ export class Accounts {
     return this.users.update(user.id, changes);
   }
 
+  /** Conturile existente, în ordinea cerută; cele șterse lipsesc. */
+  async byIds(ids: string[]): Promise<UserRecord[]> {
+    const found = await Promise.all(ids.map((id) => this.users.get(id)));
+    return found.filter((user) => user !== undefined);
+  }
+
   async publicProfile(handle: string): Promise<UserRecord | undefined> {
     const user = await this.users.byHandle(handle);
     return user?.isPublic ? user : undefined;

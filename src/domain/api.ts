@@ -100,3 +100,46 @@ export interface EventDetailsData extends EventCardData {
   plan: ScheduleDay[];
   missed: SetRow[];
 }
+
+/** you: utilizatorul curent; friend: alt cont; demo: fan inventat, adăugat cu „Prieteni demo”. */
+export type MemberKind = 'you' | 'friend' | 'demo';
+
+export interface GroupMember {
+  name: string;
+  kind: MemberKind;
+  /** Fără artiști aleși, membrul nu intră încă în scor. */
+  hasTaste: boolean;
+}
+
+export interface GroupSummary {
+  id: string;
+  name: string;
+  members: number;
+  isOwner: boolean;
+}
+
+/** Evenimentul văzut de grup: score și verdict sunt ale grupului. */
+export interface GroupEventData extends EventCardData {
+  members: { name: string; score: number; verdict: Verdict }[];
+  leastSatisfied: { name: string; score: number };
+}
+
+export interface GroupData {
+  /** null pentru grupul demo al vizitatorilor, care nu se salvează. */
+  id: string | null;
+  name: string;
+  code: string | null;
+  isOwner: boolean;
+  demoFriends: boolean;
+  members: GroupMember[];
+  events: GroupEventData[];
+}
+
+export interface InviteData {
+  code: string;
+  name: string;
+  owner: string;
+  members: number;
+  /** Utilizatorul curent e deja în grup. */
+  isMember: boolean;
+}

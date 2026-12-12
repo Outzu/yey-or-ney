@@ -20,8 +20,12 @@ const credential = () =>
 
 const app = () => getApps()[0] ?? initializeApp({ credential: credential() });
 
+let db: Firestore | undefined;
+/** Firestore se poate inițializa o singură dată, deci conturile și grupurile împart instanța. */
+export const firestore = () => (db ??= initializeFirestore(app(), { preferRest: true }));
+
 export class FirestoreUserStore implements UserStore {
-  private readonly db: Firestore = initializeFirestore(app(), { preferRest: true });
+  private readonly db = firestore();
   private readonly users = this.db.collection('users');
 
   private identity(provider: Provider, externalId: string) {

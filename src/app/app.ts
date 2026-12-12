@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DOCUMENT, effect, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
-  LucideCalendarDays, LucideChevronRight, LucideMenu, LucideSparkles, LucideUser, LucideX,
+  LucideCalendarDays, LucideChevronRight, LucideMenu, LucideSparkles, LucideUser, LucideUsers, LucideX,
 } from '@lucide/angular';
 import { I18n } from './core/i18n';
 import { Session } from './core/session';
@@ -11,7 +11,7 @@ import { SiteFooter } from './ui/site-footer';
 @Component({
   selector: 'app-root',
   imports: [
-    Logo, LucideCalendarDays, LucideChevronRight, LucideMenu, LucideSparkles, LucideUser, LucideX,
+    Logo, LucideCalendarDays, LucideChevronRight, LucideMenu, LucideSparkles, LucideUser, LucideUsers, LucideX,
     RouterLink, RouterLinkActive, RouterOutlet, SiteFooter,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

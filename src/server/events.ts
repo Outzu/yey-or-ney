@@ -2,6 +2,7 @@ import type {
   ArtistKind,
   EventCardData,
   EventDetailsData,
+  GroupEventData,
   ScheduleDay,
   SetRow,
 } from '@/domain/api';
@@ -12,6 +13,7 @@ import {
   type EventMatch,
   type Reason,
 } from '@/domain/matching';
+import { groupScore } from '@/domain/group';
 import { buildPersonalPlan, groupByDay, type ScoredSet } from '@/domain/schedule';
 import { fold } from '@/domain/text';
 import type { EventRecord, Taste } from '@/domain/types';
@@ -48,6 +50,57 @@ export async function getForYou(taste: Taste, now = new Date()): Promise<EventCa
   const catalog = await getArtists();
   return (await listUpcomingEvents(now))
     .map((event) => toCard(event, matchEvent(event.lineup, taste, catalog), catalog))
+    .sort((a, b) => b.score - a.score || a.startDate.localeCompare(b.startDate));
+}
+
+const STRENGTH: Record<ArtistKind, number> = { direct: 2, close: 1, none: 0 };
+
+/**
+ * Evenimentele ordonate pentru un grup. Fiecare membru are scorul lui, iar grupul primește
+ * groupScore. Pe afiș apar artiștii cu cel mai bun scor de grup.
+ */
+export async function getGroupEvents(
+  members: readonly { name: string; taste: Taste }[],
+  now = new Date(),
+): Promise<GroupEventData[]> {
+  if (members.length === 0) return [];
+  const catalog = await getArtists();
+  return (await listUpcomingEvents(now))
+    .map((event) => {
+      const matches = members.map((member) => matchEvent(event.lineup, member.taste, catalog));
+      const score = groupScore(matches.map((match) => match.score));
+
+      const artists = matches[0]!.artists
+        .map(({ artistId }) => {
+          const each = matches.map((match) => match.artists.find((a) => a.artistId === artistId)!);
+          const kind = each
+            .map((a) => KINDS[a.reason.kind])
+            .reduce((a, b) => (STRENGTH[b] > STRENGTH[a] ? b : a));
+          return { artistId, kind, score: groupScore(each.map((a) => a.score)) };
+        })
+        .sort((a, b) => b.score - a.score);
+
+      const scored = members
+        .map((member, i) => ({
+          name: member.name,
+          score: matches[i]!.score,
+          verdict: matches[i]!.verdict,
+        }))
+        .sort((a, b) => b.score - a.score);
+      const least = scored[scored.length - 1]!;
+      const top = artists.slice(0, TOP_ARTISTS);
+
+      return {
+        ...toCard(event, matches[0]!, catalog),
+        score,
+        verdict: verdictFor(score),
+        reason: { kind: 'none' } as const,
+        topArtists: top.map(({ artistId, kind }) => ({ name: nameIn(catalog)(artistId), kind })),
+        moreArtists: artists.length - top.length,
+        members: scored,
+        leastSatisfied: { name: least.name, score: least.score },
+      } satisfies GroupEventData;
+    })
     .sort((a, b) => b.score - a.score || a.startDate.localeCompare(b.startDate));
 }
 

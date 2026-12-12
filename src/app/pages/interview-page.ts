@@ -13,6 +13,7 @@ import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { AccountData, ArtistOption } from '@/domain/api';
+import { normalizeCode } from '@/domain/group';
 import { MAX_FAVOURITES, MIN_ARTISTS } from '@/domain/taste';
 import { fold } from '@/domain/text';
 import { GENRES, type Genre } from '@/domain/types';
@@ -82,6 +83,8 @@ import { YouTubeConnect } from '../ui/youtube-connect';
 export class InterviewPage {
   readonly account = input.required<AccountData | null>();
   readonly artists = input.required<ArtistOption[]>();
+  /** Venit dintr-o invitație: după salvare, utilizatorul se întoarce la ea. */
+  readonly cod = input<string>();
 
   protected readonly i18n = inject(I18n);
   private readonly session = inject(Session);
@@ -150,7 +153,8 @@ export class InterviewPage {
       const body = { picked: [...this.picked()], favourites: [...this.favourites()] };
       await firstValueFrom(this.http.put('/api/account/taste', body));
       await this.session.load();
-      await this.router.navigateByUrl('/');
+      const code = normalizeCode(this.cod() ?? '');
+      await this.router.navigateByUrl(code ? `/grupuri/intra/${code}` : '/');
     } catch {
       this.failed.set(true);
     } finally {

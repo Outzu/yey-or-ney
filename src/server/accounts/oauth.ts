@@ -33,6 +33,8 @@ export interface PendingOAuth {
   service: OAuthService;
   state: string;
   verifier: string;
+  /** Codul grupului din invitație, ca după autentificare să ajungă înapoi la ea. */
+  invite?: string;
 }
 
 export const callbackUrl = (provider: Provider) =>

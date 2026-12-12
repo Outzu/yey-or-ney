@@ -5,6 +5,9 @@ import { SESSION_MS } from './accounts/service';
 import { PROVIDERS, type UserChanges, type UserRecord } from './accounts/types';
 import { currentUser } from './api';
 import { env } from './env';
+import { groups } from './groups';
+import { MAX_NAME } from './groups/service';
+import { normalizeCode } from '@/domain/group';
 import { COOKIES, readCookie } from './preferences';
 import { readYouTubeArtists } from './youtube';
 
@@ -27,6 +30,8 @@ function beginOAuth(service: OAuthService, req: Request, res: Response) {
     return;
   }
   const { url, pending } = startOAuth(service);
+  const invite = typeof req.query['cod'] === 'string' && normalizeCode(req.query['cod']);
+  if (invite) pending.invite = invite;
   res.cookie(COOKIES.oauth, Buffer.from(JSON.stringify(pending)).toString('base64url'), {
     ...cookie,
     maxAge: TEN_MINUTES,
@@ -122,7 +127,10 @@ accountRoutes.get('/auth/:provider/callback', async (req, res) => {
     if ('error' in result) return fail('alt-cont');
     if (!user) await startSession(res, result.userId);
     const ask = !user && (await accounts()!.needsTaste(result.userId));
-    res.redirect(ask ? '/gusturi' : '/cont');
+    // Cu invitație, utilizatorul revine la ea; intră în grup abia când apasă butonul.
+    const invite = pending.invite && normalizeCode(pending.invite);
+    if (ask) res.redirect(invite ? `/gusturi?cod=${invite}` : '/gusturi');
+    else res.redirect(invite ? `/grupuri/intra/${invite}` : '/cont');
   } catch (error) {
     console.error(`Conectarea ${service} a eșuat:`, error instanceof Error ? error.message : error);
     fail(service === 'youtube' ? 'youtube' : 'esuat');
@@ -168,6 +176,39 @@ accountRoutes.delete('/account/links/:provider', withUser(async (user, req, res)
 
 accountRoutes.delete('/account', json, withUser(async (user, req, res) => {
   if (req.body?.confirm !== user.handle) return void res.sendStatus(400);
+  await groups()?.removeUser(user.id);
   await accounts()!.delete(user);
   res.clearCookie(COOKIES.youtube, cookie).clearCookie(COOKIES.session, cookie).sendStatus(204);
+}));
+
+const JOIN_STATUS = { 'not-found': 404, full: 409, 'too-many': 409 } as const;
+
+accountRoutes.post('/groups', json, withUser(async (user, req, res) => {
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  if (!name || name.length > MAX_NAME) return void res.sendStatus(400);
+  const id = await groups()!.create(user, name);
+  if (id) res.status(201).json({ id });
+  else res.status(409).json({ error: 'too-many' });
+}));
+
+accountRoutes.post('/groups/join', json, withUser(async (user, req, res) => {
+  const code = typeof req.body?.code === 'string' && normalizeCode(req.body.code);
+  if (!code) return void res.sendStatus(404);
+  const result = await groups()!.join(user, code);
+  if ('error' in result) res.status(JOIN_STATUS[result.error]).json(result);
+  else res.json(result);
+}));
+
+accountRoutes.put('/groups/:id/demo', json, withUser(async (user, req, res) => {
+  const on = req.body?.on;
+  if (typeof on !== 'boolean') return void res.sendStatus(400);
+  res.sendStatus((await groups()!.setDemoFriends(user, String(req.params['id']), on)) ? 204 : 404);
+}));
+
+accountRoutes.delete('/groups/:id/members/me', withUser(async (user, req, res) => {
+  res.sendStatus((await groups()!.leave(user, String(req.params['id']))) ? 204 : 404);
+}));
+
+accountRoutes.delete('/groups/:id', withUser(async (user, req, res) => {
+  res.sendStatus((await groups()!.delete(user, String(req.params['id']))) ? 204 : 404);
 }));

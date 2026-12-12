@@ -12,6 +12,7 @@ import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { type Observable, firstValueFrom } from 'rxjs';
 import type { AccountData, LinkedService } from '@/domain/api';
+import { normalizeCode } from '@/domain/group';
 import { countTakeoutPlays } from '@/domain/taste';
 import { I18n } from '../core/i18n';
 import { Session } from '../core/session';
@@ -35,8 +36,11 @@ export class AccountPage {
   readonly account = input.required<AccountData | null>();
   /** Motivul eșecului, pus în URL de server după autentificare. */
   readonly eroare = input<string>();
+  /** Codul grupului din invitație; după autentificare, utilizatorul revine la ea. */
+  readonly cod = input<string>();
 
   protected readonly i18n = inject(I18n);
+  private readonly invite = computed(() => normalizeCode(this.cod() ?? ''));
   protected readonly session = inject(Session);
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
@@ -44,7 +48,10 @@ export class AccountPage {
   protected readonly busy = signal(false);
   protected readonly message = signal('');
   protected readonly status = computed(
-    () => this.message() || (this.i18n.t().account.errors[this.eroare() ?? ''] ?? ''),
+    () =>
+      this.message() ||
+      (this.i18n.t().account.errors[this.eroare() ?? ''] ?? '') ||
+      (this.invite() && !this.account() ? this.i18n.t().account.invite : ''),
   );
   protected readonly artistNames = computed(() =>
     this.account()?.artists.map((artist) => artist.name).join(', '),
@@ -61,9 +68,15 @@ export class AccountPage {
     effect(() => title.setTitle(`${this.i18n.t().account.title} · Yey or Ney`));
   }
 
+  protected startUrl(service: LinkedService) {
+    const code = this.invite();
+    return `/api/auth/${service}/start${code ? `?cod=${code}` : ''}`;
+  }
+
   protected async signInLocally() {
     if (await this.run(() => this.http.post('/api/auth/local', {}))) {
-      await this.router.navigateByUrl('/gusturi');
+      const code = this.invite();
+      await this.router.navigate(['/gusturi'], { queryParams: code ? { cod: code } : {} });
     }
   }
 
