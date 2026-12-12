@@ -44,6 +44,10 @@ describe('readYouTubeArtists', () => {
     expect(await readYouTubeArtists('t')).toEqual([]);
     vi.stubGlobal('fetch', async () => reply({}, 403));
     await expect(readYouTubeArtists('t')).rejects.toThrow('403');
+    vi.stubGlobal('fetch', async () => reply({ error: { errors: [{ reason: 'accessNotConfigured' }] } }, 403));
+    await expect(readYouTubeArtists('t')).rejects.toMatchObject({ cause: 'accessNotConfigured' });
+    vi.stubGlobal('fetch', async () => reply({ error: { errors: [{ reason: 'youtubeSignupRequired' }] } }, 401));
+    expect(await readYouTubeArtists('t')).toEqual([]);
   });
 });
 

@@ -164,7 +164,8 @@ accountRoutes.get('/auth/:provider/callback', async (req, res) => {
     else res.redirect(ask ? '/?gusturi=1' : '/cont');
   } catch (error) {
     console.error(`Conectarea ${service} a eșuat:`, error instanceof Error ? error.message : error);
-    await fail(service.endsWith('-music') ? service : 'esuat');
+    const apiOff = error instanceof Error && error.cause === 'accessNotConfigured';
+    await fail(apiOff ? 'youtube-api' : service.endsWith('-music') ? service : 'esuat');
   }
 });
 

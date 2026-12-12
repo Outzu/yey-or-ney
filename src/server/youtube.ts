@@ -22,7 +22,13 @@ async function readAll(path: string, pages: number, accessToken: string) {
     const response = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
     // Contul Google există, dar nu are canal YouTube: nu e nimic de citit.
     if (response.status === 404) break;
-    if (!response.ok) throw new Error(`youtube: ${url.pathname} a răspuns ${response.status}`);
+    if (!response.ok) {
+      // Motivul deosebește un API oprit în proiect de o permisiune refuzată; ambele sunt 403.
+      const failure = (await response.json().catch(() => ({}))) as { error?: { errors?: { reason?: string }[] } };
+      const reason = failure.error?.errors?.[0]?.reason;
+      if (reason === 'youtubeSignupRequired') break;
+      throw new Error(`youtube: ${url.pathname} a răspuns ${response.status} (${reason ?? 'fără motiv'})`, { cause: reason });
+    }
     const body = (await response.json()) as Page;
     items.push(...(body.items ?? []));
     pageToken = body.nextPageToken ?? '';

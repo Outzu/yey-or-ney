@@ -110,6 +110,7 @@ export const en: Messages = {
       'alt-cont': 'That service is already linked to another account.',
       esuat: 'Sign-in did not work. Try again.',
       'youtube-music': 'We could not read your YouTube account. Check that you ticked the permission and try again.',
+      'youtube-api': 'Reading from YouTube is not switched on for this app yet. Your account is fine; pick your artists by hand for now.',
       'spotify-music': 'We could not read your Spotify account. While the app is a prototype, Spotify only accepts accounts we added to the tester list.',
     },
     music: 'Your music',

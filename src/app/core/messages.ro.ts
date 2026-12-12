@@ -114,6 +114,7 @@ export const ro = {
       'alt-cont': 'Serviciul acesta este deja legat de alt cont.',
       esuat: 'Autentificarea nu a reușit. Încearcă din nou.',
       'youtube-music': 'Nu am putut citi contul YouTube. Verifică dacă ai bifat permisiunea și încearcă din nou.',
+      'youtube-api': 'Citirea din YouTube nu este pornită încă pentru aplicație. Contul tău e în regulă; alege artiștii manual deocamdată.',
       'spotify-music': 'Nu am putut citi contul Spotify. Cât timp aplicația e un prototip, Spotify acceptă doar conturile adăugate de noi pe lista de testeri.',
     } as Record<string, string>,
     music: 'Muzica ta',
