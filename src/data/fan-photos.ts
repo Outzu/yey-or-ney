@@ -19,5 +19,12 @@ export const FAN_PHOTOS: Readonly<Record<string, PhotoCredit>> = {
   mara: unsplash('Rita Malçok', 'woman-in-red-shirt-smiling-oOhTXx5mJqI'),
   daria: unsplash('Kristijan Arsov', 'woman-in-pink-coat-smiling-WMOkeD-UbHo'),
   vlad: unsplash('Mostafa KordZangeneh', 'man-in-black-crew-neck-t-shirt-_tcJW4nqVtw'),
+  // Persoană reală: portretul de pe site-ul HACKSTAGE, folosit pentru demo-ul de la hackathonul pe care îl organizează.
+  selly: {
+    author: 'HACKSTAGE',
+    licence: 'Folosită pentru demo-ul de la HACKSTAGE',
+    licenceUrl: 'https://hackstage.ai/rules',
+    source: 'https://hackstage.ai/assets/jury/andrei-selaru.jpg',
+  },
   matei: unsplash('Gabriel Arancibia', 'man-in-brown-coat-standing-near-concrete-wall-smiles-wYvCXc-xUTg'),
 };

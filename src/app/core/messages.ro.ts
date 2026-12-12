@@ -293,7 +293,7 @@ export const ro = {
   photoCredits: {
     title: 'Credite foto',
     note: 'Fotografiile artiștilor vin din Wikimedia Commons, sub licențe libere. Le-am micșorat și decupat.',
-    fansNote: 'Portretele fanilor demo și ale influencerilor inventați, ca și pozele din postările demo din feed, vin de pe Unsplash. Oamenii și locurile din poze nu au nicio legătură cu aceste profiluri sau cu evenimentele.',
+    fansNote: 'Portretele fanilor demo și ale influencerilor inventați, ca și pozele din postările demo din feed, vin de pe Unsplash. Oamenii și locurile din poze nu au nicio legătură cu aceste profiluri sau cu evenimentele. Excepție: portretul lui Selly vine de pe site-ul HACKSTAGE și e folosit pentru demo-ul de la hackathon.',
   },
   groups: {
     title: 'Grupuri',

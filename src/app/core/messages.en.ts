@@ -289,7 +289,7 @@ export const en: Messages = {
   photoCredits: {
     title: 'Photo credits',
     note: 'Artist photos come from Wikimedia Commons under free licences. We resized and cropped them.',
-    fansNote: 'Portraits of demo fans and made-up influencers, and the photos in demo feed posts, come from Unsplash. The people and places pictured have no connection to these profiles or to the events.',
+    fansNote: 'Portraits of demo fans and made-up influencers, and the photos in demo feed posts, come from Unsplash. The people and places pictured have no connection to these profiles or to the events. Exception: Selly’s portrait comes from the HACKSTAGE website and is used for the hackathon demo.',
   },
   groups: {
     title: 'Groups',

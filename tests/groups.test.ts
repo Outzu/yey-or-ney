@@ -237,8 +237,7 @@ describe('grupurile influencerilor', () => {
       for (const id of Object.keys(group.taste)) expect(artists, id).toContain(id);
       for (const slug of [...group.going, ...group.posts.flatMap((post) => post.event ?? [])]) expect(events, slug).toContain(slug);
       for (const { fan } of group.posts.flatMap((post) => [post, ...(post.comments ?? [])])) expect(fans).toContain(fan);
-      // Persoana reală pusă ca exemplu are poză doar dacă avem una cu drept de folosire.
-      if (!group.influencer.real) expect(FAN_PHOTOS).toHaveProperty(group.influencer.photo);
+      expect(FAN_PHOTOS).toHaveProperty(group.influencer.photo);
     }
     for (const id of fans) expect(FAN_PHOTOS).toHaveProperty(id);
   });
