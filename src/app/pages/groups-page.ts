@@ -9,10 +9,11 @@ import { normalizeCode } from '@/domain/group';
 import { I18n } from '../core/i18n';
 import { Session } from '../core/session';
 import { ArtistFace } from '../ui/artist-face';
+import { PublicGroupCard } from '../ui/public-group-card';
 
 @Component({
   selector: 'app-groups-page',
-  imports: [ArtistFace, LucideChevronRight, LucideCrown, LucideGlobe, LucideLock, LucideUsers, RouterLink],
+  imports: [ArtistFace, LucideChevronRight, LucideCrown, LucideGlobe, LucideLock, LucideUsers, PublicGroupCard, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let t = i18n.t().groups;
@@ -89,23 +90,9 @@ import { ArtistFace } from '../ui/artist-face';
     <section aria-labelledby="publice">
       <h2 id="publice" class="with-icon"><svg lucideGlobe [size]="20" aria-hidden="true"></svg> {{ t.publicTitle }}</h2>
       <p class="muted">{{ t.publicLead }}</p>
-      <ol class="public">
+      <ol class="public ticket-shadow">
         @for (group of data().publicGroups; track group.id; let i = $index) {
-          <li>
-            <a class="panel" [routerLink]="['/grupuri', group.id]">
-              <b class="rank" aria-hidden="true">{{ i + 1 }}</b>
-              <span class="icon">@if (group.photo; as photo) { <img [src]="photo" alt="" /> } @else { <svg lucideUsers [size]="28" aria-hidden="true"></svg> }</span>
-              <span class="text">
-                <strong>{{ group.name }}</strong>
-                <small>
-                  @if (group.owner; as owner) { <span>{{ t.by(owner) }}</span> }
-                  @if (group.demo) { <em>{{ t.influencer }}</em> <span class="badge">{{ t.demoBadge }}</span> }
-                </small>
-                @if (group.description; as text) { <span class="about">{{ text[i18n.locale()] }}</span> }
-              </span>
-              <span class="count"><b>{{ i18n.count(group.members) }}</b> {{ t.countLabel(group.members) }} @if (group.posts > 0) { <small>{{ t.posts(group.posts) }}</small> }</span>
-            </a>
-          </li>
+          <li><app-public-group-card [group]="group" [rank]="i + 1" /></li>
         }
       </ol>
     </section>
@@ -151,14 +138,7 @@ import { ArtistFace } from '../ui/artist-face';
     .faces em.open { color: var(--color-go); }
     .with-icon { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-1); }
     .with-icon svg { color: var(--color-go); }
-    .public { display: grid; gap: var(--space-2); margin-top: var(--space-4); }
-    .public a { display: flex; align-items: center; gap: var(--space-4); text-decoration: none; transition: border-color var(--ease); }
-    .public a:hover { border-color: var(--color-go); }
-    .rank { width: 1.5rem; text-align: center; color: var(--color-text-muted); font-family: var(--font-display); }
-    .about { font-size: var(--text-sm); color: var(--color-text-soft); }
-    .count { text-align: right; font-size: var(--text-xs); color: var(--color-text-muted); }
-    .count b { display: block; color: var(--color-text); font: 800 1.375rem/1.2 var(--font-display); }
-    .count small { display: block; color: var(--color-maybe); font-weight: 600; }
+    .public { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); margin-top: var(--space-4); }
     @media (max-width: 800px) {
       .forms { grid-template-columns: minmax(0, 1fr); }
       .join { padding: var(--space-4) 0 0; border: 0; border-top: 1px solid var(--color-line); }
@@ -167,10 +147,6 @@ import { ArtistFace } from '../ui/artist-face';
       form:not(.join) .field { flex-basis: 100%; }
       form:not(.join) .button { flex: 1; }
       fieldset { min-height: var(--tap); }
-      .public a { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); padding: var(--space-4); }
-      .rank { display: none; }
-      .count { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 6px; }
-      .count b { font-size: var(--text-md); }
     }
     .chevron { color: var(--color-text-muted); }
     .visitor { display: grid; justify-items: start; gap: var(--space-4); }

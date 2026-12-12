@@ -139,7 +139,7 @@ export class Groups {
     const owners = new Map((await this.users([...new Set(records.map((g) => g.ownerId).filter(Boolean))])).map((u) => [u.id, u]));
     const joined = new Map(records.map((group) => [group.id, group.members.length]));
     return [
-      ...INFLUENCER_GROUPS.map((group) => influencerSummary(group, joined.get(group.id) ?? 0)),
+      ...(await Promise.all(INFLUENCER_GROUPS.map((group) => influencerSummary(group, joined.get(group.id) ?? 0)))),
       ...records
         .filter((group) => !influencerGroup(group.id))
         .map((group) => {
@@ -151,6 +151,7 @@ export class Groups {
             owner: owner?.isPublic ? owner.displayName : null,
             description: null,
             demo: false,
+            artists: [],
             members: group.members.length,
             posts: 0,
           };

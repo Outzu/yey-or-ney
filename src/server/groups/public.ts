@@ -36,16 +36,23 @@ async function tasteParts(viewer: Taste, tastes: Taste[], shared: Taste[], going
   };
 }
 
-export const influencerSummary = (group: InfluencerGroup, joined: number): PublicGroupSummary => ({
-  id: group.id,
-  name: group.name,
-  photo: fanPhoto(group.influencer.photo),
-  owner: group.influencer.name,
-  description: group.description,
-  demo: true,
-  members: group.simulatedMembers + joined,
-  posts: group.posts.length,
-});
+export async function influencerSummary(group: InfluencerGroup, joined: number): Promise<PublicGroupSummary> {
+  const catalog = await getArtists();
+  return {
+    id: group.id,
+    name: group.name,
+    photo: fanPhoto(group.influencer.photo),
+    owner: group.influencer.name,
+    description: group.description,
+    demo: true,
+    artists: Object.entries(group.taste)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+      .map(([id]) => catalog.get(id)?.name ?? id),
+    members: group.simulatedMembers + joined,
+    posts: group.posts.length,
+  };
+}
 
 export async function influencerView(
   group: InfluencerGroup,

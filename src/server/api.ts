@@ -147,7 +147,7 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
   if (pathname === '/api/groups') {
     return ok({
       groups: user ? await groups()!.list(user) : null,
-      publicGroups: (await groups()?.listPublic()) ?? INFLUENCER_GROUPS.map((group) => influencerSummary(group, 0)),
+      publicGroups: (await groups()?.listPublic()) ?? (await Promise.all(INFLUENCER_GROUPS.map((group) => influencerSummary(group, 0)))),
     } satisfies GroupsData);
   }
   if (pathname === '/api/groups/demo') return ok(await demoGroup(fan));

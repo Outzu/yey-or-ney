@@ -3,12 +3,9 @@
   <a class="back" routerLink="/grupuri"><svg lucideArrowLeft [size]="18" aria-hidden="true"></svg> {{ t.back }}</a>
   <section class="hero" [class.single]="!g.code && !g.isPublic" [class.public]="g.isPublic">
     <div class="crew">
-      <p class="kicker">
-        @if (g.isPublic) { <svg lucideGlobe [size]="16" aria-hidden="true"></svg> {{ t.publicKicker }} } @else { {{ t.members(g.members.length) }} }
-      </p>
       <div class="title">
         <div class="avatar">
-          <span class="face">@if (g.photo; as photo) { <img [src]="photo" alt="" /> } @else { <svg lucideUsers [size]="40" aria-hidden="true"></svg> }</span>
+          <span class="face">@if (g.photo; as photo) { <img [src]="photo" alt="" /> } @else { <svg lucideUsers [size]="30" aria-hidden="true"></svg> }</span>
           @if (g.id && g.isOwner) {
             <label class="camera" [class.busy]="busy()">
               <svg lucideCamera [size]="17" aria-hidden="true"></svg>
@@ -16,7 +13,17 @@
             </label>
           }
         </div>
-        <h1>{{ g.id ? g.name : t.demoName }}</h1>
+        <div class="name">
+          <p class="kicker">
+            @if (g.isPublic) { <svg lucideGlobe [size]="16" aria-hidden="true"></svg> {{ t.publicKicker }} } @else { {{ t.members(g.members.length) }} }
+          </p>
+          <h1>{{ g.id ? g.name : t.demoName }}</h1>
+        </div>
+        @if (g.id && !g.isPublic) {
+          <button class="button" type="button" [attr.aria-pressed]="g.demoFriends" [title]="t.demoNote" [disabled]="busy()" (click)="setDemoFriends(g.id, !g.demoFriends)">
+            <svg lucideUserPlus [size]="16" aria-hidden="true"></svg> {{ t.demo }}
+          </button>
+        }
       </div>
       @if (g.isPublic) {
         @if (g.owner; as owner) {
@@ -47,19 +54,17 @@
           </li>
         }
       </ul>
-      @if (g.isPublic) {} @else if (g.id) {
-        <button class="button" type="button" [attr.aria-pressed]="g.demoFriends" [title]="t.demoNote" [disabled]="busy()" (click)="setDemoFriends(g.id, !g.demoFriends)">
-          <svg lucideUserPlus [size]="16" aria-hidden="true"></svg> {{ t.demo }}
-        </button>
-      } @else { <p class="muted small">{{ t.demoGroupNote }}</p> }
+      @if (!g.id) { <p class="muted small">{{ t.demoGroupNote }}</p> }
     </div>
     @if (g.isPublic || g.code) {
       <div class="invite">
         @if (g.isPublic && g.chemistry !== null) {
           <div class="chemistry">
             <b>{{ g.chemistry }}%</b>
-            <h2>{{ t.chemistry }}</h2>
-            <p class="muted small">{{ t.chemistryNote }}</p>
+            <div>
+              <h2>{{ t.chemistry }}</h2>
+              <p class="muted small">{{ t.chemistryNote }}</p>
+            </div>
           </div>
         }
         @if (g.code; as code) {

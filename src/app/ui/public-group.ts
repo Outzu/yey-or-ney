@@ -18,9 +18,9 @@ import { ScoreOrb } from './score-orb';
     <section aria-labelledby="evenimente-grup">
       <h2 id="evenimente-grup">{{ t.publicEvents }}</h2>
       <p class="muted">{{ t.publicEventsNote }}</p>
-      <ul class="events">
+      <ul class="events ticket-shadow">
         @for (event of g.events; track event.slug) {
-          <li [class.going]="event.hostGoing">
+          <li class="ticket" [class.going]="event.hostGoing">
             <app-poster [event]="event" />
             <div>
               <h3><a [routerLink]="['/evenimente', event.slug]">{{ event.title }}</a></h3>
@@ -29,7 +29,7 @@ import { ScoreOrb } from './score-orb';
               @if (event.hostGoing && g.owner; as owner) { <p class="host">{{ t.hostGoing(owner.name) }}</p> }
               <p class="fit"><svg lucideUsers [size]="14" aria-hidden="true"></svg> {{ t.groupFit(event.groupScore) }}</p>
             </div>
-            <app-score-orb [score]="event.score" [verdict]="event.verdict" />
+            <app-score-orb class="stub" [score]="event.score" [verdict]="event.verdict" />
           </li>
         } @empty { <li class="muted">{{ t.empty }}</li> }
       </ul>
@@ -76,9 +76,12 @@ import { ScoreOrb } from './score-orb';
     :host { gap: var(--space-6, 2rem); margin-top: var(--space-4); }
     h2 { display: flex; align-items: center; gap: var(--space-2); }
     .events { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 23rem), 1fr)); gap: var(--space-3); }
-    .events li { position: relative; display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: var(--space-3); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-md); }
+    .events li { position: relative; display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) auto; gap: var(--space-3); transition: border-color var(--ease), translate var(--ease); }
+    .events li:hover { translate: 0 -2px; border-color: var(--color-line-strong); }
+    .events li > div { align-self: center; padding-block: 14px; }
+    .events .stub { justify-content: center; min-width: 5.75rem; padding: 10px 14px; border-left: 2px dashed var(--color-perforation); }
     .events .going { border-color: color-mix(in srgb, var(--color-go) 45%, transparent); }
-    .events app-poster { height: 5.5rem; min-height: 0; overflow: hidden; border-radius: var(--radius-sm); }
+    .events app-poster { min-height: 7rem; margin: 6px 0 6px 6px; overflow: hidden; border-radius: var(--radius-sm); }
     h3 { font-size: var(--text-md); line-height: 1.25; }
     h3 a { text-decoration: none; }
     h3 a::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-md); }
@@ -99,7 +102,7 @@ import { ScoreOrb } from './score-orb';
     .artists app-artist-face { width: 2.25rem; }
     @media (max-width: 640px) {
       .events li { grid-template-columns: 5.5rem minmax(0, 1fr); }
-      .events app-score-orb { grid-column: 2; justify-self: start; }
+      .events .stub { grid-column: 1 / -1; justify-content: flex-start; margin-inline: 16px; padding: 10px 0 18px; border-left: 0; border-top: 2px dashed var(--color-perforation); }
     }
     @media (max-width: 800px) { .columns { grid-template-columns: minmax(0, 1fr); } }
   `,

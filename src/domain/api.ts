@@ -222,6 +222,8 @@ export interface PublicGroupSummary {
   description: Translated | null;
   /** Grup demonstrativ, cu influencer și membri inventați. */
   demo: boolean;
+  /** Cei mai ascultați artiști; doar la grupurile demo. */
+  artists: string[];
   members: number;
   posts: number;
 }
