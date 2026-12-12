@@ -2,25 +2,33 @@ import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core
 import type { Verdict } from '@/domain/matching';
 import { I18n } from '../core/i18n';
 
-/** Globul de sticlă care se umple cu lichid până la scor, plus verdictul scris. */
+/**
+ * Globul de sticlă care se umple cu lichid până la scor, plus verdictul scris.
+ * Fără verdict e globul chimiei: verde cu violet, doar cu procentul.
+ */
 @Component({
   selector: 'app-score-orb',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[attr.data-verdict]': 'verdict()', '[style.--pct]': 'score()', '[class.large]': 'large()' },
+  host: { '[attr.data-verdict]': 'verdict()', '[style.--pct]': 'score()', '[class.large]': 'large()', '[class.mixed]': '!verdict()' },
   template: `
     <span class="orb" role="img" [attr.aria-label]="i18n.t().event.match(score())">
       <span class="liquid"><i></i><i></i><em></em><em></em><em></em></span>
+      <span class="skin back"></span>
+      <span class="skin"></span>
       <span class="glass"></span>
       <b></b>
     </span>
-    <span class="label">
-      <strong>{{ i18n.t().verdict[verdict()] }}</strong>
-      <small aria-hidden="true">{{ i18n.t().event.matchLabel }}</small>
-    </span>
+    @if (verdict(); as verdict) {
+      <span class="label">
+        <strong>{{ i18n.t().verdict[verdict] }}</strong>
+        <small aria-hidden="true">{{ i18n.t().event.matchLabel }}</small>
+      </span>
+    }
   `,
   styles: `
     :host { --s: 3.25rem; display: inline-flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
     :host(.large) { --s: 5.5rem; }
+    :host(.mixed) { --s: 8.25rem; --verdict: var(--color-go); }
     .label { display: grid; line-height: 1.15; }
     strong { color: var(--verdict); font-size: var(--text-sm); font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; }
     :host(.large) strong { font-size: var(--text-md); }
@@ -35,7 +43,7 @@ import { I18n } from '../core/i18n';
         0 0 calc(var(--s) * 0.42) color-mix(in srgb, var(--verdict) calc(var(--pct) * 0.55%), transparent),
         0 calc(var(--s) * 0.12) calc(var(--s) * 0.26) rgb(0 0 0 / 0.55);
     }
-    .liquid, .glass, b { position: absolute; inset: 0; border-radius: 50%; }
+    .liquid, .skin, .glass, b { position: absolute; inset: 0; border-radius: 50%; }
     .liquid { overflow: hidden; }
     i {
       position: absolute; left: -50%; width: 200%; aspect-ratio: 1; border-radius: 40%;
@@ -55,6 +63,31 @@ import { I18n } from '../core/i18n';
     }
     em:nth-of-type(2) { left: 56%; width: 5%; animation-delay: 2.9s; animation-duration: 2.6s; }
     em:nth-of-type(3) { left: 66%; width: 9%; animation-delay: 3.8s; animation-duration: 3.6s; }
+    :host(.mixed) .orb {
+      box-shadow:
+        0 0 calc(var(--s) * 0.4) color-mix(in srgb, var(--color-go) 32%, transparent),
+        0 0 calc(var(--s) * 0.55) color-mix(in srgb, var(--color-no) 30%, transparent),
+        0 calc(var(--s) * 0.12) calc(var(--s) * 0.26) rgb(0 0 0 / 0.55);
+    }
+    :host(.mixed) i {
+      background: repeating-conic-gradient(from 40deg, #6a1fd6 0deg, #9b4dff 30deg, #0f9d4a 60deg, #6a1fd6 90deg);
+      filter: blur(calc(var(--s) * 0.075)) saturate(1.2);
+    }
+    :host(.mixed) i + i {
+      background:
+        linear-gradient(rgb(255 255 255 / 0.45), transparent 3.5%),
+        repeating-conic-gradient(#1ed760 0deg, #0b8f43 20deg, #7c3aed 42deg, #b46bff 56deg, #1ed760 80deg);
+      filter: blur(calc(var(--s) * 0.055)) saturate(1.25); opacity: 0.82;
+    }
+    .skin {
+      opacity: 0.85; mask: radial-gradient(circle, #000 30%, transparent 68%);
+      background-image:
+        radial-gradient(circle at 22% 30%, rgb(255 255 255 / 0.85) 1.1px, transparent 1.9px),
+        radial-gradient(circle at 68% 62%, rgb(255 255 255 / 0.6) 0.9px, transparent 1.6px),
+        radial-gradient(circle at 44% 84%, rgb(255 255 255 / 0.7) 1.3px, transparent 2.1px);
+      background-size: calc(var(--s) * 0.46) calc(var(--s) * 0.41), calc(var(--s) * 0.62) calc(var(--s) * 0.53), calc(var(--s) * 0.37) calc(var(--s) * 0.71);
+    }
+    .skin.back { opacity: 0.35; background-size: calc(var(--s) * 0.3) calc(var(--s) * 0.27), calc(var(--s) * 0.41) calc(var(--s) * 0.35), calc(var(--s) * 0.25) calc(var(--s) * 0.47); }
     .glass {
       background:
         radial-gradient(36% 22% at 35% 20%, rgb(255 255 255 / 0.6), transparent 72%),
@@ -83,7 +116,7 @@ import { I18n } from '../core/i18n';
 })
 export class ScoreOrb {
   readonly score = input.required<number>();
-  readonly verdict = input.required<Verdict>();
+  readonly verdict = input<Verdict>();
   readonly large = input(false);
   protected readonly i18n = inject(I18n);
 }

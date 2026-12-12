@@ -1,7 +1,8 @@
 @let t = i18n.t().groups;
 @if (group(); as g) {
   <a class="back" routerLink="/grupuri"><svg lucideArrowLeft [size]="18" aria-hidden="true"></svg> {{ t.back }}</a>
-  <section class="hero" [class.single]="!g.code && !g.isPublic" [class.public]="g.isPublic">
+  <div [class.ticket-shadow]="g.isPublic">
+  <section class="hero" [class.single]="!g.code && (!g.isPublic || g.chemistry === null)" [class.public]="g.isPublic" [class.ticket]="g.isPublic">
     <div class="crew">
       <div class="title">
         <div class="avatar">
@@ -56,15 +57,13 @@
       </ul>
       @if (!g.id) { <p class="muted small">{{ t.demoGroupNote }}</p> }
     </div>
-    @if (g.isPublic || g.code) {
+    @if (g.code || (g.isPublic && g.chemistry !== null)) {
       <div class="invite">
         @if (g.isPublic && g.chemistry !== null) {
           <div class="chemistry">
-            <b>{{ g.chemistry }}%</b>
-            <div>
-              <h2>{{ t.chemistry }}</h2>
-              <p class="muted small">{{ t.chemistryNote }}</p>
-            </div>
+            <app-score-orb [score]="g.chemistry" />
+            <h2>{{ t.chemistry }}</h2>
+            <p class="muted small">{{ t.chemistryNote }}</p>
           </div>
         }
         @if (g.code; as code) {
@@ -79,6 +78,7 @@
       </div>
     }
   </section>
+  </div>
   <p class="status" role="status">{{ message() }}</p>
   @if (alone()) { <p class="panel">{{ t.alone }}</p> }
 

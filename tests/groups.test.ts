@@ -231,7 +231,7 @@ describe('grupurile influencerilor', () => {
     for (const group of INFLUENCER_GROUPS) {
       for (const id of Object.keys(group.taste)) expect(artists, id).toContain(id);
       for (const slug of [...group.going, ...group.posts.flatMap((post) => post.event ?? [])]) expect(events, slug).toContain(slug);
-      for (const post of group.posts) expect(fans).toContain(post.fan);
+      for (const { fan } of group.posts.flatMap((post) => [post, ...(post.comments ?? [])])) expect(fans).toContain(fan);
       expect(FAN_PHOTOS).toHaveProperty(group.influencer.photo);
     }
     for (const id of fans) expect(FAN_PHOTOS).toHaveProperty(id);

@@ -1,3 +1,6 @@
+/* Înregistrată ca număr, ca procentul din glob să numere lin de la 0. */
+@property --orb-number { syntax: '<integer>'; inherits: false; initial-value: 0; }
+
 @layer tokens, base, shared;
 
 /* Numărul din globul de scor se animă de la 0; @property funcționează doar global. */

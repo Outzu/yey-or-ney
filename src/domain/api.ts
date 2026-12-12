@@ -284,6 +284,8 @@ export interface PublicGroupData {
     date: string;
     event: { slug: string; title: string } | null;
     text: Translated;
+    likes: number;
+    comments: { name: string; text: Translated }[];
   }[];
 }
 

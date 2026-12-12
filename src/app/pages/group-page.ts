@@ -13,11 +13,12 @@ import { toSquareJpeg } from '../core/photo';
 import { ArtistFace } from '../ui/artist-face';
 import { GroupEventCard } from '../ui/group-event-card';
 import { PublicGroup } from '../ui/public-group';
+import { ScoreOrb } from '../ui/score-orb';
 import { NotFound } from './not-found';
 
 @Component({
   selector: 'app-group-page',
-  imports: [ArtistFace, GroupEventCard, LucideArrowLeft, LucideCamera, LucideGlobe, LucideLock, LucideUserPlus, LucideUsers, NotFound, PublicGroup, RouterLink],
+  imports: [ArtistFace, GroupEventCard, LucideArrowLeft, LucideCamera, LucideGlobe, LucideLock, LucideUserPlus, LucideUsers, NotFound, PublicGroup, RouterLink, ScoreOrb],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './group-page.css',
   templateUrl: './group-page.html',

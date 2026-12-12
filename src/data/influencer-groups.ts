@@ -12,7 +12,14 @@ export interface InfluencerGroup {
   taste: Taste;
   /** Evenimentele la care merge influencerul. */
   going: string[];
-  posts: { fan: string; date: string; event?: string; text: Translated }[];
+  posts: {
+    fan: string;
+    date: string;
+    event?: string;
+    text: Translated;
+    likes: number;
+    comments?: { fan: string; text: Translated }[];
+  }[];
 }
 
 /**
@@ -40,6 +47,11 @@ export const INFLUENCER_GROUPS: readonly InfluencerGroup[] = [
           ro: 'Plecăm din Ploiești cu două mașini și mai avem trei locuri. Cine vine?',
           en: 'We are leaving from Ploiești with two cars and have three seats left. Who is in?',
         },
+        likes: 14,
+        comments: [
+          { fan: 'tudor', text: { ro: 'Eu vin, dacă rămâne loc și pentru cort.', en: 'I am in, if there is room for a tent.' } },
+          { fan: 'mara', text: { ro: 'Un loc și pentru mine, vă rog.', en: 'One seat for me too, please.' } },
+        ],
       },
       {
         fan: 'ilinca', date: '2026-12-09', event: 'untold-2027',
@@ -47,6 +59,10 @@ export const INFLUENCER_GROUPS: readonly InfluencerGroup[] = [
           ro: 'Caut pe cineva de împărțit cazarea în Cluj. Dorm puțin, promit.',
           en: 'Looking for someone to share a place in Cluj. I sleep very little, promise.',
         },
+        likes: 6,
+        comments: [
+          { fan: 'mara', text: { ro: 'Și eu caut. Vorbim după ce îmi iau bilet.', en: 'I am looking too. Let us talk once I have my ticket.' } },
+        ],
       },
       {
         fan: 'mara', date: '2026-12-06',
@@ -54,6 +70,7 @@ export const INFLUENCER_GROUPS: readonly InfluencerGroup[] = [
           ro: 'Facem un playlist pentru drum? Eu încep cu ceva liniștit, pentru echilibru.',
           en: 'Shall we make a playlist for the road? I will start with something calm, for balance.',
         },
+        likes: 9,
       },
     ],
   },
@@ -77,6 +94,10 @@ export const INFLUENCER_GROUPS: readonly InfluencerGroup[] = [
           ro: 'Dopurile de urechi nu sunt opționale, oameni buni. Vă zic din experiență.',
           en: 'Earplugs are not optional, good people. Speaking from experience.',
         },
+        likes: 21,
+        comments: [
+          { fan: 'denis', text: { ro: 'Confirm. Am aflat pe pielea mea.', en: 'Confirmed. I learned the hard way.' } },
+        ],
       },
       {
         fan: 'denis', date: '2026-12-07', event: 'neon-pe-bega',
@@ -84,6 +105,10 @@ export const INFLUENCER_GROUPS: readonly InfluencerGroup[] = [
           ro: 'Mergem cu trenul până la Timișoara? E mai ieftin și doarme toată lumea la întoarcere.',
           en: 'Shall we take the train to Timișoara? It is cheaper and everyone can sleep on the way back.',
         },
+        likes: 11,
+        comments: [
+          { fan: 'radu', text: { ro: 'Da, dar cineva rămâne treaz pentru stație.', en: 'Yes, but someone stays awake for our stop.' } },
+        ],
       },
     ],
   },
@@ -107,6 +132,11 @@ export const INFLUENCER_GROUPS: readonly InfluencerGroup[] = [
           ro: 'Prima dată la Rockstadt. Ce iau cu mine în afară de tricouri negre?',
           en: 'First time at Rockstadt. What do I pack besides black T-shirts?',
         },
+        likes: 17,
+        comments: [
+          { fan: 'radu', text: { ro: 'Cizme de cauciuc. Mulțumești mai târziu.', en: 'Rubber boots. You can thank me later.' } },
+          { fan: 'ilinca', text: { ro: 'Și o pelerină de ploaie. Neagră, evident.', en: 'And a raincoat. Black, obviously.' } },
+        ],
       },
       {
         fan: 'ilinca', date: '2026-12-08',
@@ -114,6 +144,10 @@ export const INFLUENCER_GROUPS: readonly InfluencerGroup[] = [
           ro: 'Vă rog să recunoașteți că și indie e rock. Măcar un pic.',
           en: 'Please admit that indie is rock too. At least a little.',
         },
+        likes: 8,
+        comments: [
+          { fan: 'tudor', text: { ro: 'Un pic. Dar nu spune nimănui.', en: 'A little. But do not tell anyone.' } },
+        ],
       },
     ],
   },

@@ -13,6 +13,8 @@ import type { GroupRecord } from './types';
 
 const SHOWN = 6;
 
+const fanName = (id: string) => listFans().find((fan) => fan.id === id)!.name;
+
 /** Partea calculată din gusturi. `shared` conține doar gusturile pe care avem voie să le arătăm. */
 async function tasteParts(viewer: Taste, tastes: Taste[], shared: Taste[], going: string[] = []) {
   const catalog = await getArtists();
@@ -77,11 +79,13 @@ export async function influencerView(
       group.posts.map(async (post) => {
         const event = post.event && (await findEvent(post.event));
         return {
-          name: listFans().find((fan) => fan.id === post.fan)!.name,
+          name: fanName(post.fan),
           photo: fanPhoto(post.fan),
           date: post.date,
           event: event ? { slug: event.slug, title: event.title } : null,
           text: post.text,
+          likes: post.likes,
+          comments: (post.comments ?? []).map(({ fan, text }) => ({ name: fanName(fan), text })),
         };
       }),
     ),

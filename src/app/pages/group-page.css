@@ -5,13 +5,22 @@
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 30%); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
 .hero.single { grid-template-columns: minmax(0, 1fr); }
 .crew { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start; gap: var(--space-3); padding: 1.25rem 1.5rem; }
-.hero.public { background: radial-gradient(60% 90% at 0 0, color-mix(in srgb, var(--color-go) 14%, transparent), transparent 70%), radial-gradient(60% 90% at 100% 100%, color-mix(in srgb, var(--color-no) 18%, transparent), transparent 70%), var(--color-surface); }
+
+/* Grupul public e un bilet mare: poza în loc de afiș, iar pe cotor globul chimiei. */
+.hero.public { --notch: 8px; --notch-gap: 24px; --notch-inset: 26px; background: radial-gradient(120% 90% at 0 0, color-mix(in srgb, var(--color-go) 12%, transparent), transparent 55%), radial-gradient(120% 90% at 100% 100%, color-mix(in srgb, var(--color-no) 14%, transparent), transparent 55%), var(--color-surface); }
+.public .crew { position: relative; align-content: center; min-height: 19rem; padding: 2rem 1.75rem 2rem 18.5rem; }
+.public .avatar { position: absolute; inset: 14px auto 14px 14px; width: 16rem; height: auto; }
+.public .face { border: 0; border-radius: var(--radius-md); background: linear-gradient(135deg, color-mix(in srgb, var(--color-no) 35%, transparent), color-mix(in srgb, var(--color-go) 30%, transparent)); }
+.public .face img { position: absolute; inset: 0; border-radius: inherit; }
+.public .camera { right: 8px; bottom: 8px; }
+.public h1 { font-size: clamp(1.75rem, 3.6vw, 2.75rem); }
+.public .invite { border-color: var(--color-perforation); border-left-style: dashed; border-left-width: 2px; padding-block: 2rem; }
 .public .kicker { color: var(--color-no); font-weight: 700; }
 .owner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .owner em { color: var(--color-no); font-style: normal; font-weight: 650; }
 .number { font: 800 1.375rem/1.2 var(--font-display); }
-.chemistry { display: flex; align-items: center; gap: var(--space-4); }
-.chemistry b { display: grid; place-items: center; flex: none; width: 4.5rem; height: 4.5rem; background: radial-gradient(circle at 32% 26%, var(--color-surface-active), var(--color-bg) 75%); border: 2px solid var(--color-go); border-radius: 50%; font: 800 1.125rem/1 var(--font-display); }
+.chemistry { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.chemistry app-score-orb { margin-block: 1rem 1.25rem; }
 .kicker { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-text-muted); }
 .title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); width: 100%; }
 .name { flex: 1 1 10rem; display: grid; gap: 2px; min-width: 0; }
@@ -50,10 +59,13 @@ code { margin-left: 4px; padding: 4px 8px; background: var(--color-bg); border-r
 @media (max-width: 900px) {
   .hero { grid-template-columns: minmax(0, 1fr); }
   .invite { border-left: 0; border-top: 1px solid var(--color-line); }
+  .public .invite { margin-inline: 24px; padding-inline: 0; border-left: 0; border-top: 2px dashed var(--color-perforation); }
 }
 @media (max-width: 640px) {
   .crew, .invite { padding: 1rem; }
   .avatar { width: 4rem; height: 4rem; }
+  .public .crew { min-height: 0; padding: 1.75rem 1.25rem 1.25rem; }
+  .public .avatar { position: relative; inset: auto; width: 6.5rem; height: 6.5rem; }
   .members { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .members strong { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 }

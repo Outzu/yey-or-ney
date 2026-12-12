@@ -4,13 +4,14 @@ import { LucideCalendar, LucideMapPin, LucideMessageSquare, LucideUsers } from '
 import type { PublicGroupData } from '@/domain/api';
 import { I18n } from '../core/i18n';
 import { ArtistFace } from './artist-face';
+import { GroupPosts } from './group-posts';
 import { Poster } from './poster';
 import { ScoreOrb } from './score-orb';
 
 /** Ce are în plus un grup public: evenimentele cu potrivirea ta, postările și gusturile membrilor. */
 @Component({
   selector: 'app-public-group',
-  imports: [ArtistFace, LucideCalendar, LucideMapPin, LucideMessageSquare, LucideUsers, Poster, RouterLink, ScoreOrb],
+  imports: [ArtistFace, GroupPosts, LucideCalendar, LucideMapPin, LucideMessageSquare, LucideUsers, Poster, RouterLink, ScoreOrb],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let g = group();
@@ -40,18 +41,7 @@ import { ScoreOrb } from './score-orb';
         <section aria-labelledby="postari">
           <h2 id="postari"><svg lucideMessageSquare [size]="20" aria-hidden="true"></svg> {{ t.postsTitle }}</h2>
           <p class="muted">{{ t.postsNote }}</p>
-          <ul class="posts">
-            @for (post of g.posts; track $index) {
-              <li class="panel">
-                <app-artist-face [artist]="post" />
-                <div>
-                  <p><strong>{{ post.name }}</strong> <small>· {{ t.demoTag }} · {{ i18n.fullDate(post.date) }}</small></p>
-                  @if (post.event; as event) { <p><a [routerLink]="['/evenimente', event.slug]">{{ event.title }}</a></p> }
-                  <p>{{ post.text[i18n.locale()] }}</p>
-                </div>
-              </li>
-            }
-          </ul>
+          <app-group-posts [posts]="g.posts" />
         </section>
       }
       @if (g.genres.length > 0) {
@@ -90,11 +80,8 @@ import { ScoreOrb } from './score-orb';
     .events .fit { color: var(--color-no); font-weight: 650; }
     .columns { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--space-5); }
     .columns > :only-child { grid-column: 1 / -1; }
-    .posts, .bars { display: grid; gap: var(--space-3); }
-    .posts li { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: var(--space-3); }
-    .posts div { display: grid; gap: var(--space-1); }
+    .bars { display: grid; gap: var(--space-3); }
     app-artist-face { border-radius: 50%; }
-    small { color: var(--color-text-muted); }
     .bars li { display: grid; grid-template-columns: 7rem 1fr; align-items: center; gap: var(--space-3); font-size: var(--text-sm); }
     .bars i { height: 10px; min-width: 6px; background: var(--gradient-brand); border-radius: var(--radius-pill); }
     .artists { display: grid; gap: var(--space-2); margin-top: var(--space-5); font-weight: 600; }
