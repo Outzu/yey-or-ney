@@ -13,11 +13,7 @@
     </nav>
     <div class="right">
       @if (user) {
-        <a class="round bell" routerLink="/notificari" [attr.aria-label]="t.notifications(user.unread)">
-          <svg lucideBell [size]="20" aria-hidden="true"></svg>
-          @if (user.unread > 0) { <span class="unread" aria-hidden="true">{{ user.unread > 9 ? '9+' : user.unread }}</span> }
-        </a>
-        <a class="round avatar" routerLink="/cont" [attr.aria-label]="t.account(user.name)">@if (user.photo) { <img [src]="user.photo" alt="" /> } @else { <svg lucideUser [size]="20" aria-hidden="true"></svg> }</a>
+        <app-user-menu [user]="user" />
       } @else {
         <a class="cta" routerLink="/cont">{{ t.signIn }}</a>
       }

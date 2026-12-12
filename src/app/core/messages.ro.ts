@@ -30,6 +30,7 @@ export const ro = {
     failed: 'Nu am putut salva alegerea. Încearcă din nou.',
     signIn: 'Intră în cont',
     account: (name: string) => `Contul tău, ${name}`,
+    profile: 'Profilul meu',
   },
   genres,
   verdict: { go: 'Yey', maybe: 'Maybe', no: 'Ney' },

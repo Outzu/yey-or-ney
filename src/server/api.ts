@@ -142,6 +142,7 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
       user: user
         ? {
             name: user.displayName,
+            handle: user.handle,
             photo: userPhoto(user),
             hasTaste: Object.keys(user.taste).length > 0,
             unread: (await feed()?.unread(user)) ?? 0,

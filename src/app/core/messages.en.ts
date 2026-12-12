@@ -25,6 +25,7 @@ export const en: Messages = {
     skip: 'Skip to content',
     failed: 'We could not save your choice. Try again.',
     signIn: 'Sign in',
+    profile: 'My profile',
     account: (name) => `Your account, ${name}`,
   },
   genres,

@@ -164,6 +164,11 @@ describe('coduri din puncte la vânzare', () => {
     expect(order.promo).toBe('PCT-TEST2345');
     expect(order.discount).toBe(Math.round(order.subtotal * 0.25));
 
+    await sales.remove(id, 'ana', 'general');
+    const fewer = (await sales.order(id, 'ana'))!;
+    expect(fewer.subtotal).toBe(order.subtotal / 2);
+    expect(fewer.discount).toBe(Math.round(fewer.subtotal * 0.25));
+
     await sales.pay(id, 'ana', { contact, news: false, method: 'demo' }, 'Bilete', 'ro');
     await sales.payDemo(id, 'ana', true);
     expect(used).toEqual([`PCT-TEST2345:${id}`]);

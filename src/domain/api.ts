@@ -12,7 +12,7 @@ export interface SessionData {
   fan: { id: string; name: string };
   fans: { id: string; name: string; artists: string[] }[];
   /** null pentru vizitatori, care folosesc fanii demo. */
-  user: { name: string; photo: string | null; hasTaste: boolean; unread: number } | null;
+  user: { name: string; handle: string; photo: string | null; hasTaste: boolean; unread: number } | null;
   signInOptions: SignInOption[];
 }
 

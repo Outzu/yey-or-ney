@@ -101,10 +101,12 @@ export class Sales {
     const known = await this.store.order(id);
     const count = Object.values(known?.items ?? {}).reduce((sum, quantity) => sum + quantity, 0);
     if (known && count === 1 && known.items[type]) return this.cancel(id, userId);
+    const code = known?.promo ?? '';
+    const reward = code && this.rewards ? await this.rewards.find(code, userId) : undefined;
     await this.change(id, userId, (state, order) => {
       removeTicket(state, id, type);
       const { items } = state.holds[id]!;
-      return { ...order, items, ...totals(saleOf(order.slug), items, order.promo) };
+      return { ...order, items, ...totals(withReward(saleOf(order.slug), code, reward), items, order.promo) };
     });
   }
 

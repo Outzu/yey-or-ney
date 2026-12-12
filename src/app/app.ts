@@ -1,19 +1,20 @@
 import { ChangeDetectionStrategy, Component, DOCUMENT, effect, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
-  LucideBell, LucideCalendarDays, LucideChevronRight, LucideCoins, LucideNewspaper, LucideMenu, LucideSettings, LucideSparkles, LucideUser, LucideUsers, LucideX,
+  LucideBell, LucideCalendarDays, LucideChevronRight, LucideCoins, LucideMenu, LucideNewspaper, LucideSettings, LucideSparkles, LucideUsers, LucideX,
 } from '@lucide/angular';
 import { I18n } from './core/i18n';
 import { Session } from './core/session';
 import { Logo } from './ui/logo';
 import { SiteFooter } from './ui/site-footer';
 import { TasteDialog } from './ui/taste-dialog';
+import { UserMenu } from './ui/user-menu';
 
 @Component({
   selector: 'app-root',
   imports: [
-    Logo, LucideBell, LucideCalendarDays, LucideChevronRight, LucideCoins, LucideNewspaper, LucideMenu, LucideSettings, LucideSparkles, LucideUser, LucideUsers, LucideX,
-    RouterLink, RouterLinkActive, RouterOutlet, SiteFooter, TasteDialog,
+    Logo, LucideBell, LucideCalendarDays, LucideChevronRight, LucideCoins, LucideMenu, LucideNewspaper, LucideSettings, LucideSparkles, LucideUsers, LucideX,
+    RouterLink, RouterLinkActive, RouterOutlet, SiteFooter, TasteDialog, UserMenu,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app.css',
