@@ -50,6 +50,9 @@ export const MAX_DRAFTS = 20;
 export const MAX_PUBLISHED = 20;
 export const MAX_DEMO_PUBLISHED = 2;
 export const MAX_DEMO_PUBLISHED_ALL = 30;
+/** Numele unui participant adăugat de mână în ciornă; fără el, id-ul. */
+const custom = (draft: Pick<DraftContent, 'performers'> | undefined, id: string) => draft?.performers?.find((one) => one.id === id)?.name ?? id;
+
 const DRAFT_ID = /^[a-f0-9]{24}$/;
 /** Câte păreri din feed pleacă spre Gemini la un rezumat. */
 const MAX_OPINIONS = 80;
@@ -374,7 +377,7 @@ export class Organizers {
     const found = clashes(sets, artists);
     return {
       id, draft: !!draft, real: !!event && !event.fictional && !event.published, title: (draft ?? event)!.title, sets,
-      names: Object.fromEntries(sets.map((set) => [set.artistId, artists.get(set.artistId)?.name ?? set.artistId])),
+      names: Object.fromEntries(sets.map((set) => [set.artistId, artists.get(set.artistId)?.name ?? custom(draft, set.artistId)])),
       started: sets.filter((set) => set.start <= wallClock(this.now())).map((set) => set.id),
       clashes: found, score: clashScore(found),
     };
@@ -396,7 +399,7 @@ export class Organizers {
     );
     return {
       ...found, id, draft: !!draft, title: (draft ?? event)!.title, city: (draft ?? event)!.city,
-      artists: found.artists.map(({ artistId, reach }) => ({ name: artists.get(artistId)?.name ?? artistId, reach })),
+      artists: found.artists.map(({ artistId, reach }) => ({ name: artists.get(artistId)?.name ?? custom(draft, artistId), reach })),
     };
   }
 

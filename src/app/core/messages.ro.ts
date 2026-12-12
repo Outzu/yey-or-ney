@@ -80,6 +80,7 @@ export const ro = {
     unverified: 'Date încă neverificate pe site-ul oficial. Orele și restul artiștilor lipsesc.',
     ended: 'S-a terminat',
     from: 'Bilete de la',
+    freeEntry: 'Intrare liberă',
     matchLabel: 'potrivire',
     plusFees: '+ taxe',
     noPrice: 'Preț pe site',

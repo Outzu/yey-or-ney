@@ -76,6 +76,7 @@ export const en: Messages = {
     unverified: 'Not yet checked against the official site. Times and other artists are missing.',
     ended: 'Ended',
     from: 'Tickets from',
+    freeEntry: 'Free entry',
     matchLabel: 'match',
     plusFees: '+ fees',
     noPrice: 'Price on site',

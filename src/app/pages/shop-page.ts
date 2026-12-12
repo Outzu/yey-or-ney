@@ -59,7 +59,7 @@ const ASK_EVERY = 2500;
                       <small [class.few]="type.available > 0 && type.available <= 10">{{ t.left(type.available) }}</small>
                     </div>
                     <div class="stub">
-                      <span class="price">{{ i18n.money(type.price) }}</span>
+                      <span class="price">{{ type.price ? i18n.money(type.price) : t.free }}</span>
                       <button class="add" type="button" [attr.aria-label]="t.addType(type.name[i18n.locale()])" [disabled]="full(type)" (click)="add(type.id, 1)"><svg lucidePlus [size]="15" aria-hidden="true"></svg> {{ t.add }}</button>
                       <i class="barcode" aria-hidden="true"></i>
                     </div>

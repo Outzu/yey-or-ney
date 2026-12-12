@@ -58,6 +58,10 @@ export interface DraftContent {
   chat?: ChatLine[];
   /** Tipurile de bilet cu care se publică; fără ele, un singur tip la prețul și capacitatea planului. */
   tickets?: TicketPlan[];
+  /** Intrare liberă: un singur tip de bilet, la 0 lei; fanii tot își rezervă locul. */
+  free?: true;
+  /** Participanți adăugați de mână, care nu sunt în catalogul nostru; seturile îi numesc prin id. */
+  performers?: Performer[];
   /** Tipul evenimentului; fără el, muzică. */
   kind?: EventKind;
   /** Numele sub care apare organizatorul și, opțional, brandul care prezintă evenimentul. */
@@ -81,6 +85,9 @@ export const TICKET_KINDS = ['pass', 'day', 'weekend'] as const;
 /** Un tip de bilet construit de organizator: abonament, o zi sau weekend. Prețul e în lei. */
 export interface TicketPlan { id: string; name: string; kind: (typeof TICKET_KINDS)[number]; price: number; capacity: number; details?: string }
 export const BUYER_LIMITS = [1, 2, 4, 6] as const;
+export interface Performer { id: string; name: string }
+/** Id-urile participanților adăugați de mână; niciun artist din catalog nu începe cu „x-”. */
+export const PERFORMER_ID = /^x-[a-z0-9]{4,12}$/;
 
 export interface Attendance { low: number; mid: number; high: number }
 export interface PriceTier { label: string; price: number }
@@ -88,7 +95,7 @@ export interface PriceTier { label: string; price: number }
 export const DRAFT_LIMITS = {
   title: 80, description: 1200, city: 40, venue: 80, stage: 40, capacity: 200_000, price: 10_000,
   days: 4, sets: 60, budget: 12, label: 60, amount: 100_000_000, ideas: 8, idea: 200, setMinutes: 360,
-  tiers: 3, tier: 30, chat: 40, chatLine: 1500, tickets: 6, ticket: 30, ticketDetails: 120, organizer: 60, rules: 2000,
+  tiers: 3, tier: 30, chat: 40, chatLine: 1500, tickets: 6, ticket: 30, ticketDetails: 120, organizer: 60, rules: 2000, performers: 30, performer: 60,
 } as const;
 
 /** Cât poate scrie organizatorul într-un mesaj către asistent. */
@@ -135,12 +142,21 @@ export function parseDraft(body: unknown, artistExists: (id: string) => boolean)
   if (saleStart !== undefined && !isLocalTime(saleStart)) return 'invalid';
   if (b['maxPerBuyer'] != null && !maxPerBuyer) return 'invalid';
 
+  const performers = b['performers'] == null ? [] : list(b['performers'], L.performers, (item): Performer | undefined => {
+    const { id } = fields(item);
+    const name = text(fields(item)['name'], L.performer);
+    return name && typeof id === 'string' && PERFORMER_ID.test(id) ? { id, name } : undefined;
+  });
+  if (!performers || new Set(performers.map((one) => one.id)).size !== performers.length) return 'invalid';
+  const known = (id: string) => performers.some((one) => one.id === id) || artistExists(id);
+  if (b['free'] != null && typeof b['free'] !== 'boolean') return 'invalid';
+
   const sets = list(b['sets'], L.sets, (item): ProgramSet | undefined => {
     const s = fields(item);
     const stage = text(s['stage'], L.stage);
     const { id, artistId, start, end } = s;
     if (!stage || typeof id !== 'string' || !/^[\w-]{1,24}$/.test(id)) return undefined;
-    if (typeof artistId !== 'string' || !artistExists(artistId) || !isLocalTime(start) || !isLocalTime(end)) return undefined;
+    if (typeof artistId !== 'string' || !known(artistId) || !isLocalTime(start) || !isLocalTime(end)) return undefined;
     const day = programDay({ start });
     const minutes = realMinutes({ start, end });
     if (day < startDate || day > lastDay || minutes <= 0 || minutes > L.setMinutes) return undefined;
@@ -204,6 +220,9 @@ export function parseDraft(body: unknown, artistExists: (id: string) => boolean)
   return {
     title, description, city, venue, startDate, capacity, price, sets, budget, sponsors, tips,
     ...(chat?.length && { chat }), ...(tickets?.length && { tickets }),
+    ...(b['free'] === true && { free: true as const }),
+    // Rămân doar participanții care chiar apar în program.
+    ...(performers.some((one) => sets.some((set) => set.artistId === one.id)) && { performers: performers.filter((one) => sets.some((set) => set.artistId === one.id)) }),
     ...(kind && { kind }), ...(organizer && { organizer }), ...(partner && { partner }), ...(rules && { rules }),
     ...(endDate && endDate > startDate && { endDate }), ...(saleStart && { saleStart }), ...(maxPerBuyer && { maxPerBuyer }),
     ...(typeof b['photo'] === 'string' && /^[0-9a-f]{8}$/.test(b['photo']) && { photo: b['photo'] }),

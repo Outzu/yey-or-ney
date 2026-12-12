@@ -86,6 +86,7 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
             <p class="muted small">{{ t.estimates }}</p>
             <div class="fields">
               @for (field of fields; track field.key) {
+                @if (!(p.free && field.key === 'price')) {
                 <div [class.wide]="field.key === 'title'">
                   <label [for]="'f-' + field.key">{{ t.fields[field.key] }}</label>
                   <input
@@ -94,6 +95,7 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
                     (change)="setField(field, $any($event.target))"
                   />
                 </div>
+                }
               }
               <div>
                 <label for="f-endDate">{{ b.endDate }}</label>
@@ -131,23 +133,36 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
                 </li>
               } @empty { <li class="muted">{{ t.noSets }}</li> }
             </ul>
+            @if ((p.kind ?? 'music') === 'music') {
+              <div class="row">
+                <label class="visually-hidden" for="new-artist">{{ t.pick }}</label>
+                <select #artist id="new-artist" class="field">
+                  <option value="">{{ t.pick }}</option>
+                  @for (option of artists(); track option.id) { <option [value]="option.id">{{ option.name }}</option> }
+                </select>
+                <button class="button" type="button" [disabled]="p.sets.length >= limits.sets" (click)="addSet(artist.value); artist.value = ''">{{ t.addSet }}</button>
+              </div>
+            }
             <div class="row">
-              <label class="visually-hidden" for="new-artist">{{ t.pick }}</label>
-              <select #artist id="new-artist" class="field">
-                <option value="">{{ t.pick }}</option>
-                @for (option of artists(); track option.id) { <option [value]="option.id">{{ option.name }}</option> }
-              </select>
-              <button class="button" type="button" [disabled]="p.sets.length >= limits.sets" (click)="addSet(artist.value); artist.value = ''">{{ t.addSet }}</button>
+              <label class="visually-hidden" for="new-performer">{{ b.performer[p.kind ?? 'music'] }}</label>
+              <input #performer id="new-performer" class="field" type="text" [maxLength]="limits.performer" [placeholder]="b.performer[p.kind ?? 'music']" (keydown.enter)="$event.preventDefault(); addPerformer(performer.value); performer.value = ''" />
+              <button class="button" type="button" [disabled]="p.sets.length >= limits.sets" (click)="addPerformer(performer.value); performer.value = ''">{{ b.addPerformer }}</button>
             </div>
+            <p class="small muted">{{ b.performerNote[(p.kind ?? 'music') === 'music' ? 'music' : 'other'] }}</p>
             <h4>{{ live().editor }}</h4>
             <app-site-editor [site]="p.site" [city]="p.city" (changed)="patch({ site: $event })" />
             <h4>{{ b.tickets }}</h4>
+            <label class="eb-check">
+              <input type="checkbox" [checked]="!!p.free" (change)="setFree($any($event.target).checked)" />
+              <span><strong>{{ b.freeEntry }}</strong> <small class="muted">{{ b.freeEntryNote }}</small></span>
+            </label>
+            @if (!p.free) {
             <p class="small muted">{{ b.ticketsLead }}</p>
             <ul class="tix">
               @for (ticket of p.tickets ?? []; track ticket.id) {
                 <li>
                   <input class="field" type="text" [attr.aria-label]="b.ticketName" [value]="ticket.name" [maxLength]="limits.ticket" (change)="patchTicket(ticket.id, { name: $any($event.target).value })" />
-                  <select class="field" [attr.aria-label]="b.ticketKind" [value]="ticket.kind" (change)="patchTicket(ticket.id, { kind: $any($event.target).value })">
+                  <select class="field" [attr.aria-label]="b.ticketKind" [value]="ticket.kind" [disabled]="!p.endDate" [title]="p.endDate ? b.ticketKind : b.oneDayKinds" (change)="patchTicket(ticket.id, { kind: $any($event.target).value })">
                     @for (kind of kinds; track kind) { <option [value]="kind" [selected]="kind === ticket.kind">{{ b.ticketKinds[kind] }}</option> }
                   </select>
                   <input class="field" type="number" min="0" [attr.aria-label]="b.ticketPrice" [title]="b.ticketPrice" [value]="ticket.price" (change)="patchTicket(ticket.id, { price: whole($any($event.target).value) })" />
@@ -162,7 +177,9 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
               <button class="button" type="button" [disabled]="(p.tickets?.length ?? 0) >= limits.tickets" (click)="addTicket()">{{ b.addTicket }}</button>
               @if (!p.tickets?.length && p.prices?.length) { <button class="button" type="button" (click)="ticketsFromTiers()">{{ b.fromTiers }}</button> }
             </div>
+            }
             <div class="fields">
+              @if (!p.free) {
               <div>
                 <label for="f-saleStart">{{ b.saleStart }}</label>
                 <input id="f-saleStart" class="field" type="datetime-local" [value]="p.saleStart ?? ''" (change)="patch({ saleStart: $any($event.target).value.slice(0, 16) })" />
@@ -174,6 +191,7 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
                 </select>
               </div>
               <p class="wide small muted">{{ b.saleStartHint }}</p>
+              }
               <div class="wide">
                 <label for="f-rules">{{ b.rules }}</label>
                 <textarea id="f-rules" class="field" rows="4" [maxLength]="limits.rules" [placeholder]="b.rulesHint" [value]="p.rules ?? ''" (change)="patch({ rules: $any($event.target).value })"></textarea>
@@ -353,7 +371,7 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
               @for (tier of p.prices ?? []; track $index) {
                 <div [class.go]="tier.price === p.price"><span class="muted small">{{ tier.label }}</span><strong>{{ tier.price ? i18n.money(tier.price * 100) : b.free }}</strong></div>
               } @empty {
-                <div class="go"><span class="muted small">{{ b.priceNow }}</span><strong>{{ p.price ? i18n.money(p.price * 100) : b.free }}</strong></div>
+                <div class="go"><span class="muted small">{{ b.priceNow }}</span><strong>{{ p.price && !p.free ? i18n.money(p.price * 100) : b.free }}</strong></div>
               }
             </div>
             @if (p.prices?.length) { <p class="small muted">{{ b.priceNote }}</p> }
@@ -503,7 +521,10 @@ export class OrganizerBuilderPage {
   protected readonly dirty = signal(false);
   protected readonly aiMessage = signal('');
   protected readonly message = signal('');
-  protected readonly names = computed<ArtistNames>(() => Object.fromEntries(this.artists().map(({ id, name }) => [id, name])));
+  protected readonly names = computed<ArtistNames>(() => Object.fromEntries([
+    ...this.artists().map(({ id, name }) => [id, name]),
+    ...(this.plan()?.performers ?? []).map(({ id, name }) => [id, name]),
+  ]));
 
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
@@ -545,7 +566,7 @@ export class OrganizerBuilderPage {
       { key: 'place', ok: !!plan.city.trim() && !!placeOf(plan) },
       { key: 'date', ok: plan.startDate > today },
       { key: 'artists', ok: plan.sets.length > 0 },
-      { key: 'tickets', ok: ticketsOf(plan).length > 0 },
+      { key: 'tickets', ok: !!plan.free || ticketsOf(plan).length > 0 },
       { key: 'photo', ok: !!plan.photo },
     ];
   });
@@ -687,7 +708,10 @@ export class OrganizerBuilderPage {
   /** Ultima zi nu poate fi înaintea primei; egală cu ea înseamnă eveniment de o zi. */
   protected setEnd(day: string) {
     const plan = this.plan();
-    if (plan) this.patch({ endDate: day > plan.startDate ? day : '' });
+    if (!plan) return;
+    const many = day > plan.startDate;
+    // La un eveniment de o zi nu au sens biletele „de o zi” sau „de weekend”.
+    this.patch({ endDate: many ? day : '', ...(!many && plan.tickets && { tickets: plan.tickets.map((ticket) => ({ ...ticket, kind: 'pass' as const })) }) });
   }
 
   protected patch(changes: Partial<DraftContent>) {
@@ -704,6 +728,31 @@ export class OrganizerBuilderPage {
   }
 
   /** Setul nou vine după ultimul, pe aceeași scenă. */
+  /** Intrarea liberă scoate tipurile de bilet cu preț; capacitatea rămâne numărul de locuri. */
+  protected setFree(free: boolean) {
+    const plan = this.plan();
+    if (!plan) return;
+    const next = { ...plan };
+    delete next.free;
+    if (free) delete next.tickets;
+    this.change(free ? { ...next, free: true } : next);
+  }
+
+  /** Un participant care nu e în catalog: îl ținem în plan, cu un id al lui, și îi facem un set. */
+  protected addPerformer(raw: string) {
+    const plan = this.plan();
+    const name = raw.trim().slice(0, DRAFT_LIMITS.performer);
+    if (!plan || !name || plan.sets.length >= DRAFT_LIMITS.sets) return;
+    const listed = this.artists().find((one) => one.name.toLowerCase() === name.toLowerCase());
+    if (listed) return this.addSet(listed.id);
+    const mine = plan.performers ?? [];
+    const same = mine.find((one) => one.name.toLowerCase() === name.toLowerCase());
+    if (!same && mine.length >= DRAFT_LIMITS.performers) return;
+    const id = same?.id ?? `x-${Math.random().toString(36).slice(2, 10).padEnd(6, '0')}`;
+    if (!same) this.patch({ performers: [...mine, { id, name }] });
+    this.addSet(id);
+  }
+
   protected addSet(artistId: string) {
     const plan = this.plan()!;
     if (!artistId) return;

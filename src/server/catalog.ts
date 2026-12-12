@@ -10,8 +10,11 @@ import { freshPublished, publishedRecords } from './published';
 
 const artists: ReadonlyMap<string, Artist> = new Map(ARTISTS.map((a) => [a.id, a]));
 
+/** Catalogul nostru, plus participanții adăugați de mână la evenimentele publicate. */
 export async function getArtists(): Promise<ReadonlyMap<string, Artist>> {
-  return artists;
+  await freshPublished();
+  const extra = publishedRecords().flatMap((record) => record.artists ?? []);
+  return extra.length ? new Map([...artists, ...extra.map((artist) => [artist.id, artist] as const)]) : artists;
 }
 
 const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' });

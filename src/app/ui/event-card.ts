@@ -42,7 +42,7 @@ import { ScoreOrb } from './score-orb';
       <div class="stub">
         @if (session.scored()) { <app-score-orb [score]="e.score" [verdict]="e.verdict" /> }
         <p class="price">
-          @if (e.price; as price) { <small>{{ t.from }}</small>{{ i18n.amount(price) }}@if (price.plusFees) { <small>{{ t.plusFees }}</small> } }
+          @if (e.price; as price) { @if (price.amount === 0) { {{ t.freeEntry }} } @else { <small>{{ t.from }}</small>{{ i18n.amount(price) }}@if (price.plusFees) { <small>{{ t.plusFees }}</small> } } }
           @else { <small>{{ t.noPrice }}</small> }
         </p>
       </div>

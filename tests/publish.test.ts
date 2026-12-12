@@ -166,3 +166,29 @@ describe('câmpurile de prezentare și regulile vânzării', () => {
     expect(reserve(sale, state(), 'o1', 'u', { a: 2 }, 1000).items).toEqual({ a: 2 });
   });
 });
+
+describe('intrare liberă și participanți adăugați de mână', () => {
+  it('intrarea liberă se publică fără vânzare: nimic de cumpărat sau de rezervat', () => {
+    const read = parseDraft({ ...draft(), free: true, tickets, capacity: 0 }, () => true) as DraftContent;
+    expect(ticketsOf(read)).toEqual([]);
+    const made = toPublished(read, 'x', '2027-01-01');
+    if (typeof made === 'string') throw new Error(made);
+    expect(made.sale).toBeUndefined();
+    expect(made.event.price).toEqual({ amount: 0, currency: 'RON' });
+    expect(toPublished({ ...read, free: undefined, tickets: undefined }, 'x', '2027-01-01')).toBe('no-tickets');
+  });
+
+  it('participanții de mână trec de validare doar dacă sunt declarați și primesc id unic la publicare', () => {
+    const set = { id: 'c', artistId: 'x-abcd12', stage: 'Mare', start: '2027-06-05T18:00', end: '2027-06-05T19:00' };
+    const none = (id: string) => id === 'coma' || id === 'ian';
+    expect(parseDraft({ ...draft(), sets: [set] }, none)).toBe('invalid');
+    expect(parseDraft({ ...draft(), sets: [set], performers: [{ id: 'coma', name: 'Fals' }] }, none)).toBe('invalid');
+    const read = parseDraft({ ...draft(), sets: [set], performers: [{ id: 'x-abcd12', name: 'Teo' }, { id: 'x-nefolosit', name: 'Altul' }] }, none) as DraftContent;
+    expect(read.performers).toEqual([{ id: 'x-abcd12', name: 'Teo' }]);
+    const made = toPublished(read, 'seara-abc', '2027-01-01');
+    if (typeof made === 'string') throw new Error(made);
+    expect(made.artists).toEqual([{ id: 'u-seara-abc-1', name: 'Teo', genres: [], similar: [] }]);
+    expect(made.event.lineup).toEqual([{ artistId: 'u-seara-abc-1' }]);
+    expect(made.event.sets[0]!.artistId).toBe('u-seara-abc-1');
+  });
+});

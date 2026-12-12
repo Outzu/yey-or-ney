@@ -1,7 +1,7 @@
 import { SALES } from '@/data/sales';
 import type { Site } from '@/domain/live';
 import type { Sale } from '@/domain/sales';
-import type { EventRecord } from '@/domain/types';
+import type { Artist, EventRecord } from '@/domain/types';
 import { accounts } from './accounts';
 import { firestore } from './accounts/firebase';
 import { env } from './env';
@@ -13,9 +13,11 @@ export interface PublishedRecord {
   ownerId: string;
   draftId: string;
   event: EventRecord;
-  sale: Sale;
+  sale?: Sale;
   site?: Site;
   publishedAt: string;
+  /** Participanții adăugați de mână de organizator; intră în catalog cât e evenimentul publicat. */
+  artists?: Artist[];
   /** Adresa imaginii încărcate de organizator, dacă are una. */
   photo?: string;
 }
@@ -99,4 +101,7 @@ export const draftPhotoUrl = (draftId: string, version: string) => `/api/organiz
 export const saleFor = (slug: string): Sale | undefined =>
   Object.hasOwn(SALES, slug) ? SALES[slug] : publishedRecord(slug)?.sale;
 export const onSale = (slug: string) => !!saleFor(slug);
-export const allSales = (): [string, Sale][] => [...Object.entries(SALES), ...publishedRecords().map((record) => [record.slug, record.sale] as [string, Sale])];
+export const allSales = (): [string, Sale][] => [
+  ...Object.entries(SALES),
+  ...publishedRecords().flatMap((record) => (record.sale ? [[record.slug, record.sale] as [string, Sale]] : [])),
+];
