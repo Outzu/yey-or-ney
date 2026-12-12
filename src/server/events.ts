@@ -25,7 +25,7 @@ import { buildPersonalPlan, groupByDay, type ScoredSet } from '@/domain/schedule
 import { fold } from '@/domain/text';
 import type { EventRecord, Genre, Taste } from '@/domain/types';
 import { dayOf, findEvent, getArtists, hasEnded, listAllEvents, listUpcomingEvents } from './catalog';
-import { eventPhoto } from './photos';
+import { artistPhoto, eventPhoto } from './photos';
 
 const TOP_ARTISTS = 3;
 
@@ -210,6 +210,7 @@ export async function getEventDetails(
   const toRow = (set: ScoredSet): SetRow => ({
     key: key(set),
     artist: name(set.artistId),
+    photo: artistPhoto(set.artistId),
     stage: set.stage,
     start: set.start,
     end: set.end,
@@ -231,6 +232,7 @@ export async function getEventDetails(
     description: event.description ?? null,
     artists: match.artists.map(({ artistId, score, reason }) => ({
       name: name(artistId),
+      photo: artistPhoto(artistId),
       score,
       verdict: verdictFor(score),
       reason,

@@ -15,6 +15,7 @@ import { I18n } from '../core/i18n';
       <span class="liquid"><i></i><i></i><em></em><em></em><em></em></span>
       <span class="skin back"></span>
       <span class="skin"></span>
+      <span class="shade"></span>
       <span class="glass"></span>
       <b></b>
     </span>
@@ -43,13 +44,20 @@ import { I18n } from '../core/i18n';
         0 0 calc(var(--s) * 0.42) color-mix(in srgb, var(--verdict) calc(var(--pct) * 0.55%), transparent),
         0 calc(var(--s) * 0.12) calc(var(--s) * 0.26) rgb(0 0 0 / 0.55);
     }
-    /* Globul se poate apuca și roti; lichidul rămâne în urmă și se leagănă până se liniștește. */
-    .orb { cursor: grab; user-select: none; -webkit-tap-highlight-color: transparent; transform: perspective(calc(var(--s) * 5)) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)); }
+    /* Globul e o sferă: când îl învârți, sticla stă pe loc sub lumină, iar petele de pe ea se rotesc. */
+    .orb { cursor: grab; user-select: none; -webkit-tap-highlight-color: transparent; }
     .orb.held { cursor: grabbing; }
     :host(.large) .orb, :host(.mixed) .orb { touch-action: none; }
     .liquid, .skin, .glass, b { position: absolute; inset: 0; border-radius: 50%; }
     .liquid { overflow: hidden; rotate: var(--slosh, 0deg); }
-    .skin { translate: calc(var(--ty, 0deg) / 1deg * 0.6%) calc(var(--tx, 0deg) / -1deg * 0.6%); }
+    /* Fața sferei merge după mână, spatele invers și mai încet: de aici vine adâncimea. */
+    .skin { background-position: calc(var(--s) * var(--px, 0)) calc(var(--s) * var(--py, 0)); }
+    .skin.back { background-position: calc(var(--s) * var(--px, 0) * -0.55) calc(var(--s) * var(--py, 0) * -0.55); }
+    .liquid i { translate: calc(var(--push, 0) * 1%) 0; }
+    .shade {
+      position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+      background: radial-gradient(circle at calc(50% + var(--lx, 0) * 1%) calc(42% + var(--ly, 0) * 1%), transparent 46%, rgb(0 0 0 / 0.42) 100%);
+    }
     .glass, b { pointer-events: none; }
     i {
       position: absolute; left: -50%; width: 200%; aspect-ratio: 1; border-radius: 40%;
@@ -131,34 +139,48 @@ export class ScoreOrb {
     inject(DestroyRef).onDestroy(() => cancelAnimationFrame(this.frame));
   }
 
-  /** Trasul înclină globul și împinge lichidul; la eliberare, amândouă revin ca un arc. */
+  /**
+   * Trasul învârte sfera: petele de pe sticlă se rostogolesc, lichidul rămâne în urmă și se leagănă.
+   * La eliberare sfera mai merge din inerție, apoi se oprește.
+   */
   protected grab(down: PointerEvent, orb: HTMLElement) {
     // Pe telefon, globurile mici din liste lasă degetul să deruleze pagina.
     if (down.pointerType === 'touch' && !this.large() && this.verdict()) return;
     if (down.button !== 0) return;
     cancelAnimationFrame(this.frame);
     const read = (name: string) => Number.parseFloat(orb.style.getPropertyValue(name)) || 0;
-    const state = { tx: read('--tx'), ty: read('--ty'), slosh: read('--slosh'), vx: 0, vy: 0, vs: 0 };
+    // px, py: cât s-a rotit sfera, în diametre; slosh: înclinarea lichidului, în grade.
+    const state = { px: read('--px'), py: read('--py'), slosh: read('--slosh'), vx: 0, vy: 0, vs: 0 };
+    const size = orb.offsetWidth || 1;
     const clamp = (value: number, most: number) => Math.max(-most, Math.min(most, value));
     const paint = () => {
-      orb.style.setProperty('--tx', `${state.tx.toFixed(2)}deg`);
-      orb.style.setProperty('--ty', `${state.ty.toFixed(2)}deg`);
+      orb.style.setProperty('--px', state.px.toFixed(4));
+      orb.style.setProperty('--py', state.py.toFixed(4));
       orb.style.setProperty('--slosh', `${state.slosh.toFixed(2)}deg`);
+      // Lichidul e împins în lateral, iar umbra sferei se mută puțin spre partea din care vine mișcarea.
+      orb.style.setProperty('--push', (state.slosh * 0.12).toFixed(2));
+      orb.style.setProperty('--lx', clamp(state.vx * 4, 9).toFixed(2));
+      orb.style.setProperty('--ly', clamp(state.vy * 4, 9).toFixed(2));
     };
     let { clientX: x, clientY: y } = down;
     let travelled = 0;
+    let at = performance.now();
     orb.setPointerCapture(down.pointerId);
     orb.classList.add('held');
 
     const move = (event: PointerEvent) => {
-      const [dx, dy] = [event.clientX - x, event.clientY - y];
-      [x, y] = [event.clientX, event.clientY];
-      travelled += Math.abs(dx) + Math.abs(dy);
-      state.ty = clamp(state.ty + dx * 0.7, 40);
-      state.tx = clamp(state.tx - dy * 0.7, 40);
-      // Lichidul e împins de mișcare, nu de poziție.
-      state.slosh = clamp(state.slosh + dx * 0.9, 55);
-      state.vs = dx * 30;
+      const [dx, dy] = [(event.clientX - x) / size, (event.clientY - y) / size];
+      const now = performance.now();
+      const dt = Math.max(0.008, (now - at) / 1000);
+      [x, y, at] = [event.clientX, event.clientY, now];
+      travelled += (Math.abs(dx) + Math.abs(dy)) * size;
+      state.px += dx;
+      state.py += dy;
+      // Viteza în diametre pe secundă, netezită, ca aruncarea să nu depindă de ultimul eveniment.
+      state.vx = state.vx * 0.5 + (dx / dt) * 0.5;
+      state.vy = state.vy * 0.5 + (dy / dt) * 0.5;
+      state.slosh = clamp(state.slosh + dx * 70, 55);
+      state.vs = clamp(dx / dt, 6) * 40;
       paint();
     };
     const release = () => {
@@ -168,25 +190,28 @@ export class ScoreOrb {
       orb.classList.remove('held');
       // Globul stă adesea într-un link: după un tras, clicul nu mai deschide pagina.
       if (travelled > 6) addEventListener('click', (click) => { click.preventDefault(); click.stopPropagation(); }, { capture: true, once: true });
+      state.vx = clamp(state.vx, 6);
+      state.vy = clamp(state.vy, 6);
       let last = performance.now();
       const settle = (now: number) => {
-        // Pași mici și egali, ca arcul să se poarte la fel și când browserul desenează rar.
+        // Pași mici și egali, ca mișcarea să fie la fel și când browserul desenează rar.
         let left = Math.min(0.25, (now - last) / 1000);
         last = now;
         while (left > 0) {
           const dt = Math.min(1 / 60, left);
           left -= dt;
           const frames = dt * 60;
-          // Sticla revine repede și fără să tremure; lichidul se mai leagănă de câteva ori.
-          state.vx = (state.vx - state.tx * 90 * dt) * 0.86 ** frames;
-          state.vy = (state.vy - state.ty * 90 * dt) * 0.86 ** frames;
-          state.vs = (state.vs - state.slosh * 70 * dt) * 0.965 ** frames;
-          state.tx += state.vx * dt;
-          state.ty += state.vy * dt;
+          const before = state.vx;
+          state.vx *= 0.955 ** frames;
+          state.vy *= 0.955 ** frames;
+          state.px += state.vx * dt;
+          state.py += state.vy * dt;
+          // Lichidul e tras de sferă cât ea încetinește, apoi se mai leagănă de câteva ori.
+          state.vs = (state.vs - state.slosh * 70 * dt + (before - state.vx) * 260) * 0.965 ** frames;
           state.slosh = clamp(state.slosh + state.vs * dt, 60);
         }
-        const still = [state.tx, state.ty, state.slosh, state.vx / 20, state.vy / 20, state.vs / 20].every((value) => Math.abs(value) < 0.05);
-        if (still) state.tx = state.ty = state.slosh = 0;
+        const still = [state.slosh, state.vs / 20, state.vx * 5, state.vy * 5].every((value) => Math.abs(value) < 0.05);
+        if (still) state.slosh = state.vx = state.vy = state.vs = 0;
         paint();
         if (!still) this.frame = requestAnimationFrame(settle);
       };

@@ -61,7 +61,7 @@
       <h3>{{ i18n.day(day.day) }}</h3>
       <ol>
         @for (set of day.sets; track set.key) {
-          <li appSetRow [artist]="set.artist" [score]="set.score" [verdict]="set.verdict" [time]="time(set)" [inPlan]="true">{{ set.stage }}</li>
+          <li appSetRow [artist]="set.artist" [photo]="set.photo" [score]="set.score" [verdict]="set.verdict" [time]="time(set)" [inPlan]="true">{{ set.stage }}</li>
         }
       </ol>
     }
@@ -69,7 +69,7 @@
       <h3>{{ t.missed }}</h3>
       <ul>
         @for (set of e.missed; track set.key) {
-          <li appSetRow [artist]="set.artist" [score]="set.score" [verdict]="set.verdict" [time]="time(set)">{{ t.clash(set.clashesWith ?? '') }}</li>
+          <li appSetRow [artist]="set.artist" [photo]="set.photo" [score]="set.score" [verdict]="set.verdict" [time]="time(set)">{{ t.clash(set.clashesWith ?? '') }}</li>
         }
       </ul>
     }
@@ -83,7 +83,7 @@
         <h3>{{ i18n.day(day.day) }}</h3>
         <ol>
           @for (set of day.sets; track set.key) {
-            <li appSetRow [artist]="set.artist" [score]="set.score" [verdict]="set.verdict" [time]="time(set)" [inPlan]="set.inPlan">
+            <li appSetRow [artist]="set.artist" [photo]="set.photo" [score]="set.score" [verdict]="set.verdict" [time]="time(set)" [inPlan]="set.inPlan">
               <span>{{ set.stage }}</span>
               @if (session.scored() && set.inPlan) { <span>{{ t.inPlan }}</span> }
             </li>
@@ -94,7 +94,7 @@
       <h2 id="artisti">{{ t.lineup }}</h2>
       <ul class="lineup">
         @for (artist of e.artists; track artist.name) {
-          <li appSetRow [artist]="artist.name" [score]="artist.score" [verdict]="artist.verdict">
+          <li appSetRow [artist]="artist.name" [photo]="artist.photo" [score]="artist.score" [verdict]="artist.verdict">
             @if (session.scored()) { <span>{{ i18n.reason(artist.reason) }}</span> }
             @if (artist.day) { <span>{{ i18n.day(artist.day) }}</span> }
           </li>

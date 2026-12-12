@@ -118,6 +118,7 @@ export interface EventCardData {
 export interface SetRow {
   key: string;
   artist: string;
+  photo: string | null;
   stage: string;
   start: string;
   end: string;
@@ -134,6 +135,7 @@ export interface ScheduleDay {
 
 export interface ArtistRow {
   name: string;
+  photo: string | null;
   score: number;
   verdict: Verdict;
   reason: Reason;
