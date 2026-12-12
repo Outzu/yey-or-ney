@@ -13,7 +13,7 @@ import { liveTexts } from '../core/live-texts';
 import { addTiles, esc, loadLeaflet } from '../ui/leaflet';
 import { SignInPanel } from '../ui/sign-in-panel';
 
-interface Layers { L: typeof Leaflet; map: Leaflet.Map; site: Leaflet.LayerGroup; heat: Leaflet.LayerGroup; roads: Leaflet.LayerGroup; friends: Leaflet.LayerGroup }
+interface Layers { L: typeof Leaflet; map: Leaflet.Map; site: Leaflet.LayerGroup; heat: HTMLCanvasElement; roads: Leaflet.LayerGroup; friends: Leaflet.LayerGroup }
 
 /** Stilurile sunt globale (prefix yn-live) pentru că Leaflet își creează singur elementele. */
 @Component({
@@ -87,7 +87,8 @@ interface Layers { L: typeof Leaflet; map: Leaflet.Map; site: Leaflet.LayerGroup
     .yn-live { height: min(68dvh, 36rem); border: 1px solid var(--color-line); border-radius: 22px; }
     .yn-live.leaflet-container { background: #0e0f1a; font-family: var(--font-body); }
     .yn-live .leaflet-tile-pane { filter: invert(1) grayscale(1) brightness(0.95) contrast(0.95) sepia(0.6) hue-rotate(200deg) saturate(2.2); }
-    .yn-live .leaflet-heat-pane { filter: blur(9px); mix-blend-mode: screen; }
+    .yn-live .leaflet-heat-pane { pointer-events: none; }
+    .yn-live-heat { position: absolute; top: 0; left: 0; }
     .yn-live .leaflet-control-attribution { background: var(--color-bg); color: var(--color-text-muted); }
     .yn-live .leaflet-control-attribution a { color: var(--color-text); }
     .yn-live-tag, .yn-live-views { position: absolute; top: 12px; z-index: 500; display: flex; align-items: center; gap: 8px; }
@@ -124,7 +125,7 @@ interface Layers { L: typeof Leaflet; map: Leaflet.Map; site: Leaflet.LayerGroup
     .yn-live-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; }
     .yn-live-legend li { display: flex; align-items: center; gap: 6px; }
     .yn-live-legend i { width: 12px; height: 12px; border-radius: 50%; }
-    .yn-live-legend .heat { background: radial-gradient(#ffd27a, #ff4d8d 55%, #7a3cff); }
+    .yn-live-legend .heat { width: 46px; border-radius: 6px; background: linear-gradient(90deg, #22c55e, #facc15, #ef4444); }
     .yn-live-legend .road { background: var(--color-maybe); }
     .yn-live-legend .friend { background: var(--color-go); }
     @media (max-width: 720px) {
@@ -174,9 +175,12 @@ export class LivePage {
       if (destroyRef.destroyed) return;
       const map = L.map(this.element().nativeElement);
       addTiles(L, map);
-      map.createPane('heat').style.zIndex = '350';
+      // Mulțimea e pictată pe o pânză așezată peste hartă și refăcută după fiecare mutare.
+      const heat = L.DomUtil.create('canvas', 'yn-live-heat leaflet-zoom-hide', map.createPane('heat'));
+      map.getPane('heat')!.style.zIndex = '350';
+      map.on('moveend zoomend resize', () => this.paint(L, map, heat, this.live()));
       const group = () => L.layerGroup().addTo(map);
-      this.layers.set({ L, map, site: group(), heat: group(), roads: group(), friends: group() });
+      this.layers.set({ L, map, site: group(), heat, roads: group(), friends: group() });
 
       // Pagina ascunsă nu mai cere date.
       const timer = setInterval(() => { if (!document.hidden) void this.refresh(); }, this.live().every * 1000);
@@ -213,6 +217,79 @@ export class LivePage {
     }
   }
 
+  /** Culorile după aglomerație: verde unde e liber, galben la mijloc, roșu unde e înghesuială. */
+  private palette?: Uint8ClampedArray;
+
+  private colours(): Uint8ClampedArray {
+    if (this.palette) return this.palette;
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 1;
+    const ctx = canvas.getContext('2d')!;
+    const ramp = ctx.createLinearGradient(0, 0, 256, 0);
+    for (const [stop, colour] of [[0, '#16a34a'], [0.3, '#4ade80'], [0.55, '#facc15'], [0.78, '#fb923c'], [1, '#ef4444']] as const) ramp.addColorStop(stop, colour);
+    ctx.fillStyle = ramp;
+    ctx.fillRect(0, 0, 256, 1);
+    return (this.palette = ctx.getImageData(0, 0, 256, 1).data);
+  }
+
+  /**
+   * Heatmap: fiecare pătrat lasă o pată moale, petele se adună, iar suma devine culoare.
+   * Totul e tăiat pe conturul incintei, ca mulțimea să nu curgă peste gard.
+   */
+  private paint(L: typeof Leaflet, map: Leaflet.Map, canvas: HTMLCanvasElement, d: LiveData) {
+    const size = map.getSize();
+    const scale = Math.min(2, devicePixelRatio || 1);
+    canvas.width = Math.round(size.x * scale);
+    canvas.height = Math.round(size.y * scale);
+    canvas.style.width = `${size.x}px`;
+    canvas.style.height = `${size.y}px`;
+    L.DomUtil.setPosition(canvas, map.containerPointToLayerPoint([0, 0]));
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx || !canvas.width || !canvas.height || d.heat.length === 0) return;
+
+    // Câți pixeli are un metru la zoomul de acum; pata acoperă și pătratele vecine, ca să se lege între ele.
+    const metre = (2 ** (map.getZoom() + 8)) / (40075016.686 * Math.cos((d.event.lat * Math.PI) / 180));
+    const radius = Math.max(14, 46 * metre) * scale;
+    const most = Math.max(1, ...d.heat.map((cell) => cell.people));
+    for (const cell of d.heat) {
+      const { x, y } = map.latLngToContainerPoint([cell.lat, cell.lng]);
+      const [cx, cy] = [x * scale, y * scale];
+      const spot = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+      spot.addColorStop(0, `rgb(0 0 0 / ${0.12 + 0.5 * Math.sqrt(cell.people / most)})`);
+      spot.addColorStop(1, 'rgb(0 0 0 / 0)');
+      ctx.fillStyle = spot;
+      ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+    }
+    if (d.site.perimeter.length > 2) {
+      ctx.globalCompositeOperation = 'destination-in';
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      for (const point of d.site.perimeter) {
+        const { x, y } = map.latLngToContainerPoint([point.lat, point.lng]);
+        ctx.lineTo(x * scale, y * scale);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const pixels = image.data;
+    const colours = this.colours();
+    for (let i = 0; i < pixels.length; i += 4) {
+      const heat = pixels[i + 3]!;
+      if (heat === 0) continue;
+      const at = Math.min(255, Math.round(heat * 1.15)) * 4;
+      pixels[i] = colours[at]!;
+      pixels[i + 1] = colours[at + 1]!;
+      pixels[i + 2] = colours[at + 2]!;
+      // Marginile rămân străvezii, miezul aproape plin.
+      pixels[i + 3] = Math.min(215, heat * 2.6);
+    }
+    ctx.putImageData(image, 0, 0);
+  }
+
   private draw({ L, site, heat, roads, friends }: Layers, d: LiveData) {
     site.clearLayers();
     if (d.site.perimeter.length > 2) {
@@ -227,15 +304,7 @@ export class LivePage {
       }).addTo(site).getElement()?.setAttribute('data-kind', zone.kind);
     }
 
-    heat.clearLayers();
-    const most = Math.max(1, ...d.heat.map((cell) => cell.people));
-    for (const cell of d.heat) {
-      const level = cell.people / most;
-      L.circle([cell.lat, cell.lng], {
-        pane: 'heat', radius: 13 + level * 9, stroke: false, interactive: false,
-        fillColor: level > 0.66 ? '#ffd27a' : level > 0.33 ? '#ff4d8d' : '#7a3cff', fillOpacity: 0.35 + level * 0.5,
-      }).addTo(heat);
-    }
+    this.paint(L, this.layers()!.map, heat, d);
 
     roads.clearLayers();
     for (const group of d.travelling) {
