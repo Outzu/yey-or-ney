@@ -292,7 +292,7 @@ export const ro = {
     create: 'Fă un grup',
     createName: 'Numele grupului',
     createPlaceholder: 'Gașca de vineri',
-    createSubmit: 'Creează grupul',
+    createSubmit: 'Creează',
     join: 'Intră cu un cod',
     joinLabel: 'Codul grupului',
     joinSubmit: 'Intră',

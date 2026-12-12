@@ -23,25 +23,26 @@ import { ArtistFace } from '../ui/artist-face';
     <p class="status" role="status">{{ status() }}</p>
 
     @if (data().groups; as mine) {
-      <div class="forms">
-        <form class="panel" (submit)="$event.preventDefault(); create(name.value, open.checked)">
+      <div class="panel forms">
+        <form (submit)="$event.preventDefault(); create(name.value, open())">
           <h2>{{ t.create }}</h2>
-          <label>{{ t.createName }}
-            <input #name class="field" type="text" maxlength="40" required [placeholder]="t.createPlaceholder" />
-          </label>
-          <fieldset>
-            <legend>{{ t.visibility }}</legend>
-            <label class="choice"><input type="radio" name="visibility" checked /> <svg lucideLock [size]="16" aria-hidden="true"></svg> <span>{{ t.private }} <small>{{ t.privateNote }}</small></span></label>
-            <label class="choice"><input #open type="radio" name="visibility" /> <svg lucideGlobe [size]="16" aria-hidden="true"></svg> <span>{{ t.public }} <small>{{ t.publicNote }}</small></span></label>
-          </fieldset>
-          <button class="button primary" type="submit" [disabled]="busy()">{{ t.createSubmit }}</button>
+          <div class="row">
+            <input #name class="field" type="text" maxlength="40" required [attr.aria-label]="t.createName" [placeholder]="t.createPlaceholder" />
+            <fieldset aria-describedby="nota-vizibilitate">
+              <legend class="visually-hidden">{{ t.visibility }}</legend>
+              <label><input type="radio" name="visibility" [checked]="!open()" (change)="open.set(false)" /><svg lucideLock [size]="15" aria-hidden="true"></svg> {{ t.private }}</label>
+              <label><input type="radio" name="visibility" [checked]="open()" (change)="open.set(true)" /><svg lucideGlobe [size]="15" aria-hidden="true"></svg> {{ t.public }}</label>
+            </fieldset>
+            <button class="button primary" type="submit" [disabled]="busy()">{{ t.createSubmit }}</button>
+          </div>
+          <small id="nota-vizibilitate" aria-live="polite">{{ open() ? t.publicNote : t.privateNote }}</small>
         </form>
-        <form class="panel" (submit)="$event.preventDefault(); join(code.value)">
+        <form class="join" (submit)="$event.preventDefault(); join(code.value)">
           <h2>{{ t.join }}</h2>
-          <label>{{ t.joinLabel }}
-            <input #code class="field code" type="text" maxlength="8" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123" />
-          </label>
-          <button class="button" type="submit" [disabled]="busy()">{{ t.joinSubmit }}</button>
+          <div class="row">
+            <input #code class="field code" type="text" maxlength="8" required autocomplete="off" autocapitalize="characters" spellcheck="false" [attr.aria-label]="t.joinLabel" placeholder="ABC123" />
+            <button class="button" type="submit" [disabled]="busy()">{{ t.joinSubmit }}</button>
+          </div>
         </form>
       </div>
 
@@ -121,11 +122,14 @@ import { ArtistFace } from '../ui/artist-face';
     .status { font-weight: 600; }
     .status:empty { display: none; }
     h2 { margin-bottom: var(--space-3); }
-    .forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: var(--space-4); }
-    form { display: grid; align-content: start; justify-items: start; gap: var(--space-3); }
-    form h2 { margin: 0; }
-    label { display: grid; gap: var(--space-2); width: 100%; font-weight: 600; }
-    label input { width: 100%; font-weight: 400; }
+    .forms { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 16rem); gap: var(--space-4) var(--space-5); padding: var(--space-4); }
+    form { display: grid; align-content: start; gap: var(--space-2); min-width: 0; }
+    form h2 { margin: 0; font-size: var(--text-md); }
+    form small { color: var(--color-text-muted); }
+    .row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .row .field { flex: 1 1 10rem; width: 0; min-width: 0; }
+    .join { padding-left: var(--space-5); border-left: 1px solid var(--color-line); }
+    .join .field { flex-basis: 6rem; }
     .code { text-transform: uppercase; letter-spacing: 0.15em; font-family: var(--font-display); }
     .groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--space-3); }
     .groups a { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); text-decoration: none; transition: border-color var(--ease); }
@@ -135,12 +139,11 @@ import { ArtistFace } from '../ui/artist-face';
     .text { display: grid; gap: 2px; min-width: 0; flex: 1; }
     .text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .text small { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; color: var(--color-text-muted); }
-    fieldset { display: grid; gap: var(--space-2); width: 100%; margin: 0; padding: 0; border: 0; }
-    legend { margin-bottom: var(--space-2); font-weight: 600; }
-    .choice { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap); cursor: pointer; }
-    .choice input { flex: none; width: 1.25rem; height: 1.25rem; accent-color: var(--color-go); }
-    .choice svg { flex: none; }
-    .choice small { display: block; font-weight: 400; color: var(--color-text-muted); }
+    fieldset { display: flex; margin: 0; padding: 3px; border: 1px solid var(--color-line); border-radius: var(--radius-md); }
+    fieldset label { position: relative; display: flex; align-items: center; gap: 6px; padding: 0 var(--space-3); border-radius: var(--radius-sm); font-size: var(--text-sm); font-weight: 600; color: var(--color-text-muted); cursor: pointer; }
+    fieldset input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+    fieldset label:has(:checked) { background: var(--color-surface-active); color: var(--color-go); }
+    fieldset label:has(:focus-visible) { outline: 2px solid var(--color-go); outline-offset: 2px; }
     .faces { display: flex; align-items: center; margin-top: 6px; }
     .faces app-artist-face { width: 1.75rem; margin-right: -8px; border: 2px solid var(--color-surface); border-radius: 50%; font-size: var(--text-xs); }
     em { font-style: normal; font-weight: 650; color: var(--color-no); }
@@ -156,7 +159,14 @@ import { ArtistFace } from '../ui/artist-face';
     .count { text-align: right; font-size: var(--text-xs); color: var(--color-text-muted); }
     .count b { display: block; color: var(--color-text); font: 800 1.375rem/1.2 var(--font-display); }
     .count small { display: block; color: var(--color-maybe); font-weight: 600; }
+    @media (max-width: 800px) {
+      .forms { grid-template-columns: minmax(0, 1fr); }
+      .join { padding: var(--space-4) 0 0; border: 0; border-top: 1px solid var(--color-line); }
+    }
     @media (max-width: 640px) {
+      form:not(.join) .field { flex-basis: 100%; }
+      form:not(.join) .button { flex: 1; }
+      fieldset { min-height: var(--tap); }
       .public a { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); padding: var(--space-4); }
       .rank { display: none; }
       .count { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 6px; }
@@ -176,6 +186,8 @@ export class GroupsPage {
   private readonly router = inject(Router);
   protected readonly busy = signal(false);
   protected readonly status = signal('');
+  /** Grupul nou e public? */
+  protected readonly open = signal(false);
 
   constructor() {
     const title = inject(Title);

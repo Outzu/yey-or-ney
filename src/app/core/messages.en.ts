@@ -287,7 +287,7 @@ export const en: Messages = {
     create: 'Make a group',
     createName: 'Group name',
     createPlaceholder: 'Friday crew',
-    createSubmit: 'Create group',
+    createSubmit: 'Create',
     join: 'Join with a code',
     joinLabel: 'Group code',
     joinSubmit: 'Join',
