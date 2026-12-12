@@ -1,7 +1,7 @@
 import QRCode from 'qrcode';
 import { allSales, onSale as isOnSale, saleFor } from '../published';
 import type { OrderData, SaleData, SaleEvent, SalesReport } from '@/domain/api';
-import { MAX_TICKETS, available, sweep } from '@/domain/sales';
+import { available, maxTickets, sweep } from '@/domain/sales';
 import { findEvent, hasEnded } from '../catalog';
 import { eventPhoto } from '../photos';
 import type { Sales } from './service';
@@ -27,9 +27,11 @@ export async function saleData(sales: Sales, slug: string): Promise<SaleData | u
   return {
     event: await saleEvent(slug),
     waitingRoom: !!sale.waitingRoom,
-    maxTickets: MAX_TICKETS,
+    maxTickets: maxTickets(sale),
+    opensAt: sale.opensAt && sale.opensAt > Date.now() ? new Date(sale.opensAt).toISOString() : null,
+    rules: sale.rules ?? null,
     types: sale.types.map((type) => ({
-      id: type.id, name: type.name, price: type.price, available: available(type, state),
+      id: type.id, name: type.name, price: type.price, available: available(type, state), ...(type.details && { details: type.details }),
     })),
   };
 }

@@ -49,19 +49,27 @@ export function toPublished(content: DraftContent, slug: string, today: string):
   }
   const days = content.sets.map((set) => programDay(set)).sort();
   const text = content.description.trim();
+  // Ora e cea a României; toInstant o dă în minute de la 1970.
+  const opens = content.saleStart ? toInstant(content.saleStart) : undefined;
+  const opensAt = opens === undefined ? undefined : opens * 60_000;
   return {
     event: {
       slug, title: content.title, ...(text && { description: { ro: text, en: text } }),
-      startDate: content.startDate, endDate: days.at(-1)! > content.startDate ? days.at(-1)! : content.startDate,
+      startDate: content.startDate, endDate: [content.startDate, days.at(-1)!, content.endDate ?? ''].sort().at(-1)!,
       venue: content.venue, city: content.city, lat: place[0], lng: place[1],
       price: { amount: Math.min(...tickets.map((ticket) => ticket.price)), currency: 'RON' },
       lineup: [...new Set(content.sets.map((set) => set.artistId))].map((artistId) => ({ artistId })),
       sets, fictional: false, published: true,
+      ...(content.kind && { kind: content.kind }), ...(content.organizer && { organizer: content.organizer }),
+      ...(content.partner && { partner: content.partner }), ...(content.rules && { rules: content.rules }),
     },
     sale: {
       currency: 'RON',
-      types: tickets.map(({ id, name, price, capacity }) => ({ id, name: { ro: name, en: name }, price: price * 100, capacity })),
+      types: tickets.map(({ id, name, price, capacity, details }) => ({ id, name: { ro: name, en: name }, price: price * 100, capacity, ...(details && { details }) })),
       promos: {},
+      ...(content.maxPerBuyer && { maxTickets: content.maxPerBuyer }),
+      ...(opensAt !== undefined && { opensAt }),
+      ...(content.rules && { rules: content.rules }),
     },
     ...(content.site && { site: content.site }),
   };

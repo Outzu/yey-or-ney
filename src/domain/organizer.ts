@@ -1,7 +1,7 @@
 import type { Audience } from './audience';
 import { parseSite, type Site } from './live';
 import { isLocalTime, isPlayable, programDay, realMinutes, toLocal, toMinutes, wallClock, CHANGEOVER, type ProgramSet } from './program';
-import type { StageSet } from './types';
+import { EVENT_KINDS, type EventKind, type StageSet } from './types';
 
 /**
  * Contul demo e public, ca pe proto: datele lui sunt afișate pe pagina de autentificare. Are toate
@@ -58,6 +58,19 @@ export interface DraftContent {
   chat?: ChatLine[];
   /** Tipurile de bilet cu care se publică; fără ele, un singur tip la prețul și capacitatea planului. */
   tickets?: TicketPlan[];
+  /** Tipul evenimentului; fără el, muzică. */
+  kind?: EventKind;
+  /** Numele sub care apare organizatorul și, opțional, brandul care prezintă evenimentul. */
+  organizer?: string;
+  partner?: string;
+  /** Ultima zi, când evenimentul ține mai multe zile. */
+  endDate?: string;
+  /** Câte bilete poate lua un cumpărător într-o comandă. */
+  maxPerBuyer?: number;
+  /** Ora locală de la care se vând biletele: „2027-05-01T10:00”. */
+  saleStart?: string;
+  /** Regulamentul pe care îl acceptă cumpărătorii. */
+  rules?: string;
   /** Versiunea imaginii încărcate; imaginea stă separat, pe server. O pune serverul la încărcare. */
   photo?: string;
 }
@@ -66,7 +79,8 @@ export interface ChatLine { mine: boolean; text: string }
 
 export const TICKET_KINDS = ['pass', 'day', 'weekend'] as const;
 /** Un tip de bilet construit de organizator: abonament, o zi sau weekend. Prețul e în lei. */
-export interface TicketPlan { id: string; name: string; kind: (typeof TICKET_KINDS)[number]; price: number; capacity: number }
+export interface TicketPlan { id: string; name: string; kind: (typeof TICKET_KINDS)[number]; price: number; capacity: number; details?: string }
+export const BUYER_LIMITS = [1, 2, 4, 6] as const;
 
 export interface Attendance { low: number; mid: number; high: number }
 export interface PriceTier { label: string; price: number }
@@ -74,7 +88,7 @@ export interface PriceTier { label: string; price: number }
 export const DRAFT_LIMITS = {
   title: 80, description: 1200, city: 40, venue: 80, stage: 40, capacity: 200_000, price: 10_000,
   days: 4, sets: 60, budget: 12, label: 60, amount: 100_000_000, ideas: 8, idea: 200, setMinutes: 360,
-  tiers: 3, tier: 30, chat: 40, chatLine: 1500, tickets: 6, ticket: 30,
+  tiers: 3, tier: 30, chat: 40, chatLine: 1500, tickets: 6, ticket: 30, ticketDetails: 120, organizer: 60, rules: 2000,
 } as const;
 
 /** Cât poate scrie organizatorul într-un mesaj către asistent. */
@@ -110,6 +124,16 @@ export function parseDraft(body: unknown, artistExists: (id: string) => boolean)
   if (!title || description === undefined || city === undefined || venue === undefined) return 'invalid';
   if (capacity === undefined || price === undefined || !isDay(startDate)) return 'invalid';
   const lastDay = addDays(startDate, L.days - 1);
+  // Câmpurile de prezentare sunt opționale; unul greșit strică toată ciorna, ca să nu se piardă pe tăcute.
+  const kind = b['kind'] == null ? undefined : EVENT_KINDS.find((one) => one === b['kind']);
+  const [organizer, partner, rules] = [text(b['organizer'] ?? '', L.organizer), text(b['partner'] ?? '', L.organizer), text(b['rules'] ?? '', L.rules)];
+  const endDate = b['endDate'] == null || b['endDate'] === '' ? undefined : b['endDate'];
+  const saleStart = b['saleStart'] == null || b['saleStart'] === '' ? undefined : b['saleStart'];
+  const maxPerBuyer = b['maxPerBuyer'] == null ? undefined : BUYER_LIMITS.find((one) => one === b['maxPerBuyer']);
+  if ((b['kind'] != null && !kind) || organizer === undefined || partner === undefined || rules === undefined) return 'invalid';
+  if (endDate !== undefined && (!isDay(endDate) || endDate < startDate || endDate > lastDay)) return 'invalid';
+  if (saleStart !== undefined && !isLocalTime(saleStart)) return 'invalid';
+  if (b['maxPerBuyer'] != null && !maxPerBuyer) return 'invalid';
 
   const sets = list(b['sets'], L.sets, (item): ProgramSet | undefined => {
     const s = fields(item);
@@ -163,7 +187,8 @@ export function parseDraft(body: unknown, artistExists: (id: string) => boolean)
       const [cost, limit] = [whole(t['price'], L.price), whole(t['capacity'], L.capacity)];
       const kind = TICKET_KINDS.find((one) => one === t['kind']);
       if (!name || !kind || cost === undefined || !limit || typeof t['id'] !== 'string' || !/^[\w-]{1,24}$/.test(t['id'])) return undefined;
-      return { id: t['id'], name, kind, price: cost, capacity: limit };
+      const details = text(t['details'], L.ticketDetails);
+      return { id: t['id'], name, kind, price: cost, capacity: limit, ...(details && { details }) };
     });
     if (!tickets || new Set(tickets.map((one) => one.id)).size !== tickets.length) return 'invalid';
   }
@@ -179,6 +204,8 @@ export function parseDraft(body: unknown, artistExists: (id: string) => boolean)
   return {
     title, description, city, venue, startDate, capacity, price, sets, budget, sponsors, tips,
     ...(chat?.length && { chat }), ...(tickets?.length && { tickets }),
+    ...(kind && { kind }), ...(organizer && { organizer }), ...(partner && { partner }), ...(rules && { rules }),
+    ...(endDate && endDate > startDate && { endDate }), ...(saleStart && { saleStart }), ...(maxPerBuyer && { maxPerBuyer }),
     ...(typeof b['photo'] === 'string' && /^[0-9a-f]{8}$/.test(b['photo']) && { photo: b['photo'] }),
     ...(attendance && { attendance }), ...(prices?.length && { prices }),
     ...(site && (site.perimeter.length || site.zones.length) && { site }),

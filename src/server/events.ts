@@ -230,6 +230,10 @@ export async function getEventDetails(
     checkedAt: event.checkedAt,
     unverified: !!event.unverified,
     published: !!event.published,
+    kind: event.kind ?? null,
+    organizer: event.organizer ?? null,
+    partner: event.partner ?? null,
+    rules: event.rules ?? null,
     description: event.description ?? null,
     artists: match.artists.map(({ artistId, score, reason }) => ({
       name: name(artistId),

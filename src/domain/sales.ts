@@ -9,6 +9,8 @@ export interface TicketType {
   name: { ro: string; en: string };
   price: number;
   capacity: number;
+  /** Ce include biletul, scris de organizator. */
+  details?: string;
 }
 
 export interface Promo {
@@ -21,6 +23,12 @@ export interface Sale {
   currency: 'RON';
   types: TicketType[];
   promos: Readonly<Record<string, Promo>>;
+  /** Câte bilete poate lua un om într-o comandă; fără el, MAX_TICKETS. */
+  maxTickets?: number;
+  /** Momentul (ms) de la care se pot rezerva bilete; până atunci vânzarea se vede, dar nu rezervă nimeni. */
+  opensAt?: number;
+  /** Regulamentul organizatorului, pe care cumpărătorul îl acceptă odată cu termenii. */
+  rules?: string;
   /** Doar la evenimentele mari. */
   waitingRoom?: {
     /** Câți oameni aleg bilete în același timp. */
@@ -53,6 +61,8 @@ export interface SaleState {
 
 export const HOLD_MS = 10 * 60 * 1000;
 export const MAX_TICKETS = 6;
+/** Limita pe comandă a unei vânzări: a organizatorului, dar niciodată peste a noastră. */
+export const maxTickets = (sale: Pick<Sale, 'maxTickets'>) => Math.min(MAX_TICKETS, Math.max(1, sale.maxTickets ?? MAX_TICKETS));
 /** Comisionul platformei, o dată pe comandă. Reducerile nu îl ating, iar organizatorul nu îl primește. */
 export const SERVICE_FEE = 100;
 /** Cine închide pagina își pierde locul la rând după un minut. */
@@ -60,7 +70,7 @@ const WAITING_MS = 60 * 1000;
 const DEMO = 'demo-';
 
 export type SaleErrorCode =
-  | 'closed' | 'not-admitted' | 'bad-items' | 'sold-out' | 'payment-open'
+  | 'closed' | 'not-open' | 'not-admitted' | 'bad-items' | 'sold-out' | 'payment-open'
   | 'expired' | 'bad-promo' | 'promo-used' | 'bad-contact' | 'payment-unavailable';
 
 export class SaleError extends Error {
@@ -128,13 +138,14 @@ export function reserve(
   sale: Sale, state: SaleState, orderId: string, userId: string, items: Items, now: number,
 ): Hold {
   sweep(sale, state, now);
+  if (sale.opensAt && now < sale.opensAt) throw new SaleError('not-open');
   if (sale.waitingRoom && !state.active[userId]) throw new SaleError('not-admitted');
   const wanted = Object.entries(items).filter(([, quantity]) => quantity !== 0);
   const total = wanted.reduce((sum, [, quantity]) => sum + quantity, 0);
   const valid = wanted.every(
     ([id, quantity]) => Number.isInteger(quantity) && quantity > 0 && sale.types.some((t) => t.id === id),
   );
-  if (!valid || total < 1 || total > MAX_TICKETS) throw new SaleError('bad-items');
+  if (!valid || total < 1 || total > maxTickets(sale)) throw new SaleError('bad-items');
   for (const [id, hold] of Object.entries(state.holds)) {
     if (hold.userId !== userId) continue;
     if (hold.locked) throw new SaleError('payment-open');

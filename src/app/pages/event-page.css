@@ -34,3 +34,8 @@ h3 { margin-block: 26px 10px; font-size: var(--text-xs); letter-spacing: 0.06em;
 
 .live { border-color: var(--color-no); }
 .live svg { color: var(--color-no); }
+
+.by { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0; color: var(--color-text-soft); }
+.by .pill { padding: 3px 10px; border: 1px solid var(--color-line-strong); border-radius: 999px; font-weight: 700; }
+.rules summary { cursor: pointer; font-weight: 700; }
+.rules p { margin: 8px 0 0; white-space: pre-line; overflow-wrap: anywhere; }

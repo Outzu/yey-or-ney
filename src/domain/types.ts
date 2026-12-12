@@ -50,6 +50,9 @@ export interface Price {
   plusFees?: true;
 }
 
+export const EVENT_KINDS = ['music', 'standup', 'theatre', 'sport'] as const;
+export type EventKind = (typeof EVENT_KINDS)[number];
+
 export interface EventRecord {
   slug: string;
   title: string;
@@ -68,6 +71,11 @@ export interface EventRecord {
   fictional: boolean;
   /** Publicat de un organizator din Event Builder, nu din catalogul nostru. */
   published?: true;
+  /** Declarate de organizator la publicare. */
+  kind?: EventKind;
+  organizer?: string;
+  partner?: string;
+  rules?: string;
   /** Preluat din prototip, fără să fi fost verificat pe site-ul oficial. */
   unverified?: true;
   website?: string;

@@ -55,3 +55,8 @@ output { min-width: 1.5rem; text-align: center; font-weight: 800; font-variant-n
   .body { padding: 1rem; }
   h2 { font-size: 1.0625rem; }
 }
+
+.opens { margin: 0; padding: 12px 14px; border: 1px solid var(--color-maybe); border-radius: 14px; color: var(--color-maybe); font-size: var(--text-sm); }
+.rules { padding: 12px 14px; border: 1px solid var(--color-line); border-radius: 14px; font-size: var(--text-sm); }
+.rules summary { cursor: pointer; font-weight: 700; }
+.rules p { margin: 8px 0 0; white-space: pre-line; overflow-wrap: anywhere; }

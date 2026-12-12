@@ -1,4 +1,5 @@
 import type { Contact } from './contact';
+import type { EventKind } from './types';
 import type { FitNote, Reason, Verdict } from './matching';
 import type { FanPrefs } from './taste';
 import type { Genre, Price } from './types';
@@ -150,6 +151,11 @@ export interface EventDetailsData extends EventCardData {
   unverified: boolean;
   /** Publicat de un organizator din Event Builder. */
   published: boolean;
+  /** Ce a declarat organizatorul la publicare. */
+  kind: EventKind | null;
+  organizer: string | null;
+  partner: string | null;
+  rules: string | null;
   description: Translated | null;
   artists: ArtistRow[];
   /** Goale când organizatorul nu a publicat încă orele. */
@@ -188,7 +194,11 @@ export interface SaleData {
   event: SaleEvent;
   waitingRoom: boolean;
   maxTickets: number;
-  types: { id: string; name: Translated; price: number; available: number }[];
+  /** Când începe vânzarea, dacă nu a început încă (ISO). */
+  opensAt: string | null;
+  /** Regulamentul organizatorului. */
+  rules: string | null;
+  types: { id: string; name: Translated; price: number; available: number; details?: string }[];
 }
 
 export interface OrderData {

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SalesReport } from '@/domain/api';
 import { parseDraft, type DraftContent } from '@/domain/organizer';
 import { placeOf, slugOf, ticketsOf, toPublished } from '@/domain/publish';
+import { reserve, type Sale, type SaleState } from '@/domain/sales';
 import { MemoryAuth, MemoryUserStore } from '@/server/accounts/memory';
 import { Accounts } from '@/server/accounts/service';
 import { findEvent, listAllEvents } from '@/server/catalog';
@@ -134,5 +135,34 @@ describe('Organizers: publicare', () => {
     const user = { displayName: 'Demo' } as never;
     const mine = (await tools.panel(one, user)).events.filter((event) => event.published);
     expect(mine).toHaveLength(MAX_DEMO_PUBLISHED);
+  });
+});
+
+describe('câmpurile de prezentare și regulile vânzării', () => {
+  const extra = { kind: 'standup', organizer: 'Firma Mea', partner: 'Un Brand', rules: 'Minim 16 ani.', endDate: '2027-06-07', maxPerBuyer: 2, saleStart: '2027-05-01T10:00' };
+
+  it('ajung din ciornă în eveniment și în vânzare', () => {
+    const read = parseDraft({ ...draft(), ...extra, tickets: [{ id: 'a', name: 'VIP', kind: 'pass', price: 300, capacity: 10, details: 'include camping' }] }, () => true);
+    if (typeof read === 'string') throw new Error(read);
+    const made = toPublished(read, 'x', '2027-01-01');
+    if (typeof made === 'string') throw new Error(made);
+    expect(made.event).toMatchObject({ kind: 'standup', organizer: 'Firma Mea', partner: 'Un Brand', rules: 'Minim 16 ani.', endDate: '2027-06-07' });
+    expect(made.sale).toMatchObject({ maxTickets: 2, rules: 'Minim 16 ani.', opensAt: Date.parse('2027-05-01T10:00:00+03:00') });
+    expect(made.sale.types[0]).toMatchObject({ details: 'include camping', price: 30000 });
+  });
+
+  it('refuză valori greșite', () => {
+    expect(parseDraft({ ...draft(), kind: 'circ' }, () => true)).toBe('invalid');
+    expect(parseDraft({ ...draft(), maxPerBuyer: 50 }, () => true)).toBe('invalid');
+    expect(parseDraft({ ...draft(), endDate: '2027-01-01' }, () => true)).toBe('invalid');
+    expect(parseDraft({ ...draft(), saleStart: 'mâine' }, () => true)).toBe('invalid');
+  });
+
+  it('nu rezervă înainte de începutul vânzării și nici peste limita organizatorului', () => {
+    const sale: Sale = { currency: 'RON', types: [{ id: 'a', name: { ro: 'A', en: 'A' }, price: 1000, capacity: 10 }], promos: {}, maxTickets: 2, opensAt: 1000 };
+    const state = (): SaleState => ({ sold: {}, holds: {}, waiting: [], active: {}, promoUsed: {} });
+    expect(() => reserve(sale, state(), 'o1', 'u', { a: 1 }, 999)).toThrow('not-open');
+    expect(() => reserve(sale, state(), 'o1', 'u', { a: 3 }, 1000)).toThrow('bad-items');
+    expect(reserve(sale, state(), 'o1', 'u', { a: 2 }, 1000).items).toEqual({ a: 2 });
   });
 });

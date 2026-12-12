@@ -36,6 +36,14 @@
           }
           <a class="button" href="#postari" (click)="$event.preventDefault(); posts.scrollIntoView({ behavior: 'smooth' })">{{ t.feedLink }}</a>
         </div>
+        @if (e.kind || e.organizer || e.partner) {
+          <p class="by small">
+            @if (e.kind) { <span class="pill">{{ t.kinds[e.kind] }}</span> }
+            @if (e.organizer) { <span>{{ t.organizedBy(e.organizer) }}</span> }
+            @if (e.partner) { <span>{{ t.presentedBy(e.partner) }}</span> }
+          </p>
+        }
+        @if (e.rules) { <details class="rules small"><summary>{{ t.rulesTitle }}</summary><p>{{ e.rules }}</p></details> }
         <p class="muted small">
           @if (e.fictional) { {{ t.fictionalNote }} } @else if (e.published) { {{ t.publishedNote }} } @else if (e.unverified) { {{ t.unverified }} } @else if (e.checkedAt) { {{ t.partial(i18n.fullDate(e.checkedAt)) }} }
           @if (e.onSale && !e.fictional && !e.published) { {{ shop().shop.demoEvent(true) }} }

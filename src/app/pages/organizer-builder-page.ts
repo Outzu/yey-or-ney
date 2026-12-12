@@ -7,12 +7,13 @@ import { LucideArrowUp, LucideCalendar, LucideCheck, LucideExternalLink, LucideI
 import { firstValueFrom } from 'rxjs';
 import type { ArtistOption } from '@/domain/api';
 import {
-  addDays, DRAFT_LIMITS, MAX_BRIEF, TICKET_KINDS, type TicketPlan,
+  addDays, BUYER_LIMITS, DRAFT_LIMITS, MAX_BRIEF, TICKET_KINDS, type TicketPlan,
   type AiError, type ArtistNames, type BuildData, type DraftContent, type DraftData, type OrganizerData,
 } from '@/domain/organizer';
 import { planReport, replyBlocks, type ReplyBlock } from '@/domain/plan-report';
 import { CHANGEOVER, toLocal, toMinutes, type ProgramSet } from '@/domain/program';
 import { placeOf, ticketsOf } from '@/domain/publish';
+import { EVENT_KINDS } from '@/domain/types';
 import { builderTexts } from '../core/builder-texts';
 import { toJpeg } from '../core/photo';
 import { organizerPanelTexts } from '../core/organizer-panel-texts';
@@ -94,6 +95,24 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
                   />
                 </div>
               }
+              <div>
+                <label for="f-endDate">{{ b.endDate }}</label>
+                <input id="f-endDate" class="field" type="date" [min]="p.startDate" [value]="p.endDate ?? p.startDate" (change)="setEnd($any($event.target).value)" />
+              </div>
+              <div>
+                <label for="f-kind">{{ b.kind }}</label>
+                <select id="f-kind" class="field" (change)="patch({ kind: $any($event.target).value })">
+                  @for (kind of eventKinds; track kind) { <option [value]="kind" [selected]="kind === (p.kind ?? 'music')">{{ b.kinds[kind] }}</option> }
+                </select>
+              </div>
+              <div>
+                <label for="f-organizer">{{ b.organizer }}</label>
+                <input id="f-organizer" class="field" type="text" [maxLength]="limits.organizer" [placeholder]="b.organizerHint" [value]="p.organizer ?? ''" (change)="patch({ organizer: $any($event.target).value.trim() })" />
+              </div>
+              <div>
+                <label for="f-partner">{{ b.partner }}</label>
+                <input id="f-partner" class="field" type="text" [maxLength]="limits.organizer" [placeholder]="b.partnerHint" [value]="p.partner ?? ''" (change)="patch({ partner: $any($event.target).value.trim() })" />
+              </div>
               <div class="wide">
                 <label for="f-description">{{ t.fields.description }}</label>
                 <textarea id="f-description" class="field" rows="4" [maxLength]="limits.description" [value]="p.description" (change)="patch({ description: $any($event.target).value })"></textarea>
@@ -134,6 +153,7 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
                   <input class="field" type="number" min="0" [attr.aria-label]="b.ticketPrice" [title]="b.ticketPrice" [value]="ticket.price" (change)="patchTicket(ticket.id, { price: whole($any($event.target).value) })" />
                   <input class="field" type="number" min="1" [attr.aria-label]="b.ticketLimit" [title]="b.ticketLimit" [value]="ticket.capacity" (change)="patchTicket(ticket.id, { capacity: whole($any($event.target).value) || 1 })" />
                   <button class="button" type="button" [attr.aria-label]="b.removeTicket(ticket.name)" (click)="removeTicket(ticket.id)">×</button>
+                  <input class="field tix-details" type="text" [attr.aria-label]="b.ticketDetails" [placeholder]="b.ticketDetails" [value]="ticket.details ?? ''" [maxLength]="limits.ticketDetails" (change)="patchTicket(ticket.id, { details: $any($event.target).value.trim() })" />
                 </li>
               }
             </ul>
@@ -141,6 +161,24 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
             <div class="row">
               <button class="button" type="button" [disabled]="(p.tickets?.length ?? 0) >= limits.tickets" (click)="addTicket()">{{ b.addTicket }}</button>
               @if (!p.tickets?.length && p.prices?.length) { <button class="button" type="button" (click)="ticketsFromTiers()">{{ b.fromTiers }}</button> }
+            </div>
+            <div class="fields">
+              <div>
+                <label for="f-saleStart">{{ b.saleStart }}</label>
+                <input id="f-saleStart" class="field" type="datetime-local" [value]="p.saleStart ?? ''" (change)="patch({ saleStart: $any($event.target).value.slice(0, 16) })" />
+              </div>
+              <div>
+                <label for="f-maxPerBuyer">{{ b.maxPerBuyer }}</label>
+                <select id="f-maxPerBuyer" class="field" (change)="patch({ maxPerBuyer: whole($any($event.target).value) })">
+                  @for (n of buyerLimits; track n) { <option [value]="n" [selected]="n === (p.maxPerBuyer ?? 6)">{{ n }}</option> }
+                </select>
+              </div>
+              <p class="wide small muted">{{ b.saleStartHint }}</p>
+              <div class="wide">
+                <label for="f-rules">{{ b.rules }}</label>
+                <textarea id="f-rules" class="field" rows="4" [maxLength]="limits.rules" [placeholder]="b.rulesHint" [value]="p.rules ?? ''" (change)="patch({ rules: $any($event.target).value })"></textarea>
+                <p class="small muted">{{ b.rulesNote }}</p>
+              </div>
             </div>
             <h4>{{ t.budget }}</h4>
             <ul class="costs">
@@ -410,6 +448,8 @@ export class OrganizerBuilderPage {
   protected readonly texts = organizerTexts();
   protected readonly ui = builderTexts();
   protected readonly limits = DRAFT_LIMITS;
+  protected readonly eventKinds = EVENT_KINDS;
+  protected readonly buyerLimits = BUYER_LIMITS;
   protected readonly maxBrief = MAX_BRIEF;
   protected readonly fields: { key: Field; type: string; max: number }[] = [
     { key: 'title', type: 'text', max: DRAFT_LIMITS.title },
@@ -644,6 +684,12 @@ export class OrganizerBuilderPage {
     this.patch({ [key]: type === 'number' ? this.whole(input.value) : input.value });
   }
 
+  /** Ultima zi nu poate fi înaintea primei; egală cu ea înseamnă eveniment de o zi. */
+  protected setEnd(day: string) {
+    const plan = this.plan();
+    if (plan) this.patch({ endDate: day > plan.startDate ? day : '' });
+  }
+
   protected patch(changes: Partial<DraftContent>) {
     const plan = this.plan();
     if (plan) this.change({ ...plan, ...changes });
@@ -680,7 +726,7 @@ export class OrganizerBuilderPage {
   protected addTicket() {
     const tickets = this.plan()!.tickets ?? [];
     const plan = this.plan()!;
-    this.patch({ tickets: [...tickets, { id: `t${Date.now().toString(36)}`, name: '', kind: 'pass', price: plan.price, capacity: Math.max(1, plan.capacity || 100) }] });
+    this.patch({ tickets: [...tickets, { id: `t${Date.now().toString(36)}`, name: this.ui().ticketNew(tickets.length + 1), kind: 'pass', price: plan.price, capacity: Math.max(1, plan.capacity || 100) }] });
   }
 
   /** Treptele de preț propuse de asistent devin tipuri de bilet, cu capacitatea împărțită egal. */

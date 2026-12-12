@@ -55,6 +55,7 @@ const ASK_EVERY = 2500;
                     <div class="body">
                       <p class="kicker">{{ t.entry }}</p>
                       <h2>{{ type.name[i18n.locale()] }}</h2>
+                      @if (type.details) { <small>{{ type.details }}</small> }
                       <small [class.few]="type.available > 0 && type.available <= 10">{{ t.left(type.available) }}</small>
                     </div>
                     <div class="stub">
@@ -91,8 +92,10 @@ const ASK_EVERY = 2500;
                 @if (quantity() === 0) { <p class="muted none">{{ t.empty }}</p> }
                 <p class="sum"><span>{{ t.tickets }}</span> <b>{{ i18n.money(subtotal()) }}</b></p>
               </div>
+              @if (s.opensAt) { <p class="opens" role="status">{{ t.opensAt(i18n.dateTime(s.opensAt)) }}</p> }
+              @if (s.rules) { <details class="rules"><summary>{{ t.rules }}</summary><p>{{ s.rules }}</p><p class="muted small">{{ t.rulesNote }}</p></details> }
               @if (error(); as code) { <p class="error" role="alert">{{ t.errors[code] ?? t.errors['failed'] }}</p> }
-                <button class="button primary" type="button" [disabled]="busy() || !ready() || quantity() === 0" (click)="reserve()">{{ t.reserve }}</button>
+                <button class="button primary" type="button" [disabled]="busy() || !ready() || quantity() === 0 || !!s.opensAt" (click)="reserve()">{{ t.reserve }}</button>
                 <p class="muted small">{{ t.holdNote }}</p>
             </aside>
           </div>

@@ -3,7 +3,8 @@
 .eb-edit h4 { margin: 16px 0 8px; font-size: var(--text-sm); }
 .eb-edit label { color: var(--color-text-muted); font-size: var(--text-sm); }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: var(--space-3); margin-top: 12px; }
-.fields > div { display: grid; gap: var(--space-1); min-width: 0; }
+.fields > div { display: grid; align-content: end; gap: var(--space-1); min-width: 0; }
+.fields select { width: 100%; }
 .fields input, .fields textarea { width: 100%; font: inherit; color: inherit; }
 .wide { grid-column: 1 / -1; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: 12px; }
@@ -79,3 +80,4 @@
 .eb-ready li span { display: inline-block; width: 1.2em; font-weight: 800; }
 @media (max-width: 640px) { .eb-form { padding: 18px 14px; } .eb-top .eb-mode button { padding: 6px 10px; } }
 .eb-form > p.muted.small { display: none; }
+.tix .tix-details { grid-column: 1 / -1; }

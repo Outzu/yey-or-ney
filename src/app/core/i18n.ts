@@ -39,6 +39,11 @@ export class I18n {
     return this.date(noon(day), LONG);
   }
 
+  /** Zi și oră, pe ceasul României: „1 mai 2027, 10:00”. */
+  dateTime(iso: string): string {
+    return this.date(new Date(iso), { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  }
+
   time(iso: string): string {
     return this.date(new Date(iso), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   }
