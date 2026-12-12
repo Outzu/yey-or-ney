@@ -28,6 +28,7 @@ export const en: Messages = {
     profile: 'My profile',
     account: (name) => `Your account, ${name}`,
     organizer: 'Organiser panel',
+    organizers: 'Organisers',
   },
   genres,
   verdict: { go: 'Yey', maybe: 'Maybe', no: 'Ney' },

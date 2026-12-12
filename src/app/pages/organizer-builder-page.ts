@@ -2,94 +2,204 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal, viewChild, type ElementRef } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
-import { LucideSend } from '@lucide/angular';
+import { LucideArrowUp, LucideCalendar, LucideCheck, LucideMapPin, LucideRotateCcw, LucideTicketPlus, LucideUsers, LucideWandSparkles } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import type { ArtistOption } from '@/domain/api';
 import {
-  addDays, breakEven, budgetTotal, DRAFT_LIMITS, MAX_BRIEF,
+  addDays, DRAFT_LIMITS, MAX_BRIEF,
   type AiError, type ArtistNames, type BuildData, type DraftContent, type DraftData,
 } from '@/domain/organizer';
+import { planReport, replyBlocks, type ReplyBlock } from '@/domain/plan-report';
 import { CHANGEOVER, toLocal, toMinutes, type ProgramSet } from '@/domain/program';
+import { builderTexts } from '../core/builder-texts';
 import { I18n } from '../core/i18n';
 import { organizerTexts } from '../core/organizer-texts';
-import { OrganizerNav } from '../ui/organizer-nav';
 
 type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
 
 /** Asistentul propune, organizatorul corectează, apoi planul se salvează ca ciornă. */
 @Component({
   selector: 'app-organizer-builder-page',
-  imports: [LucideSend, OrganizerNav, RouterLink],
+  imports: [LucideArrowUp, LucideCalendar, LucideCheck, LucideMapPin, LucideRotateCcw, LucideTicketPlus, LucideUsers, LucideWandSparkles, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['./organizer.css', './organizer-builder-page.css'],
+  styleUrls: ['./organizer-builder-page.css', './organizer-builder-plan.css', './organizer-builder-edit.css'],
   template: `
     @let t = texts().builder;
-    <app-organizer-nav />
+    @let b = ui();
+    @let p = plan();
+    @let r = report();
+    <section class="eb-hero">
+      <a class="back" routerLink="/organizator">{{ b.back }}</a>
+      <p class="kicker">{{ b.kicker }}</p>
+      <h1>{{ b.title }}</h1>
+      <p class="muted">{{ b.lead }}</p>
+    </section>
+
     <div class="eb">
-      <section class="eb-chat" [attr.aria-busy]="busy()">
-        <header class="eb-head">
-          <p class="kicker">{{ t.assistant }}</p>
-          <h1>{{ t.title }}</h1>
-        </header>
-        <div #log class="eb-log" tabindex="0" role="log" [attr.aria-label]="t.assistant">
-          @if (!chat().length) {
+      <section class="eb-chat" [attr.aria-label]="b.chat" [attr.aria-busy]="thinking()">
+        <div #log class="eb-log" tabindex="0" role="log" [attr.aria-label]="b.chat">
+          @if (!chat().length && !thinking()) {
             <div class="eb-welcome">
-              <h2>{{ t.welcome }}</h2>
-              <p class="muted">{{ t.lead }}</p>
-              @if (!plan()) {
-                <div class="eb-starters">
-                  @for (starter of t.starters; track starter) {
-                    <button type="button" [disabled]="busy()" (click)="send(starter)">{{ starter }}</button>
-                  }
-                </div>
-                <button class="button" type="button" (click)="startEmpty()">{{ t.empty }}</button>
-              }
+              <span class="ai-orb big" aria-hidden="true"><i></i><i></i></span>
+              <h2>{{ b.welcome }}</h2>
+              <p class="muted">{{ b.welcomeSub }}</p>
+              <div class="eb-starters">
+                @for (starter of b.starters; track starter) {
+                  <button type="button" [disabled]="busy()" (click)="send(starter)">{{ starter }}</button>
+                }
+              </div>
+              @if (!p) { <button class="eb-manual" type="button" (click)="startEmpty()">{{ b.manual }}</button> }
             </div>
           }
           @for (line of chat(); track $index) {
-            <p class="bubble" [class.mine]="line.mine"><span class="visually-hidden">{{ line.mine ? t.you : 'Gemini' }}: </span>{{ line.text }}</p>
-          }
-          @if (chat().length) { <p class="muted small">{{ texts().aiNote }}</p> }
-        </div>
-        <div>
-          @if (plan() && chat().length) {
-            <div class="eb-chips">
-              @for (reply of t.replies; track reply) {
-                <button type="button" [disabled]="busy()" (click)="send(reply)">{{ reply }}</button>
-              }
+            <div class="eb-msg" [class.user]="line.mine" [class.ai]="!line.mine">
+              @if (!line.mine) { <span class="ai-orb" aria-hidden="true"><i></i><i></i></span> }
+              <div class="eb-bubble">
+                <span class="visually-hidden">{{ line.mine ? b.you : b.assistant }}: </span>
+                @for (block of line.blocks; track $index) {
+                  @if (block.kind === 'p') {
+                    <p>@for (part of block.parts; track $index) {<span [class.b]="part.bold">{{ part.text }}</span>}</p>
+                  } @else if (block.kind === 'ol') {
+                    <ol>@for (item of block.items; track $index) { <li>@for (part of item; track $index) {<span [class.b]="part.bold">{{ part.text }}</span>}</li> }</ol>
+                  } @else {
+                    <ul>@for (item of block.items; track $index) { <li>@for (part of item; track $index) {<span [class.b]="part.bold">{{ part.text }}</span>}</li> }</ul>
+                  }
+                }
+                @if (line.steps.length) {
+                  <div class="eb-used">@for (step of line.steps; track step) { <span><svg lucideCheck aria-hidden="true"></svg> {{ step }}</span> }</div>
+                }
+              </div>
             </div>
           }
-          <p class="status" role="status">{{ thinking() ? t.working : aiMessage() }}</p>
+          @if (thinking()) {
+            <div class="eb-msg ai">
+              <span class="ai-orb" aria-hidden="true"><i></i><i></i></span>
+              <div class="eb-bubble eb-thinking">
+                <span class="eb-dots" role="img" [attr.aria-label]="b.thinking"><i></i><i></i><i></i></span>
+                <div class="eb-used live">
+                  @for (step of b.steps.slice(0, step() + 1); track step) {
+                    <span [class.now]="$last">
+                      @if ($last) { <svg lucideWandSparkles aria-hidden="true"></svg> } @else { <svg lucideCheck aria-hidden="true"></svg> }
+                      {{ step }}
+                    </span>
+                  }
+                </div>
+              </div>
+            </div>
+          }
         </div>
-        <form class="eb-composer" (submit)="$event.preventDefault(); send(brief.value, brief)">
-          <label class="visually-hidden" for="brief">{{ t.message }}</label>
+        @if (chat().length) {
+          <div class="eb-quick">
+            @for (reply of b.quick; track reply) { <button type="button" [disabled]="busy()" (click)="send(reply)">{{ reply }}</button> }
+          </div>
+        }
+        <p class="eb-error" role="alert">{{ aiMessage() }}</p>
+        <form class="eb-input" (submit)="$event.preventDefault(); send(text())">
           <textarea
-            #brief id="brief" rows="1" required [maxLength]="maxBrief" [placeholder]="plan() ? t.change : t.ask"
-            (keydown.enter)="$event.preventDefault(); send(brief.value, brief)"
+            #brief rows="1" [maxLength]="maxBrief" [value]="text()" [placeholder]="chat().length ? b.placeholderMore : b.placeholder" [attr.aria-label]="b.placeholder"
+            (input)="text.set(brief.value)" (keydown.enter)="enter($event)"
           ></textarea>
-          <button class="eb-send" type="submit" [disabled]="busy()" [attr.aria-label]="t.sendLabel"><svg lucideSend [size]="18" aria-hidden="true"></svg></button>
+          <button class="eb-send" type="submit" [disabled]="busy() || !text().trim()" [attr.aria-label]="b.send"><svg lucideArrowUp aria-hidden="true"></svg></button>
         </form>
+        <p class="eb-demo">{{ b.demo }}</p>
       </section>
 
-      <div class="eb-plan">
-        @if (plan(); as p) {
-          <div class="eb-two">
-            <section class="card">
-              <p class="kicker">{{ t.attendance }}</p>
-              <strong class="eb-big go">{{ i18n.count(p.capacity) }}</strong>
-              <p class="muted small">{{ t.attendanceNote }}</p>
-            </section>
-            <section class="card">
-              <p class="kicker">{{ t.priceCard }}</p>
-              <strong class="eb-big">{{ p.price ? i18n.money(p.price * 100) : t.free }}</strong>
-              @if (tickets(); as count) {
-                <p class="small" [class.notice]="count > p.capacity" [class.muted]="count <= p.capacity">{{ count > p.capacity ? t.over(i18n.count(count)) : t.breakEven(i18n.count(count), i18n.count(p.capacity)) }}</p>
-              }
-            </section>
-          </div>
+      <aside class="eb-plan" [attr.aria-label]="b.plan">
+        <div class="eb-plan-head">
+          <span class="kicker">{{ b.plan }}</span>
+          @if (chat().length || p) {
+            <button type="button" class="eb-reset" [disabled]="busy()" (click)="reset()"><svg lucideRotateCcw aria-hidden="true"></svg> {{ b.reset }}</button>
+          }
+        </div>
+        <h2 [class.muted]="!p?.title">{{ p?.title || b.noName }}</h2>
+        <div class="eb-facts">
+          <span [class.empty]="!p?.city"><svg lucideMapPin aria-hidden="true"></svg> {{ p?.city || b.noCity }}@if (p?.venue) { · {{ p!.venue }} }</span>
+          <span [class.empty]="!p"><svg lucideCalendar aria-hidden="true"></svg> {{ p ? dates() : b.noDates }}@if (r && r.days > 1) { · {{ b.nDays(r.days) }} }</span>
+          <span [class.empty]="!p?.capacity"><svg lucideUsers aria-hidden="true"></svg> {{ p?.capacity ? b.capacity(i18n.count(p!.capacity)) : b.noCapacity }}</span>
+        </div>
 
-          <details class="card" [open]="!p.title || !chat().length">
-            <summary>{{ p.title || t.details }}</summary>
+        <section class="eb-card eb-att">
+          <h3>{{ b.attTitle }}</h3>
+          @if (p?.attendance; as att) {
+            <div class="eb-big">
+              <strong>~{{ i18n.count(att.mid) }}</strong>
+              <span class="muted">{{ b.attRange(i18n.count(att.low), i18n.count(att.high)) }}</span>
+            </div>
+            @if (r?.fill; as fill) {
+              <div class="eb-bar" [class.over]="fill > 100"><i [style.width.%]="fill > 100 ? 100 : fill"></i></div>
+              <p class="small muted">{{ fill > 100 ? b.attOver(fill) : b.attFill(fill, i18n.count(p!.capacity)) }}</p>
+            }
+            <p class="small muted">{{ b.attNote }}</p>
+          } @else {
+            <p class="small muted">{{ b.attEmpty }}</p>
+          }
+        </section>
+
+        <section class="eb-card">
+          <h3>{{ b.lineupTitle }} @if (r?.lineup?.length; as count) { <span class="eb-count">{{ count }}</span> }</h3>
+          @if (r?.lineup?.length) {
+            <ul class="eb-lineup">
+              @for (row of r!.lineup; track row.set.id) {
+                <li>
+                  <span class="eb-bill" [attr.data-bill]="row.billing">{{ b.billing[row.billing] }}</span>
+                  <b>{{ names()[row.set.artistId] ?? row.set.artistId }}</b>
+                  <span class="muted small">@if (r!.days > 1) { {{ b.dayN(row.day) }} · } {{ row.set.stage }} · {{ row.set.start.slice(11) }}–{{ row.set.end.slice(11) }}</span>
+                </li>
+              }
+            </ul>
+            <p class="small muted eb-feeline">{{ b.lineupNote }}</p>
+          } @else {
+            <p class="small muted">{{ b.lineupEmpty }}</p>
+          }
+        </section>
+
+        @if (p) {
+          <section class="eb-card">
+            <h3>{{ b.priceTitle }}</h3>
+            <div class="eb-price">
+              @for (tier of p.prices ?? []; track $index) {
+                <div [class.go]="tier.price === p.price"><span class="muted small">{{ tier.label }}</span><strong>{{ tier.price ? i18n.money(tier.price * 100) : b.free }}</strong></div>
+              } @empty {
+                <div class="go"><span class="muted small">{{ b.priceNow }}</span><strong>{{ p.price ? i18n.money(p.price * 100) : b.free }}</strong></div>
+              }
+            </div>
+            @if (p.prices?.length) { <p class="small muted">{{ b.priceNote }}</p> }
+          </section>
+        }
+
+        <section class="eb-card">
+          <h3>{{ b.sponsorsTitle }}</h3>
+          @if (p?.sponsors?.length) {
+            <ul class="eb-sponsors">@for (idea of p!.sponsors; track $index) { <li>{{ idea }}</li> }</ul>
+            <p class="small muted">{{ b.sponsorsNote }}</p>
+          } @else {
+            <p class="small muted">{{ b.sponsorsEmpty }}</p>
+          }
+        </section>
+
+        @if (p && r && p.budget.length) {
+          <section class="eb-card eb-budget">
+            <h3>{{ b.budgetTitle }}</h3>
+            <dl>
+              @for (cost of p.budget; track $index) { <div><dt>{{ cost.label }}</dt><dd>−{{ i18n.money(cost.amount * 100) }}</dd></div> }
+              @if (r.tickets !== null && r.result !== null) {
+                <div><dt>{{ b.bTickets }}</dt><dd>+{{ i18n.money(r.tickets * 100) }}</dd></div>
+                <div class="total" [class.pos]="r.result >= 0" [class.neg]="r.result < 0"><dt>{{ b.bResult }}</dt><dd>{{ r.result > 0 ? '+' : r.result < 0 ? '−' : '' }}{{ i18n.money(abs(r.result) * 100) }}</dd></div>
+              } @else {
+                <div class="total"><dt>{{ b.bCosts }}</dt><dd>{{ i18n.money(r.costs * 100) }}</dd></div>
+              }
+            </dl>
+            @if (r.breakEvenPrice !== null) { <p class="small muted">{{ b.bBreakEven(i18n.money(r.breakEvenPrice * 100)) }}</p> }
+          </section>
+        }
+
+        @if (p?.tips?.length) {
+          <section class="eb-card"><h3>{{ b.tipsTitle }}</h3><ul class="eb-tips">@for (idea of p!.tips; track $index) { <li>{{ idea }}</li> }</ul></section>
+        }
+
+        @if (p) {
+          <details class="eb-card eb-edit" [open]="manual()">
+            <summary>{{ b.edit }}</summary>
             <p class="muted small">{{ t.estimates }}</p>
             <div class="fields">
               @for (field of fields; track field.key) {
@@ -107,10 +217,7 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
                 <textarea id="f-description" class="field" rows="4" [maxLength]="limits.description" [value]="p.description" (change)="patch({ description: $any($event.target).value })"></textarea>
               </div>
             </div>
-          </details>
-
-          <section class="card">
-            <h2>{{ t.lineup }}</h2>
+            <h4>{{ t.program }}</h4>
             <ul class="sets">
               @for (set of p.sets; track set.id) {
                 @let name = names()[set.artistId] ?? set.artistId;
@@ -131,14 +238,7 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
               </select>
               <button class="button" type="button" [disabled]="p.sets.length >= limits.sets" (click)="addSet(artist.value); artist.value = ''">{{ t.addSet }}</button>
             </div>
-          </section>
-
-          @if (p.sponsors.length) {
-            <section class="card"><h2>{{ t.sponsors }}</h2><ul class="ideas">@for (idea of p.sponsors; track $index) { <li>{{ idea }}</li> }</ul></section>
-          }
-
-          <section class="card">
-            <h2>{{ t.budget }}</h2>
+            <h4>{{ t.budget }}</h4>
             <ul class="costs">
               @for (cost of p.budget; track $index) {
                 <li>
@@ -149,23 +249,18 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
               }
             </ul>
             <div class="row"><button class="button" type="button" [disabled]="p.budget.length >= limits.budget" (click)="addCost()">{{ t.addCost }}</button></div>
-            <p class="eb-total"><span>{{ t.total }}</span><span>{{ i18n.money(total() * 100) }}</span></p>
-          </section>
+          </details>
+        }
 
-          @if (p.tips.length) {
-            <section class="card"><h2>{{ t.tips }}</h2><ul class="ideas">@for (idea of p.tips; track $index) { <li>{{ idea }}</li> }</ul></section>
-          }
-
-          <button class="button primary eb-save" type="button" [disabled]="busy()" (click)="save()">{{ t.save }}</button>
+        <div class="eb-create">
+          <button class="button primary" type="button" [disabled]="busy() || !ready()" (click)="save()"><svg lucideTicketPlus aria-hidden="true"></svg> {{ b.create }}</button>
           <p class="status" role="status">{{ message() }}</p>
-          @if (savedId() && !dirty() && p.sets.length > 1) {
+          <p class="small muted">{{ ready() ? b.createHint : b.createNeed }}</p>
+          @if (savedId() && !dirty() && p && p.sets.length > 1) {
             <a class="button" [routerLink]="['/organizator/program', savedId()]">{{ t.optimize }}</a>
           }
-          <p class="muted small">{{ t.private }}</p>
-        } @else {
-          <section class="card"><p class="muted">{{ t.emptyPlan }}</p></section>
-        }
-      </div>
+        </div>
+      </aside>
     </div>
   `,
 })
@@ -176,6 +271,7 @@ export class OrganizerBuilderPage {
 
   protected readonly i18n = inject(I18n);
   protected readonly texts = organizerTexts();
+  protected readonly ui = builderTexts();
   protected readonly limits = DRAFT_LIMITS;
   protected readonly maxBrief = MAX_BRIEF;
   protected readonly fields: { key: Field; type: string; max: number }[] = [
@@ -193,7 +289,27 @@ export class OrganizerBuilderPage {
     return draft;
   });
   protected readonly savedId = linkedSignal(() => this.draft()?.id ?? null);
-  protected readonly chat = signal<{ mine: boolean; text: string }[]>([]);
+  protected readonly chat = signal<{ mine: boolean; blocks: ReplyBlock[]; steps: string[] }[]>([]);
+  /** Ce e scris în căsuța de mesaj. */
+  protected readonly text = signal('');
+  /** La al câtelea pas a ajuns asistentul, cât timp lucrează. */
+  protected readonly step = signal(0);
+  /** Editorul de mână stă deschis când planul a pornit fără AI. */
+  protected readonly manual = signal(false);
+  protected readonly report = computed(() => {
+    const plan = this.plan();
+    return plan && planReport(plan);
+  });
+  protected readonly ready = computed(() => Boolean(this.plan()?.city.trim() && this.plan()?.sets.length));
+  protected readonly dates = computed(() => {
+    const plan = this.plan();
+    if (!plan) return '';
+    const format = new Intl.DateTimeFormat(this.i18n.locale() === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    const day = (iso: string) => format.format(new Date(`${iso}T12:00Z`)).replaceAll('.', '');
+    const days = this.report()?.days ?? 1;
+    return days > 1 ? `${day(plan.startDate)} – ${day(addDays(plan.startDate, days - 1))}` : day(plan.startDate);
+  });
+  protected readonly abs = Math.abs;
   protected readonly thinking = signal(false);
   protected readonly saving = signal(false);
   protected readonly busy = computed(() => this.thinking() || this.saving());
@@ -201,19 +317,15 @@ export class OrganizerBuilderPage {
   protected readonly aiMessage = signal('');
   protected readonly message = signal('');
   protected readonly names = computed<ArtistNames>(() => Object.fromEntries(this.artists().map(({ id, name }) => [id, name])));
-  protected readonly total = computed(() => budgetTotal(this.plan() ?? { budget: [] }));
-  protected readonly tickets = computed(() => {
-    const plan = this.plan();
-    return plan && breakEven(plan);
-  });
 
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly log = viewChild<ElementRef<HTMLElement>>('log');
+  private readonly brief = viewChild<ElementRef<HTMLTextAreaElement>>('brief');
 
   constructor() {
     const title = inject(Title);
-    effect(() => title.setTitle(`${this.texts().builder.title} · Yey or Ney`));
+    effect(() => title.setTitle(`${this.ui().title} · Yey or Ney`));
   }
 
   protected startEmpty() {
@@ -221,31 +333,72 @@ export class OrganizerBuilderPage {
     this.plan.set({
       title: '', description: '', city: '', venue: '', startDate, capacity: 500, price: 80, sets: [], budget: [], sponsors: [], tips: [],
     });
+    this.manual.set(true);
+  }
+
+  /** Enter trimite; Shift+Enter trece pe rândul următor. */
+  protected enter(event: Event) {
+    if ((event as KeyboardEvent).shiftKey) return;
+    event.preventDefault();
+    void this.send(this.text());
+  }
+
+  /** O ia de la capăt: discuția și planul nesalvat dispar; ciorna salvată rămâne în panou. */
+  protected reset() {
+    if (this.busy() || !confirm(this.ui().resetConfirm)) return;
+    this.chat.set([]);
+    this.plan.set(null);
+    this.savedId.set(null);
+    this.manual.set(false);
+    this.dirty.set(false);
+    this.aiMessage.set('');
+    this.message.set('');
+    void this.router.navigate([], { queryParams: {}, replaceUrl: true });
   }
 
   /** Trimite un mesaj scris sau unul dintre cele propuse. */
-  protected async send(text: string, brief?: HTMLTextAreaElement) {
+  protected async send(text: string) {
     const message = text.trim().slice(0, MAX_BRIEF);
     if (!message || this.busy()) return;
+    const typed = this.text();
+    this.text.set('');
     this.thinking.set(true);
+    this.step.set(0);
     this.aiMessage.set('');
+    this.chat.update((lines) => [...lines, { mine: true, blocks: [{ kind: 'p', parts: [{ text: message, bold: false }] }], steps: [] }]);
+    this.scroll();
+    // Pașii arată ce face serverul cu cererea; nu vin de la model.
+    const ticking = setInterval(() => this.step.update((step) => Math.min(step + 1, this.ui().steps.length - 1)), 2500);
     try {
       const plan = this.plan();
       const built = await firstValueFrom(this.http.post<BuildData>('/api/organizer/build', { message, plan: plan?.title ? plan : undefined }));
-      this.chat.update((lines) => [...lines, { mine: true, text: message }, { mine: false, text: built.reply }]);
+      const moved = JSON.stringify(plan?.sets) !== JSON.stringify(built.draft.sets);
+      const [search, update, times] = this.ui().steps;
+      this.chat.update((lines) => [...lines, { mine: false, blocks: replyBlocks(built.reply), steps: moved ? [search!, update!, times!] : [update!] }]);
       this.change(built.draft);
-      if (brief) brief.value = '';
-      // După randare, ultimul răspuns e cel vizibil.
-      setTimeout(() => this.log()?.nativeElement.scrollTo({ top: 1e6 }));
     } catch (error) {
       const code = error instanceof HttpErrorResponse ? (error.error?.error as AiError | 'invalid' | 'overlap' | undefined) : undefined;
       const t = this.texts();
       this.aiMessage.set(
         code === 'invalid' || code === 'overlap' ? t.builder[code] : code ? (t.ai[code] ?? t.failed) : t.failed,
       );
+      // Mesajul netrimis se întoarce în căsuță, ca să nu fie scris din nou.
+      this.chat.update((lines) => lines.slice(0, -1));
+      this.text.set(typed || message);
     } finally {
+      clearInterval(ticking);
       this.thinking.set(false);
+      this.scroll();
+      this.brief()?.nativeElement.focus();
     }
+  }
+
+  /** După randare, ultimul mesaj e cel vizibil. */
+  private scroll() {
+    setTimeout(() => {
+      const log = this.log()?.nativeElement;
+      log?.scrollTo({ top: log.scrollHeight });
+    });
   }
 
   protected whole(value: string) {

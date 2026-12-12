@@ -46,11 +46,19 @@ export interface DraftContent {
   /** Tipuri de sponsori potriviți, nu firme anume. */
   sponsors: string[];
   tips: string[];
+  /** Câți cumpărători estimează asistentul; lipsește la planurile făcute de mână. */
+  attendance?: Attendance;
+  /** Cel mult trei trepte de preț propuse, în lei, de la cea mai ieftină. */
+  prices?: PriceTier[];
 }
+
+export interface Attendance { low: number; mid: number; high: number }
+export interface PriceTier { label: string; price: number }
 
 export const DRAFT_LIMITS = {
   title: 80, description: 1200, city: 40, venue: 80, stage: 40, capacity: 200_000, price: 10_000,
   days: 4, sets: 60, budget: 12, label: 60, amount: 100_000_000, ideas: 8, idea: 200, setMinutes: 360,
+  tiers: 3, tier: 30,
 } as const;
 
 /** Cât poate scrie organizatorul într-un mesaj către asistent. */
@@ -108,7 +116,28 @@ export function parseDraft(body: unknown, artistExists: (id: string) => boolean)
   const tips = list(b['tips'], L.ideas, idea);
   if (!sets || !budget || !sponsors || !tips || new Set(sets.map((set) => set.id)).size !== sets.length) return 'invalid';
   if (!isPlayable(sets)) return 'overlap';
-  return { title, description, city, venue, startDate, capacity, price, sets, budget, sponsors, tips };
+
+  // Estimările asistentului sunt opționale, dar dacă vin, trebuie să fie întregi și în ordine.
+  let attendance: Attendance | undefined;
+  if (b['attendance'] != null) {
+    const a = fields(b['attendance']);
+    const [low, mid, high] = [whole(a['low'], L.capacity), whole(a['mid'], L.capacity), whole(a['high'], L.capacity)];
+    if (low === undefined || mid === undefined || high === undefined || low > mid || mid > high) return 'invalid';
+    attendance = { low, mid, high };
+  }
+  let prices: PriceTier[] | undefined;
+  if (b['prices'] != null) {
+    prices = list(b['prices'], L.tiers, (item) => {
+      const label = text(fields(item)['label'], L.tier);
+      const tier = whole(fields(item)['price'], L.price);
+      return label && tier !== undefined ? { label, price: tier } : undefined;
+    });
+    if (!prices) return 'invalid';
+  }
+  return {
+    title, description, city, venue, startDate, capacity, price, sets, budget, sponsors, tips,
+    ...(attendance && { attendance }), ...(prices?.length && { prices }),
+  };
 }
 
 export { wallClock };
@@ -166,7 +195,16 @@ export interface OrganizerEvent {
   /** Evenimentul există, dar organizatorul lui nu are legătură cu aplicația; biletele sunt demo. */
   real: boolean;
   /** null când evenimentul nu are bilete în aplicație. Sumele sunt în bani. */
-  sales: { sold: number; held: number; capacity: number; net: number } | null;
+  sales: {
+    sold: number; held: number; capacity: number;
+    /** Înainte de reduceri. */
+    gross: number; discount: number;
+    /** După reduceri; comisionul plătit de cumpărător rămâne la platformă. */
+    net: number;
+    orders: number;
+    /** Cel mai mic preț de bilet. */
+    from: number;
+  } | null;
 }
 
 export interface OrganizerData {

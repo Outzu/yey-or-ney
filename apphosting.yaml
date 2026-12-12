@@ -1,0 +1,44 @@
+# Firebase App Hosting. Cheile stau în Cloud Secret Manager, niciodată aici.
+# Fiecare secret se creează o dată: firebase apphosting:secrets:set NUME
+runConfig:
+  # Limitele contra abuzului și sesiunea contului demo se țin în memoria unei singure instanțe.
+  minInstances: 0
+  maxInstances: 1
+  memoryMiB: 1024
+  cpu: 1
+
+env:
+  # Cookie-uri doar prin HTTPS și fără conturi locale.
+  - variable: NODE_ENV
+    value: production
+    availability: [RUNTIME]
+  # Adresa publică a site-ului; de ea depind adresele de întoarcere Google și Spotify.
+  - variable: PUBLIC_URL
+    value: https://yey-or-ney--yeyney.europe-west4.hosted.app
+    availability: [RUNTIME]
+  # Se verifică după prima urcare: câte proxy-uri stau în fața serverului.
+  - variable: TRUST_PROXY
+    value: "1"
+    availability: [RUNTIME]
+  - variable: FIREBASE_WEB_API_KEY
+    secret: FIREBASE_WEB_API_KEY
+    availability: [RUNTIME]
+  - variable: GOOGLE_CLIENT_ID
+    secret: GOOGLE_CLIENT_ID
+    availability: [RUNTIME]
+  - variable: GOOGLE_CLIENT_SECRET
+    secret: GOOGLE_CLIENT_SECRET
+    availability: [RUNTIME]
+  - variable: SPOTIFY_CLIENT_ID
+    secret: SPOTIFY_CLIENT_ID
+    availability: [RUNTIME]
+  - variable: SPOTIFY_CLIENT_SECRET
+    secret: SPOTIFY_CLIENT_SECRET
+    availability: [RUNTIME]
+  # Doar chei de test: serverul refuză să pornească cu o cheie live.
+  - variable: STRIPE_SECRET_KEY
+    secret: STRIPE_SECRET_KEY
+    availability: [RUNTIME]
+  - variable: GEMINI_API_KEY
+    secret: GEMINI_API_KEY
+    availability: [RUNTIME]

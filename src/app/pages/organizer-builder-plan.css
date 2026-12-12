@@ -1,0 +1,89 @@
+/* Cardurile planului din constructor și editorul de mână. */
+.eb-plan { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.eb-plan-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; }
+.eb-reset {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; background: transparent; border: 1px solid var(--color-line); border-radius: 999px;
+  color: var(--color-text-muted); font: inherit; font-size: 12px; cursor: pointer;
+}
+.eb-reset:hover { color: var(--color-text); }
+.eb-reset svg { width: 13px; height: 13px; }
+.eb-plan > h2 { font: 800 24px / 1.15 var(--font-display); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.eb-facts { display: flex; flex-wrap: wrap; gap: 6px; }
+.eb-facts span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; background: rgb(255 255 255 / 0.06); border-radius: 999px; font-size: 13px; overflow-wrap: anywhere; }
+.eb-facts span.empty { background: transparent; border: 1px dashed var(--color-line-strong); color: var(--color-text-muted); }
+.eb-facts svg { flex: none; width: 14px; height: 14px; color: var(--color-go); }
+.eb-facts span.empty svg { color: var(--color-text-muted); }
+.eb-card { min-width: 0; padding: 16px 18px; background: #141419; border-radius: 18px; box-shadow: 0 0 0 0.6px rgb(255 255 255 / 0.12); }
+.eb-card h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; color: var(--color-text-muted); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.eb-card p { margin: 6px 0 0; }
+.eb-count { padding: 1px 7px; background: rgb(255 255 255 / 0.08); border-radius: 999px; color: var(--color-text); font-size: 11px; }
+.eb-att { background: radial-gradient(120% 90% at 0 0, rgb(46 224 111 / 0.14), transparent 55%), #141419; }
+.eb-big { display: grid; gap: 2px; }
+.eb-big strong { color: var(--color-go); font-size: 40px; line-height: 1; letter-spacing: -0.03em; }
+.eb-bar { height: 8px; margin-top: 12px; overflow: hidden; background: rgb(255 255 255 / 0.07); border-radius: 9px; }
+.eb-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--color-go), #8ef0b0); border-radius: 9px; }
+.eb-bar.over i { background: linear-gradient(90deg, var(--color-maybe), #ff7a59); }
+.eb-lineup, .eb-sponsors, .eb-tips { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.eb-lineup li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'bill name' 'bill meta'; align-items: center; column-gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid rgb(255 255 255 / 0.05);
+}
+.eb-lineup li:last-child, .eb-sponsors li:last-child, .eb-tips li:last-child { border-bottom: 0; }
+.eb-lineup b { grid-area: name; overflow: hidden; font-size: 14.5px; text-overflow: ellipsis; white-space: nowrap; }
+.eb-lineup .small { grid-area: meta; font-size: 12.5px; }
+.eb-bill {
+  grid-area: bill; width: 82px; padding: 3px 0; background: rgb(255 255 255 / 0.06); border-radius: 8px;
+  color: var(--color-text-muted); font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; text-align: center; text-transform: uppercase;
+}
+.eb-bill[data-bill='headliner'] { background: linear-gradient(90deg, #c58cff, #ff5fa8); color: #14081f; }
+.eb-bill[data-bill='main'] { background: rgb(46 224 111 / 0.12); color: var(--color-go); }
+.eb-feeline { margin-top: 10px !important; padding-top: 10px; border-top: 1px dashed rgb(255 255 255 / 0.1); }
+.eb-price { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.eb-price > div { display: grid; gap: 2px; min-width: 0; padding: 10px 12px; background: rgb(255 255 255 / 0.04); border-radius: 12px; }
+.eb-price > div.go { box-shadow: inset 0 0 0 1px rgb(46 224 111 / 0.45); }
+.eb-price > div.go strong { color: var(--color-go); }
+.eb-price strong { font-size: 19px; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.eb-sponsors li, .eb-tips li { padding: 8px 0; border-bottom: 1px solid rgb(255 255 255 / 0.05); font-size: 14.5px; overflow-wrap: anywhere; }
+.eb-sponsors li { font-weight: 700; }
+.eb-budget dl { display: grid; gap: 6px; margin: 0; }
+.eb-budget dl > div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.eb-budget dt { min-width: 0; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.eb-budget dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.eb-budget .total { margin-top: 4px; padding-top: 10px; border-top: 1px dashed rgb(255 255 255 / 0.14); font-size: 16px; font-weight: 800; }
+.eb-budget .total dt { color: var(--color-text); }
+.eb-budget .total.pos dd { color: var(--color-go); }
+.eb-budget .total.neg dd { color: var(--color-danger); }
+.eb-create { display: grid; gap: 8px; padding: 4px 2px 0; }
+.eb-create .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; }
+.eb-create .button:disabled { opacity: 0.4; cursor: default; }
+.eb-create svg { width: 18px; height: 18px; }
+.eb-create p { margin: 0; text-align: center; }
+.status { font-weight: 600; }
+.status:empty { display: none; }
+
+@media (max-width: 640px) {
+  .eb-price { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Globul asistentului: verde cu violet, fără procent. */
+.ai-orb {
+  --s: 32px; position: relative; flex: none; width: var(--s); height: var(--s); border-radius: 50%;
+  background: #0b0b10;
+  box-shadow: 0 0 calc(var(--s) * 0.4) rgb(46 224 111 / 0.32), 0 0 calc(var(--s) * 0.55) rgb(197 140 255 / 0.3), inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.ai-orb.big { --s: 92px; }
+.ai-orb i { position: absolute; inset: -25%; border-radius: 40%; clip-path: circle(calc(var(--s) / 2)); }
+.ai-orb i:first-child {
+  background: repeating-conic-gradient(from 40deg, #6a1fd6 0deg, #9b4dff 30deg, #0f9d4a 60deg, #6a1fd6 90deg);
+  filter: blur(calc(var(--s) * 0.075)) saturate(1.2); animation: eb-spin 6s linear infinite reverse;
+}
+.ai-orb i + i {
+  inset: -10%; opacity: 0.82;
+  background: repeating-conic-gradient(#1ed760 0deg, #0b8f43 20deg, #7c3aed 42deg, #b46bff 56deg, #1ed760 80deg);
+  filter: blur(calc(var(--s) * 0.055)) saturate(1.25); animation: eb-spin 4s linear infinite;
+}
+.ai-orb::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(36% 22% at 35% 20%, rgb(255 255 255 / 0.6), transparent 72%), radial-gradient(circle at 50% 42%, transparent 52%, rgb(0 0 0 / 0.5) 100%);
+}
+

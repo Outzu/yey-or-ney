@@ -76,7 +76,7 @@ app.get('/api/events/:slug/calendar.ics', async (req, res) => {
     res.sendStatus(404);
     return;
   }
-  const url = `${req.protocol}://${req.get('host')}/evenimente/${event.slug}`;
+  const url = new URL(`/evenimente/${event.slug}`, env.publicUrl).href;
   res.attachment(`${event.slug}.ics`);
   res.type('text/calendar; charset=utf-8').send(eventToIcs(event, url, new Date()));
 });
@@ -91,6 +91,11 @@ app.use('/api', async (req, res) => {
 });
 
 app.use((req, res, next) => {
+  // În spatele App Hosting, Host poate fi cel intern; Angular randează mereu pentru adresa noastră publică.
+  if (env.production) {
+    req.headers.host = env.publicUrl.host;
+    delete req.headers['x-forwarded-host'];
+  }
   angularApp
     .handle(req)
     .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))

@@ -26,3 +26,37 @@
 .status:empty { display: none; }
 @media (max-width: 860px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 420px) { .kpi { padding: 14px; } .kpi strong { font-size: 26px; } }
+
+/* Panoul și vânzările, ca pe proto. */
+.od-card { min-width: 0; background: var(--color-surface); border-radius: 20px; box-shadow: 0 0 0 0.6px rgb(255 255 255 / 0.12), 0 14px 30px -22px rgb(0 0 0 / 0.9); }
+.od-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.od-kpi { position: relative; display: grid; align-content: start; gap: 2px; min-width: 0; padding: 18px 20px 16px; overflow: hidden; }
+.od-kpi > svg { width: 34px; height: 34px; padding: 8px; margin-bottom: 10px; border-radius: 11px; background: rgb(255 255 255 / 0.06); color: var(--color-text); }
+.od-kpi span { color: var(--color-text-muted); font-size: 13px; }
+.od-kpi strong { font-size: 32px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; overflow-wrap: anywhere; }
+.od-kpi strong.money { font-size: 24px; }
+.od-kpi small { color: var(--color-text-muted); font-size: 12px; }
+.od-kpi.go > svg { background: color-mix(in srgb, var(--color-go) 12%, transparent); color: var(--color-go); }
+.od-kpi.go strong, .od-kpi.stay strong { color: var(--color-go); }
+.od-kpi.maybe > svg { background: color-mix(in srgb, var(--color-maybe) 12%, transparent); color: var(--color-maybe); }
+.od-kpi.maybe strong { color: var(--color-maybe); }
+.od-kpi.stay > svg { background: color-mix(in srgb, var(--color-no) 14%, transparent); color: var(--color-no); }
+.od-kpi.bad > svg { background: rgb(255 107 107 / 0.12); color: rgb(255 107 107); }
+.od-kpi.bad strong { color: rgb(255 107 107); }
+.od-kpi::after {
+  content: ''; position: absolute; inset: auto -40px -60px auto; width: 140px; height: 140px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.05), transparent); pointer-events: none;
+}
+.od-fill { display: flex; height: 8px; margin-top: 4px; overflow: hidden; background: rgb(255 255 255 / 0.07); border-radius: 99px; }
+.od-fill span { height: 100%; }
+.od-fill .paid { background: var(--color-go); }
+.od-fill .held { background: var(--color-maybe); }
+.go-text { color: var(--color-go); }
+.demotag {
+  display: inline-block; padding: 2px 8px; border: 1px dashed var(--color-maybe); border-radius: 999px;
+  color: var(--color-maybe); font-size: 11px; font-weight: 700; letter-spacing: 1px; vertical-align: middle;
+}
+.ghost { background: var(--color-surface-raised); border: 1px solid var(--color-line-strong); }
+.ghost.ai svg { color: var(--color-no); }
+@media (max-width: 860px) { .od-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .od-kpi { padding: 14px; } .od-kpi strong { font-size: 26px; } .od-kpi strong.money { font-size: 18px; } }

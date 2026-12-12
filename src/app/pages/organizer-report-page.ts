@@ -1,12 +1,12 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DOCUMENT, effect, inject, input, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DOCUMENT, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { LucideCoins, LucideMessageSquareText, LucideSparkles, LucideStar, LucideTicket, LucideUsers } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import type { AiError, EventSummary, FinishedData } from '@/domain/organizer';
 import { I18n } from '../core/i18n';
 import { organizerTexts } from '../core/organizer-texts';
-import { OrganizerNav } from '../ui/organizer-nav';
+import { type NavEvent, OrganizerNav } from '../ui/organizer-nav';
 
 /** Cifrele unui eveniment încheiat și, la cerere, rezumatul scris de Gemini din ele și din feed. */
 @Component({
@@ -17,7 +17,7 @@ import { OrganizerNav } from '../ui/organizer-nav';
   template: `
     @let t = texts().summary;
     @let e = event();
-    <app-organizer-nav />
+    <app-organizer-nav [event]="navEvent()" />
     <header class="hero rp-hero">
       <div>
         <p class="kicker">{{ t.title }}</p>
@@ -116,6 +116,7 @@ import { OrganizerNav } from '../ui/organizer-nav';
 })
 export class OrganizerReportPage {
   readonly event = input.required<FinishedData>();
+  protected readonly navEvent = computed<NavEvent>(() => ({ slug: this.event().slug, title: this.event().title, ended: true, sales: this.event().sales !== null }));
   protected readonly i18n = inject(I18n);
   protected readonly texts = organizerTexts();
   protected readonly parts = ['liked', 'improve', 'next'] as const;

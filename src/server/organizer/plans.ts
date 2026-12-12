@@ -90,8 +90,30 @@ export function readPlan(
       .filter(({ label }) => label),
     sponsors: ideas(plan['sponsors']),
     tips: ideas(plan['tips']),
+    attendance: readAttendance(plan['attendance'], before),
+    prices: readPrices(plan['prices']) ?? before?.prices,
   }, isArtist);
   return typeof draft === 'string' ? undefined : draft;
+}
+
+/** Estimarea de public: trei numere întregi, puse în ordine. Fără una folosibilă, rămâne cea de dinainte. */
+function readAttendance(value: unknown, before?: DraftContent) {
+  const a = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>;
+  const numbers = [a['low'], a['mid'], a['high']].map((one) => clamp(one, 0, DRAFT_LIMITS.capacity, -1));
+  if (numbers.some((one) => one < 0) || !numbers[1]) return before?.attendance;
+  const [low, mid, high] = numbers.sort((x, y) => x - y) as [number, number, number];
+  return { low, mid, high };
+}
+
+/** Treptele de preț: cu nume, în lei, de la cea mai ieftină. */
+function readPrices(value: unknown) {
+  const L = DRAFT_LIMITS;
+  const tiers = items(value, L.tiers).flatMap(({ label, price }) => {
+    const name = sentence(label, L.tier);
+    const amount = clamp(price, 0, L.price, -1);
+    return name && amount >= 0 ? [{ label: name, price: amount }] : [];
+  });
+  return tiers.length ? tiers.sort((a, b) => a.price - b.price) : undefined;
 }
 
 const DATE = String.raw`\b\d{4}-\d\d-\d\d\b|\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b`;

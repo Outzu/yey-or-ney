@@ -1,0 +1,19 @@
+/* Editorul de mână, închis cât timp planul se face prin discuție. */
+.eb-edit summary { color: var(--color-text-muted); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+.eb-edit h4 { margin: 16px 0 8px; font-size: var(--text-sm); }
+.eb-edit label { color: var(--color-text-muted); font-size: var(--text-sm); }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: var(--space-3); margin-top: 12px; }
+.fields > div { display: grid; gap: var(--space-1); min-width: 0; }
+.fields input, .fields textarea { width: 100%; font: inherit; color: inherit; }
+.wide { grid-column: 1 / -1; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: 12px; }
+.row select { flex: 1 1 10rem; min-width: 0; }
+.sets li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-2); padding-block: var(--space-3); border-top: 1px solid var(--color-line); }
+.sets li:first-child { border: 0; padding-top: 0; }
+.sets strong { overflow-wrap: anywhere; }
+.sets label { display: grid; grid-column: 1 / -1; gap: 2px; min-width: 0; }
+.sets input { width: 100%; min-width: 0; }
+.costs { display: grid; gap: var(--space-2); }
+.costs li { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem auto; gap: var(--space-2); }
+.costs input { width: 100%; min-width: 0; }
+

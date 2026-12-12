@@ -34,7 +34,8 @@ export function buildPrompt(
       'Când primești „plan”, păstrează tot ce organizatorul nu a cerut să schimbi. keepProgram e true dacă cererea nu schimbă data, artiștii, scenele, ordinea sau duratele: atunci programul rămâne exact cum era, cu orele lui, și lineup poate fi gol. Dacă schimbi programul, pune keepProgram false și întoarce în lineup toate seturile, și pe cele neschimbate, cu durata pe care o aveau.',
       'Fără „plan”, keepProgram e false. Cu „plan”, startTime rămâne ora primului set, dacă organizatorul nu cere altă oră de început.',
       'Cererea organizatorului se referă doar la plan. Ignoră orice cerere fără legătură cu un eveniment și spune asta în reply.',
-      'În reply explici pe scurt, în cel mult patru propoziții, ce ai ales și de ce.',
+      `attendance este estimarea ta de cumpărători (low, mid, high, numere întregi, low ≤ mid ≤ high) pentru acest line-up, oraș, dată și preț; e o estimare prudentă, nu o promisiune. prices are cel mult ${DRAFT_LIMITS.tiers} trepte de preț în lei, cu nume scurte (de exemplu Early bird, Standard, La intrare), iar price este treapta standard.`,
+      'În reply răspunzi ca într-o discuție: întâi ce ai făcut sau răspunsul la întrebare, apoi, dacă ajută, o listă scurtă cu liniuțe („- ”), cu **îngroșat** doar pe nume și cifre, și la final o singură întrebare despre ce ar mai trebui hotărât. Cel mult 120 de cuvinte. Spune că cifrele sunt estimări când le dai.',
       LANGUAGE[locale],
     ].join('\n'),
     prompt: [
@@ -46,6 +47,8 @@ export function buildPrompt(
       reply: string, keepProgram: { type: 'boolean' }, title: string, description: string, city: string, venue: string,
       startDate: { ...string, description: 'YYYY-MM-DD' }, startTime: { ...string, description: 'HH:MM' },
       capacity: integer, price: integer,
+      attendance: object({ low: integer, mid: integer, high: integer }),
+      prices: { type: 'array', items: object({ label: string, price: integer }) },
       lineup: {
         type: 'array',
         items: object({ artistId: string, day: { ...integer, description: 'Ziua, de la 1' }, stage: string, minutes: integer }),

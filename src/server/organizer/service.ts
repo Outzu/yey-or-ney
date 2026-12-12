@@ -228,7 +228,11 @@ export class Organizers {
             photo: eventPhoto(event.slug)?.src ?? null,
             ended: this.ended(event), hasProgram: event.sets.length > 1, real: !event.fictional,
             sales: report
-              ? { sold: sum(report, (t) => t.sold), held: sum(report, (t) => t.held), capacity: sum(report, (t) => t.capacity), net: report.net }
+              ? {
+                  sold: sum(report, (t) => t.sold), held: sum(report, (t) => t.held), capacity: sum(report, (t) => t.capacity),
+                  gross: report.gross, discount: report.discount, net: report.net, orders: report.orders,
+                  from: Math.min(...report.types.map((t) => t.price)),
+                }
               : null,
           };
         }),
@@ -343,7 +347,7 @@ export class Organizers {
     const answer = await this.ask(organizer, buildPrompt(message, plan, [...real.values()], today, locale));
     if ('error' in answer) return answer;
     const draft = readPlan(answer.json, today, (id) => real.has(id), plan);
-    const reply = sentence(answer.json['reply'], 900);
+    const reply = sentence(answer.json['reply'], 1500);
     return draft && reply ? { reply, draft } : { error: 'failed' };
   }
 

@@ -10,6 +10,7 @@
       <a routerLink="/evenimente" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="exact">{{ t.events }}</a>
       <a routerLink="/feed" routerLinkActive="active" ariaCurrentWhenActive="page">{{ t.feed }}</a>
       <a routerLink="/grupuri" routerLinkActive="active" ariaCurrentWhenActive="page">{{ t.groups }}</a>
+      @if (user?.organizer) { <a routerLink="/organizator" routerLinkActive="active" ariaCurrentWhenActive="page">{{ t.organizers }}</a> }
     </nav>
     <div class="right">
       @if (user) {

@@ -40,7 +40,8 @@ const parseOrder = (value: unknown) =>
 
 function beginOAuth(service: OAuthService, req: Request, res: Response) {
   // Cookie-urile țin de host, deci pornim mereu de pe adresa pe care revine serviciul.
-  if (req.get('host') !== env.publicUrl.host) {
+  // În producție, Host poate fi cel intern al proxy-ului, iar redirectul s-ar repeta la nesfârșit.
+  if (!env.production && req.get('host') !== env.publicUrl.host) {
     res.redirect(new URL(req.originalUrl, env.publicUrl).href);
     return;
   }

@@ -192,7 +192,12 @@ export const routes: Routes = [
   {
     path: 'organizator/vanzari',
     loadComponent: () => import('./pages/sales-page').then((m) => m.SalesPage),
-    resolve: { reports: salesReports },
+    resolve: { reports: salesReports, organizer: signedIn<OrganizerData>('/api/organizer') },
+  },
+  {
+    path: 'organizator/unelte',
+    loadComponent: () => import('./pages/organizer-tools-page').then((m) => m.OrganizerToolsPage),
+    resolve: { organizer: signedIn<OrganizerData>('/api/organizer') },
   },
   {
     path: 'cont',

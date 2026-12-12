@@ -7,7 +7,7 @@ import type { DraftData, OptimizedData, ProgramData } from '@/domain/organizer';
 import { closers, programDay, type ProgramSet } from '@/domain/program';
 import { I18n } from '../core/i18n';
 import { organizerTexts } from '../core/organizer-texts';
-import { OrganizerNav } from '../ui/organizer-nav';
+import { type NavEvent, OrganizerNav } from '../ui/organizer-nav';
 
 interface Day {
   day: string;
@@ -36,7 +36,7 @@ function byDay(sets: readonly ProgramSet[]): Day[] {
     @let t = texts().program;
     @let p = program();
     @let r = result();
-    <app-organizer-nav />
+    <app-organizer-nav [event]="navEvent()" />
     <header class="hero">
       <div>
         <p class="kicker">{{ t.title }}</p>
@@ -173,6 +173,11 @@ function byDay(sets: readonly ProgramSet[]): Day[] {
 })
 export class OrganizerProgramPage {
   readonly program = input.required<ProgramData>();
+  /** Ciornele rămân cu bara generală; un eveniment publicat o primește pe a lui. */
+  protected readonly navEvent = computed<NavEvent | undefined>(() => {
+    const p = this.program();
+    return p.draft ? undefined : { slug: p.id, title: p.title, hasProgram: true };
+  });
   protected readonly i18n = inject(I18n);
   protected readonly texts = organizerTexts();
   protected readonly busy = signal(false);

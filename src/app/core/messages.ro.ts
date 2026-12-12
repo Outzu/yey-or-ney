@@ -32,6 +32,7 @@ export const ro = {
     account: (name: string) => `Contul tău, ${name}`,
     profile: 'Profilul meu',
     organizer: 'Panou organizator',
+    organizers: 'Organizatori',
   },
   genres,
   verdict: { go: 'Yey', maybe: 'Maybe', no: 'Ney' },
