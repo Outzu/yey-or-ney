@@ -37,7 +37,8 @@ export class EventPage {
     const event = this.event();
     const matched = event?.artists.slice(0, 3).filter((artist) => artist.reason.kind !== 'none');
     const reasons = matched?.length ? matched.map((artist) => artist.reason) : event ? [event.reason] : [];
-    return [...new Set(reasons.map((reason) => this.i18n.reason(reason)))];
+    const fit = (event?.fit ?? []).map((note) => this.i18n.fit(note));
+    return [...new Set([...reasons.map((reason) => this.i18n.reason(reason)), ...fit])];
   });
 
   constructor() {

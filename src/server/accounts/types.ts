@@ -1,3 +1,5 @@
+import type { FanPrefs } from '@/domain/taste';
+
 export const PROVIDERS = ['google', 'spotify'] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
@@ -9,6 +11,8 @@ export interface UserRecord {
   /** Versiunea fotografiei; lipsește sau e gol când nu are una. */
   photo?: string;
   taste: Record<string, number>;
+  /** Răspunsurile din chestionar în afara artiștilor: genuri, felul serii, drum, buget. */
+  prefs?: FanPrefs;
   /** Evenimentele la care a participat; se completează din bilete (Pasul 6). */
   attended: string[];
   isPublic: boolean;
@@ -20,7 +24,7 @@ export interface UserRecord {
 }
 
 export type UserChanges = Partial<
-  Pick<UserRecord, 'displayName' | 'city' | 'photo' | 'taste' | 'isPublic' | 'showArtists' | 'showEvents'>
+  Pick<UserRecord, 'displayName' | 'city' | 'photo' | 'taste' | 'prefs' | 'isPublic' | 'showArtists' | 'showEvents'>
 >;
 
 /** Datele utilizatorilor. Firestore în realitate, memorie în teste. */

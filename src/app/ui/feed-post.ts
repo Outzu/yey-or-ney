@@ -8,6 +8,7 @@ import { firstValueFrom } from 'rxjs';
 import type { FeedPost } from '@/domain/api';
 import { MAX_COMMENT } from '@/domain/feed';
 import { ago, feedTexts } from '../core/feed-texts';
+import { Coins } from '../core/coins';
 import { I18n } from '../core/i18n';
 
 /** O postare sau o recenzie: autor, stele, poză, aprecieri și comentarii. */
@@ -57,7 +58,7 @@ import { I18n } from '../core/i18n';
 
       <div class="actions">
         @if (signedIn()) {
-          <button class="like" type="button" [attr.aria-pressed]="liked()" [disabled]="busy()" (click)="toggleLike()">
+          <button class="like" type="button" [attr.aria-pressed]="liked()" [disabled]="busy()" (click)="toggleLike($event.currentTarget)">
             <svg lucideHeart [size]="17" aria-hidden="true"></svg> {{ likes() }}
             <span class="visually-hidden">{{ liked() ? t.unlike : t.like }}</span>
           </button>
@@ -176,6 +177,7 @@ export class FeedPostCard {
   protected readonly i18n = inject(I18n);
   protected readonly texts = feedTexts();
   private readonly http = inject(HttpClient);
+  private readonly coins = inject(Coins);
   protected readonly five = [1, 2, 3, 4, 5];
   protected readonly maxComment = MAX_COMMENT;
   protected readonly ago = ago;
@@ -187,12 +189,13 @@ export class FeedPostCard {
   protected readonly liked = computed(() => this.override().liked);
   protected readonly likes = computed(() => this.override().likes);
 
-  protected async toggleLike() {
+  protected async toggleLike(button: EventTarget | null) {
     await this.run(async () => {
-      const result = await firstValueFrom(
-        this.http.post<{ liked: boolean; likes: number }>(`/api/feed/posts/${this.post().id}/like`, {}),
+      const { earned, ...result } = await firstValueFrom(
+        this.http.post<{ liked: boolean; likes: number; earned?: number }>(`/api/feed/posts/${this.post().id}/like`, {}),
       );
       this.override.set(result);
+      this.coins.pop(earned, button as Element | null);
     });
   }
 
@@ -200,7 +203,10 @@ export class FeedPostCard {
     const text = field.value.trim();
     if (!text) return;
     await this.run(async () => {
-      await firstValueFrom(this.http.post(`/api/feed/posts/${this.post().id}/comments`, { text }));
+      const { earned } = await firstValueFrom(
+        this.http.post<{ earned?: number }>(`/api/feed/posts/${this.post().id}/comments`, { text }),
+      );
+      this.coins.pop(earned, field);
       field.value = '';
       this.changed.emit();
     });

@@ -1,3 +1,4 @@
+import type { FanPrefs, Night } from "./taste";
 import type { Artist, Genre, LineupEntry, Taste } from "./types";
 
 export type Verdict = "go" | "maybe" | "no";
@@ -7,6 +8,8 @@ export type Reason =
   | { kind: "listed"; artist: string }
   | { kind: "similar"; artist: string; to: string }
   | { kind: "genre"; genre: Genre }
+  /** Genul a fost bifat în chestionar, fără să fie (încă) ascultat des. */
+  | { kind: "chosen"; genre: Genre }
   | { kind: "none" };
 
 export interface ArtistMatch {
@@ -34,6 +37,8 @@ const RANK_DECAY = 0.6;
 const GENRE_MAX = 60;
 /** Sub jumătate din genul dominant, „asculți des” nu ar fi adevărat. */
 const FREQUENT_GENRE = 0.5;
+/** Un gen bifat în chestionar cântărește cât unul ascultat la trei sferturi din cel dominant: 45, adică MAYBE. */
+const CHOSEN_GENRE = 0.75;
 
 export type Catalog = ReadonlyMap<string, Artist>;
 
@@ -73,6 +78,7 @@ export function matchArtist(
   taste: Taste,
   catalog: Catalog,
   genres: ReadonlyMap<Genre, number> = genreProfile(taste, catalog),
+  chosen: readonly Genre[] = [],
 ): ArtistMatch {
   const own = taste[artist.id] ?? 0;
   if (own > 0) {
@@ -116,6 +122,13 @@ export function matchArtist(
     };
   }
 
+  // Un gen bifat în chestionar: 45 de puncte. La egalitate rămâne explicația din ascultări.
+  const picked = artist.genres.find((genre) => chosen.includes(genre));
+  const chosenScore = Math.round(GENRE_MAX * CHOSEN_GENRE);
+  if (picked && chosenScore > best.score) {
+    best = { artistId: artist.id, score: chosenScore, reason: { kind: "chosen", genre: picked } };
+  }
+
   return best;
 }
 
@@ -123,13 +136,14 @@ export function matchEvent(
   lineup: readonly LineupEntry[],
   taste: Taste,
   catalog: Catalog,
+  chosen: readonly Genre[] = [],
 ): EventMatch {
   const genres = genreProfile(taste, catalog);
   const artists = [...new Set(lineup.map((entry) => entry.artistId))]
     .map((id) => {
       const artist = catalog.get(id);
       if (!artist) throw new Error(`Artist lipsă din catalog: ${id}`);
-      return matchArtist(artist, taste, catalog, genres);
+      return matchArtist(artist, taste, catalog, genres, chosen);
     })
     .sort((a, b) => b.score - a.score);
 
@@ -150,4 +164,121 @@ export function matchEvent(
     reason: top && top.score >= MAYBE_THRESHOLD ? top.reason : { kind: "none" },
     artists,
   };
+}
+
+/*
+ * Potrivirea practică: felul serii, drumul și bugetul. Corectează scorul din gusturi cu
+ * câteva puncte, în ambele sensuri, și spune de fiecare dată de ce.
+ */
+export type EventFormat = Night | "stadium";
+
+export type FitNote =
+  | { kind: "night"; night: Night }
+  | { kind: "other-night"; night: Night }
+  | { kind: "far"; km: number; points: number }
+  | { kind: "budget"; price: number; points: number };
+
+export const FIT = {
+  night: 6,
+  /** Destul de mic cât un gen bifat (45) să rămână MAYBE și la alt fel de seară. */
+  otherNight: -4,
+  /** Peste atâția km nu mai e „în orașul meu”, respectiv „aproape”. */
+  localKm: 50,
+  nearKm: 250,
+  farLocal: -15,
+  farNear: -10,
+  overBudget: -10,
+  /** Biletul costă mai mult decât dublul bugetului. */
+  wayOverBudget: -20,
+} as const;
+
+/** Curs rotunjit, doar pentru comparația cu bugetul. */
+const EUR_IN_LEI = 5;
+const ELECTRONIC: readonly Genre[] = ["edm", "techno", "house", "dnb"];
+
+export const CITY_AT: Readonly<Record<string, readonly [number, number]>> = {
+  "București": [44.4268, 26.1025],
+  "Cluj-Napoca": [46.7712, 23.6236],
+  "Timișoara": [45.7489, 21.2087],
+  "Iași": [47.1585, 27.6014],
+  "Constanța": [44.1598, 28.6348],
+  "Brașov": [45.6427, 25.5887],
+  "Sibiu": [45.7983, 24.1256],
+  "Craiova": [44.3302, 23.7949],
+  "Oradea": [47.0465, 21.9189],
+};
+
+/** Distanța în linie dreaptă, în km. */
+export function distanceKm(a: readonly [number, number], b: readonly [number, number]): number {
+  const rad = (deg: number) => (deg * Math.PI) / 180;
+  const h =
+    Math.sin(rad(b[0] - a[0]) / 2) ** 2 +
+    Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(rad(b[1] - a[1]) / 2) ** 2;
+  return Math.round(2 * 6371 * Math.asin(Math.sqrt(h)));
+}
+
+/** Ce fel de seară e evenimentul, dedus din durată și din genurile artiștilor. */
+export function eventFormat(
+  event: { startDate: string; endDate: string; lineup: readonly LineupEntry[] },
+  catalog: Catalog,
+): EventFormat {
+  const genres = event.lineup.flatMap(({ artistId }) => catalog.get(artistId)?.genres ?? []);
+  if (genres.includes("sport")) return "stadium";
+  if (genres.some((genre) => genre === "standup" || genre === "theatre")) return "seated";
+  if (event.endDate > event.startDate || event.lineup.length >= 6) return "festival";
+  const electronic = genres.filter((genre) => ELECTRONIC.includes(genre)).length;
+  return genres.length > 0 && electronic * 2 > genres.length ? "club" : "concert";
+}
+
+export interface EventFacts {
+  format: EventFormat;
+  lat: number;
+  lng: number;
+  price: { amount: number; currency: "RON" | "EUR" } | null;
+}
+
+/**
+ * Scorul după răspunsurile practice. Un eveniment fără nicio legătură cu gusturile rămâne la 0:
+ * felul serii sau prețul nu îl fac potrivit.
+ */
+export function fitEvent(
+  score: number,
+  facts: EventFacts,
+  prefs: FanPrefs = {},
+  city?: string,
+): { score: number; notes: FitNote[] } {
+  const notes: FitNote[] = [];
+  if (score <= 0) return { score, notes };
+  let change = 0;
+
+  const { format } = facts;
+  // Cine a bifat stand-up sau teatru a spus deja că merge în săli cu scaune; la fel muzica electronică și clubul.
+  const implied =
+    (format === "seated" && prefs.genres?.some((genre) => genre === "standup" || genre === "theatre")) ||
+    (format === "club" && prefs.genres?.some((genre) => ELECTRONIC.includes(genre)));
+  if (prefs.nights?.length && format !== "stadium" && !(implied && !prefs.nights.includes(format))) {
+    const liked = prefs.nights.includes(format);
+    change += liked ? FIT.night : FIT.otherNight;
+    notes.push({ kind: liked ? "night" : "other-night", night: format });
+  }
+
+  const home = city ? CITY_AT[city] : undefined;
+  if (home && (prefs.travel === "local" || prefs.travel === "near")) {
+    const km = distanceKm(home, [facts.lat, facts.lng]);
+    if (km > (prefs.travel === "local" ? FIT.localKm : FIT.nearKm)) {
+      const points = prefs.travel === "local" ? FIT.farLocal : FIT.farNear;
+      change += points;
+      notes.push({ kind: "far", km, points });
+    }
+  }
+
+  if (prefs.budget && facts.price) {
+    const price = Math.round(facts.price.amount * (facts.price.currency === "EUR" ? EUR_IN_LEI : 1));
+    if (price > prefs.budget) {
+      const points = price > 2 * prefs.budget ? FIT.wayOverBudget : FIT.overBudget;
+      change += points;
+      notes.push({ kind: "budget", price, points });
+    }
+  }
+  return { score: Math.max(0, Math.min(100, score + change)), notes };
 }

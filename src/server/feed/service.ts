@@ -4,7 +4,8 @@ import type {
   FeedAuthor, FeedData, FeedEventGroup, FeedPost, NotificationData, RewardsData,
 } from '@/domain/api';
 import {
-  EARN, momentOf, PROFILE_STEPS, REWARD_PREFIX, REWARDS, rewardFor, WRITE_LIMIT, type EarnKind,
+  DAILY, DAILY_CAP, EARN, MIN_PAID_TEXT, momentOf, ONCE, onceKey, PROFILE_STEPS, QUIZ_STEPS, REWARD_PREFIX, REWARDS,
+  rewardFor, WRITE_LIMIT, type DailyKind, type OnceKind,
 } from '@/domain/feed';
 import { CODE_ALPHABET } from '@/domain/group';
 import type { Promo } from '@/domain/sales';
@@ -24,12 +25,27 @@ const newId = () => randomBytes(9).toString('base64url');
 const today = (now: number) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' }).format(now);
 
-const STEP_DONE: Record<(typeof PROFILE_STEPS)[number], (user: UserRecord) => boolean> = {
+/** Pașii care se văd în cont; primul grup și prima intrare se acordă pe loc, din rutele lor. */
+const SYNCED = [...PROFILE_STEPS, ...QUIZ_STEPS] as const;
+const STEP_DONE: Record<(typeof SYNCED)[number], (user: UserRecord) => boolean> = {
   photo: (user) => !!user.photo,
   taste: (user) => Object.keys(user.taste).length > 0,
   city: (user) => !!user.city,
   public: (user) => user.isPublic,
+  genres: (user) => !!user.prefs?.genres?.length,
+  favourites: (user) => Object.values(user.taste).some((weight) => weight >= 1),
+  nights: (user) => !!user.prefs?.nights?.length,
+  plans: (user) => user.prefs?.travel !== undefined && user.prefs.budget !== undefined,
 };
+
+/** Din ce fel de acțiune vine o cheie din evidența punctelor. */
+function sourceOf(key: string): string {
+  const [prefix, rest] = key.split(':');
+  if (prefix === 'profile') return 'profile';
+  if (prefix === 'once') return (QUIZ_STEPS as readonly string[]).includes(rest!) ? 'quiz' : 'groups';
+  return prefix!;
+}
+const SOURCES = ['profile', 'quiz', 'groups', 'review', 'post', 'comment', 'like'];
 
 export class Feed {
   private seeded?: Promise<void>;
@@ -120,7 +136,9 @@ export class Feed {
    * Oricine are cont poate scrie, cu sau fără eveniment. O recenzie cere un eveniment care a început;
    * punctele pentru ea și semnul „bilet verificat” rămân doar ale celor cu bilet.
    */
-  async create(user: UserRecord, slug: string | null, text: string, stars: number | null): Promise<string | FeedError> {
+  async create(
+    user: UserRecord, slug: string | null, text: string, stars: number | null,
+  ): Promise<{ id: string; earned: number } | FeedError> {
     const event = slug === null ? undefined : await findEvent(slug);
     if (!event && (slug !== null || stars !== null)) return 'no-event';
     if (event && stars !== null && event.startDate > today(this.now())) return 'not-started';
@@ -130,8 +148,11 @@ export class Feed {
     await this.store.createPost({
       id, slug, authorId: user.id, text, stars, verified, likes: [], createdAt: new Date(this.now()).toISOString(),
     });
-    if (stars !== null && verified) await this.award(user.id, `review:${slug}`, 'review');
-    return id;
+    // Recenzia cu bilet e suma mare, o dată pe eveniment. Orice altceva e o postare obișnuită, cu plafon pe zi:
+    // ștergerea și repostarea nu aduc nimic în plus față de plafon.
+    let earned = stars !== null && verified ? await this.awardReview(user.id, slug!) : 0;
+    if (!earned && text.length >= MIN_PAID_TEXT.post) earned = await this.awardDaily(user.id, 'post', id);
+    return { id, earned };
   }
 
   async addPhoto(user: UserRecord, id: string, jpeg: Buffer): Promise<boolean> {
@@ -153,11 +174,14 @@ export class Feed {
     await this.seed();
     const post = await this.store.post(id);
     const result = post && (await this.store.toggleLike(id, user.id));
-    if (post && result?.liked) await this.notifyAuthor(post, user, 'like');
-    return result;
+    if (!post || !result) return undefined;
+    if (result.liked) await this.notifyAuthor(post, user, 'like');
+    // O dată pe postare: scoaterea și repunerea aprecierii nu mai plătesc. Nimic la postările tale sau demo.
+    const earned = result.liked && this.paysFor(post, user) ? await this.awardDaily(user.id, 'like', id) : 0;
+    return { ...result, earned };
   }
 
-  async comment(user: UserRecord, id: string, text: string): Promise<true | 'no-post' | 'too-many'> {
+  async comment(user: UserRecord, id: string, text: string): Promise<{ earned: number } | 'no-post' | 'too-many'> {
     await this.seed();
     const post = await this.store.post(id);
     if (!post) return 'no-post';
@@ -166,7 +190,8 @@ export class Feed {
       id: newId(), postId: id, authorId: user.id, text, createdAt: new Date(this.now()).toISOString(),
     });
     await this.notifyAuthor(post, user, 'comment');
-    return true;
+    const paid = this.paysFor(post, user) && text.length >= MIN_PAID_TEXT.comment;
+    return { earned: paid ? await this.awardDaily(user.id, 'comment', id) : 0 };
   }
 
   async notifications(user: UserRecord): Promise<NotificationData[]> {
@@ -196,9 +221,20 @@ export class Feed {
     await this.syncProfile(user);
     const record = await this.store.points(user.id);
     const points = Object.values(record.earned).reduce((a, b) => a + b, 0) - record.spent;
+    const daily = record.daily?.day === today(this.now()) ? record.daily : undefined;
+    const bySource = new Map<string, number>();
+    for (const [key, value] of Object.entries(record.earned)) {
+      bySource.set(sourceOf(key), (bySource.get(sourceOf(key)) ?? 0) + value);
+    }
     return {
       points,
-      steps: PROFILE_STEPS.map((kind) => ({ kind, points: EARN[kind], done: `profile:${kind}` in record.earned })),
+      steps: ONCE.map((kind) => ({ kind, points: EARN[kind], done: onceKey(kind) in record.earned })),
+      daily: (Object.keys(DAILY) as DailyKind[]).map((kind) => ({
+        kind, points: EARN[kind], cap: DAILY[kind], today: daily?.kinds[kind] ?? 0,
+      })),
+      dailyCap: DAILY_CAP,
+      today: daily?.total ?? 0,
+      earned: SOURCES.filter((kind) => bySource.has(kind)).map((kind) => ({ kind, points: bySource.get(kind)! })),
       reviewPoints: EARN.review,
       rewards: REWARDS.map(({ cost, percent }) => ({ cost, percent, affordable: points >= cost })),
       codes: (await this.store.rewardCodes(user.id)).map(({ code, percent, usedBy, createdAt }) => ({
@@ -207,12 +243,28 @@ export class Feed {
     };
   }
 
-  /** Acordă punctele pentru pașii de profil deja făcuți. Sigur de apelat oricând. */
-  async syncProfile(user: UserRecord): Promise<void> {
+  /**
+   * Acordă punctele pentru pașii de profil și de chestionar deja făcuți și întoarce câte s-au dat acum.
+   * Sigur de apelat oricând: fiecare pas se plătește o singură dată, deci schimbarea răspunsurilor nu aduce nimic.
+   * „quiet” e pentru locurile care arată punctele pe loc și nu mai au nevoie de notificare.
+   */
+  async syncProfile(user: UserRecord, quiet = false): Promise<number> {
     const { earned } = await this.store.points(user.id);
-    for (const kind of PROFILE_STEPS) {
-      if (STEP_DONE[kind](user) && !(`profile:${kind}` in earned)) await this.award(user.id, `profile:${kind}`, kind);
+    let total = 0;
+    for (const kind of SYNCED) {
+      if (!STEP_DONE[kind](user) || onceKey(kind) in earned) continue;
+      // Pașii chestionarului se văd în chestionar; doar cei de profil, făcuți din setări, dau notificare.
+      const notify = !quiet && (PROFILE_STEPS as readonly string[]).includes(kind);
+      total += await this.once(user.id, kind, notify);
     }
+    return total;
+  }
+
+  /** O acordare unică în viața contului: un pas de profil, primul grup, prima intrare într-un grup public. */
+  async once(userId: string, kind: OnceKind, notify = false): Promise<number> {
+    const points = await this.store.award(userId, onceKey(kind), EARN[kind]);
+    if (points && notify) await this.notifyPoints(userId, points, kind);
+    return points;
   }
 
   async redeem(user: UserRecord, cost: number): Promise<string | undefined> {
@@ -249,12 +301,28 @@ export class Feed {
     return true;
   }
 
-  private async award(userId: string, key: string, kind: EarnKind) {
-    if (!(await this.store.award(userId, key, EARN[kind]))) return;
+  /** Punctele mărunte nu dau notificări: răspunsul cererii le duce în pagină, unde apar pe loc. */
+  private awardDaily(userId: string, kind: DailyKind, targetId: string): Promise<number> {
+    return this.store.award(userId, `${kind}:${targetId}`, EARN[kind], {
+      day: today(this.now()), kind, perKind: DAILY[kind], overall: DAILY_CAP,
+    });
+  }
+
+  private async awardReview(userId: string, slug: string): Promise<number> {
+    const points = await this.store.award(userId, `review:${slug}`, EARN.review);
+    if (points) await this.notifyPoints(userId, points, 'review', slug);
+    return points;
+  }
+
+  private paysFor(post: PostRecord, actor: UserRecord): boolean {
+    return !post.authorId.startsWith(DEMO) && post.authorId !== actor.id;
+  }
+
+  private async notifyPoints(userId: string, points: number, reason: string, slug?: string) {
     await this.store.notify({
-      id: newId(), userId, kind: 'points', actorId: '', points: EARN[kind], reason: kind, read: false,
+      id: newId(), userId, kind: 'points', actorId: '', points, reason, read: false,
       createdAt: new Date(this.now()).toISOString(),
-      ...(kind === 'review' && { slug: key.slice('review:'.length) }),
+      ...(slug && { slug }),
     });
   }
 

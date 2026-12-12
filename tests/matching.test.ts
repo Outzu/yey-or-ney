@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { genreProfile, matchArtist, matchEvent, verdictFor } from "@/domain/matching";
+import {
+  CITY_AT, distanceKm, eventFormat, FIT, fitEvent, genreProfile, matchArtist, matchEvent, verdictFor,
+} from "@/domain/matching";
+import { parsePrefs } from "@/domain/taste";
+import { CITIES } from "@/domain/types";
 import type { Artist } from "@/domain/types";
 
 const artist = (id: string, genres: Artist["genres"], similar: string[] = []): Artist => ({
@@ -109,5 +113,159 @@ describe("matchEvent", () => {
 
   it("refuză un artist care lipsește din catalog", () => {
     expect(() => matchEvent(lineup("x"), {}, catalog)).toThrow(/x/);
+  });
+});
+
+describe("genurile bifate în chestionar", () => {
+  it("ridică un artist necunoscut din genul bifat la MAYBE și spune de ce", () => {
+    expect(matchArtist(get("trio"), {}, catalog, undefined, ["jazz"])).toEqual({
+      artistId: "trio", score: 45, reason: { kind: "chosen", genre: "jazz" },
+    });
+    // E de ajuns un gen bifat din cele ale artistului.
+    expect(matchArtist(get("volt"), {}, catalog, undefined, ["house"])).toMatchObject({
+      score: 45, reason: { kind: "chosen", genre: "house" },
+    });
+  });
+
+  it("nu schimbă nimic pentru alte genuri și nici fără bife", () => {
+    expect(matchArtist(get("trio"), {}, catalog, undefined, ["techno"]).score).toBe(0);
+    expect(matchArtist(get("trio"), { salam: 1 }, catalog, undefined, [])).toEqual(
+      matchArtist(get("trio"), { salam: 1 }, catalog),
+    );
+  });
+
+  it("nu coboară un semnal mai puternic din ascultări", () => {
+    // Artist ales, artist similar și gen ascultat des rămân cum erau.
+    expect(matchArtist(get("salam"), { salam: 1 }, catalog, undefined, ["manele"]).score).toBe(100);
+    expect(matchArtist(get("guta"), { salam: 1 }, catalog, undefined, ["manele"])).toMatchObject({
+      score: 80, reason: { kind: "similar" },
+    });
+    expect(matchArtist(get("minune"), { salam: 1 }, catalog, undefined, ["manele"])).toMatchObject({
+      score: 60, reason: { kind: "genre", genre: "manele" },
+    });
+  });
+
+  it("ridică evenimentul chiar fără niciun artist ales", () => {
+    expect(matchEvent(lineup("kabel", "volt"), {}, catalog).verdict).toBe("no");
+    const match = matchEvent(lineup("kabel", "volt"), {}, catalog, ["techno"]);
+    expect(match).toMatchObject({ score: 45, verdict: "maybe", reason: { kind: "chosen", genre: "techno" } });
+    // Un gen bifat nu ajunge singur la GO: pentru asta e nevoie de artiști.
+    expect(matchEvent(lineup("kabel"), {}, catalog, ["techno"]).verdict).toBe("maybe");
+  });
+});
+
+describe("eventFormat", () => {
+  const more = new Map([
+    ...catalog,
+    ...[artist("comic", ["standup"]), artist("actor", ["theatre"]), artist("echipa", ["sport"]), artist("pop1", ["pop"])]
+      .map((a) => [a.id, a] as const),
+  ]);
+  const event = (ids: string[], days = 1) => ({
+    startDate: "2027-06-01", endDate: days > 1 ? "2027-06-03" : "2027-06-01", lineup: lineup(...ids),
+  });
+  it.each([
+    [["echipa"], 1, "stadium"],
+    [["comic"], 1, "seated"],
+    [["actor", "pop1"], 1, "seated"],
+    [["pop1", "salam"], 3, "festival"],
+    [["pop1", "salam", "guta", "minune", "trio", "kabel"], 1, "festival"],
+    [["kabel", "volt"], 1, "club"],
+    [["kabel", "salam"], 1, "concert"],
+    [["salam"], 1, "concert"],
+    [[], 1, "concert"],
+  ] as const)("%j pe %i zile -> %s", (ids, days, format) => {
+    expect(eventFormat(event([...ids], days), more)).toBe(format);
+  });
+});
+
+describe("fitEvent", () => {
+  // Cluj-Napoca; din București sunt vreo 320 km, din Sibiu vreo 110.
+  const cluj = { format: "concert" as const, lat: 46.77, lng: 23.62, price: { amount: 200, currency: "RON" as const } };
+
+  it("fără răspunsuri nu schimbă nimic", () => {
+    expect(fitEvent(72, cluj)).toEqual({ score: 72, notes: [] });
+    expect(fitEvent(72, cluj, {}, "București")).toEqual({ score: 72, notes: [] });
+    // Fără oraș nu putem socoti drumul.
+    expect(fitEvent(72, cluj, { travel: "local" })).toEqual({ score: 72, notes: [] });
+  });
+
+  it("felul serii: câteva puncte în plus sau în minus, cu explicație", () => {
+    expect(fitEvent(66, cluj, { nights: ["concert", "club"] })).toEqual({
+      score: 66 + FIT.night, notes: [{ kind: "night", night: "concert" }],
+    });
+    expect(fitEvent(72, cluj, { nights: ["festival"] })).toEqual({
+      score: 72 + FIT.otherNight, notes: [{ kind: "other-night", night: "concert" }],
+    });
+    // Un gen bifat spune deja că felul acela de seară e în regulă, deci nu se scade nimic.
+    const seated = { ...cluj, format: "seated" as const };
+    expect(fitEvent(45, seated, { nights: ["club"] }).score).toBe(45 + FIT.otherNight);
+    expect(fitEvent(45, seated, { nights: ["club"], genres: ["theatre"] })).toEqual({ score: 45, notes: [] });
+    expect(fitEvent(45, { ...cluj, format: "club" }, { nights: ["festival"], genres: ["techno"] })).toEqual({ score: 45, notes: [] });
+    expect(fitEvent(45, seated, { nights: ["seated"], genres: ["standup"] }).score).toBe(45 + FIT.night);
+    // Un gen bifat rămâne MAYBE chiar și la alt fel de seară.
+    expect(verdictFor(fitEvent(45, cluj, { nights: ["festival"] }).score)).toBe("maybe");
+    // Meciurile nu sunt printre variante, deci nu sunt nici răsplătite, nici taxate.
+    expect(fitEvent(72, { ...cluj, format: "stadium" }, { nights: ["festival"] })).toEqual({ score: 72, notes: [] });
+  });
+
+  it("drumul: scade doar peste distanța pe care ai spus că o faci", () => {
+    expect(distanceKm(CITY_AT["București"]!, [cluj.lat, cluj.lng])).toBeGreaterThan(FIT.nearKm);
+    expect(distanceKm(CITY_AT["Sibiu"]!, [cluj.lat, cluj.lng])).toBeLessThan(FIT.nearKm);
+    expect(fitEvent(80, cluj, { travel: "local" }, "Cluj-Napoca")).toEqual({ score: 80, notes: [] });
+    expect(fitEvent(80, cluj, { travel: "local" }, "Sibiu")).toMatchObject({
+      score: 80 + FIT.farLocal, notes: [{ kind: "far", points: FIT.farLocal }],
+    });
+    expect(fitEvent(80, cluj, { travel: "near" }, "Sibiu")).toEqual({ score: 80, notes: [] });
+    expect(fitEvent(80, cluj, { travel: "near" }, "București")).toMatchObject({
+      score: 80 + FIT.farNear, notes: [{ kind: "far", points: FIT.farNear }],
+    });
+    expect(fitEvent(80, cluj, { travel: "far" }, "București")).toEqual({ score: 80, notes: [] });
+  });
+
+  it("bugetul: compară în lei și taxează mai tare biletele de peste două ori mai scumpe", () => {
+    expect(fitEvent(80, cluj, { budget: 250 })).toEqual({ score: 80, notes: [] });
+    expect(fitEvent(80, cluj, { budget: 0 })).toEqual({ score: 80, notes: [] });
+    expect(fitEvent(80, cluj, { budget: 100 })).toEqual({
+      score: 80 + FIT.overBudget, notes: [{ kind: "budget", price: 200, points: FIT.overBudget }],
+    });
+    expect(fitEvent(80, { ...cluj, price: { amount: 60, currency: "EUR" } }, { budget: 100 })).toEqual({
+      score: 80 + FIT.wayOverBudget, notes: [{ kind: "budget", price: 300, points: FIT.wayOverBudget }],
+    });
+    expect(fitEvent(80, { ...cluj, price: null }, { budget: 100 })).toEqual({ score: 80, notes: [] });
+  });
+
+  it("adună corecțiile, rămâne între 0 și 100 și nu face potrivit un eveniment fără legătură", () => {
+    const strict = { nights: ["festival" as const], travel: "local" as const, budget: 100 };
+    const all = fitEvent(72, cluj, strict, "București");
+    expect(all.score).toBe(72 + FIT.otherNight + FIT.farLocal + FIT.overBudget);
+    expect(all.notes.map((note) => note.kind)).toEqual(["other-night", "far", "budget"]);
+    expect(fitEvent(20, cluj, strict, "București").score).toBe(0);
+    expect(fitEvent(98, cluj, { nights: ["concert"] }).score).toBe(100);
+    expect(fitEvent(0, cluj, { nights: ["concert"] })).toEqual({ score: 0, notes: [] });
+    // Corecțiile pot muta verdictul, dar rămân mai mici decât orice semnal din gusturi.
+    expect(verdictFor(fitEvent(66, cluj, { nights: ["concert"] }).score)).toBe("go");
+    expect(Math.abs(FIT.otherNight + FIT.farLocal + FIT.wayOverBudget)).toBeLessThan(45);
+  });
+
+  it("știe unde e fiecare oraș din setări", () => {
+    for (const city of CITIES) expect(CITY_AT[city]).toBeDefined();
+  });
+});
+
+describe("parsePrefs", () => {
+  it("păstrează doar valorile cunoscute, fără dubluri, în ordinea noastră", () => {
+    expect(parsePrefs({ genres: ["rock", "jazz", "rock"], nights: ["club"], travel: "near", budget: 250 })).toEqual({
+      genres: ["rock", "jazz"], nights: ["club"], travel: "near", budget: 250,
+    });
+    expect(parsePrefs({ genres: [] })).toEqual({ genres: [] });
+    expect(parsePrefs({ budget: 0 })).toEqual({ budget: 0 });
+  });
+  it.each([
+    [{ genres: ["inventat"] }], [{ genres: "rock" }], [{ nights: ["stadium"] }], [{ travel: "moon" }],
+    [{ budget: 123 }], [{ budget: "100" }], [{}], [null], [[]], ["x"],
+    [{ genres: Array.from({ length: 500 }, () => "rock") }],
+  ])("refuză %j", (body) => expect(parsePrefs(body)).toBeUndefined());
+  it("ignoră câmpurile pe care nu le cunoaște", () => {
+    expect(parsePrefs({ travel: "far", admin: true })).toEqual({ travel: "far" });
   });
 });

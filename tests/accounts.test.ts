@@ -58,6 +58,11 @@ describe('Accounts', () => {
     const user = await enter(google('g1'));
     expect(await service.needsTaste(user.id)).toBe(true);
     await service.saveInterview(user, ['ian', 'azteca', 'deliric'], []);
+    // Răspunsurile celelalte se adaugă pe rând, fără să le șteargă pe cele dinainte.
+    expect(await service.savePrefs(user, { genres: ['trap'] })).toEqual({ genres: ['trap'] });
+    const withGenres = await enter(google('g1'));
+    expect(await service.savePrefs(withGenres, { travel: 'near', budget: 250 })).toEqual({ genres: ['trap'], travel: 'near', budget: 250 });
+    expect((await enter(google('g1'))).prefs).toEqual({ genres: ['trap'], travel: 'near', budget: 250 });
     expect(await service.needsTaste(user.id)).toBe(false);
   });
 

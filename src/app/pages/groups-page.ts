@@ -6,6 +6,7 @@ import { LucideChevronRight, LucideCrown, LucideGlobe, LucideLock, LucideUsers }
 import { firstValueFrom } from 'rxjs';
 import type { GroupsData } from '@/domain/api';
 import { normalizeCode } from '@/domain/group';
+import { Coins } from '../core/coins';
 import { I18n } from '../core/i18n';
 import { Session } from '../core/session';
 import { ArtistFace } from '../ui/artist-face';
@@ -160,6 +161,7 @@ export class GroupsPage {
   protected readonly i18n = inject(I18n);
   protected readonly session = inject(Session);
   private readonly http = inject(HttpClient);
+  private readonly coins = inject(Coins);
   private readonly router = inject(Router);
   protected readonly busy = signal(false);
   protected readonly status = signal('');
@@ -176,8 +178,11 @@ export class GroupsPage {
     this.busy.set(true);
     this.status.set('');
     try {
-      const { id } = await firstValueFrom(this.http.post<{ id: string }>('/api/groups', { name, isPublic }));
+      const { id, earned } = await firstValueFrom(
+        this.http.post<{ id: string; earned?: number }>('/api/groups', { name, isPublic }),
+      );
       await this.router.navigate(['/grupuri', id]);
+      this.coins.pop(earned);
     } catch (error) {
       const code = error instanceof HttpErrorResponse ? error.error?.error : undefined;
       const t = this.i18n.t().groups;

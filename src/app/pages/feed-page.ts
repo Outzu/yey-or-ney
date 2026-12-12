@@ -11,6 +11,7 @@ import { firstValueFrom } from 'rxjs';
 import type { FeedData } from '@/domain/api';
 import { EARN, MAX_PHOTOS, MAX_POST } from '@/domain/feed';
 import { feedTexts } from '../core/feed-texts';
+import { Coins } from '../core/coins';
 import { I18n } from '../core/i18n';
 import { toJpeg } from '../core/photo';
 import { Session } from '../core/session';
@@ -205,6 +206,7 @@ export class FeedPage {
   protected readonly texts = feedTexts();
   protected readonly session = inject(Session);
   private readonly http = inject(HttpClient);
+  private readonly coins = inject(Coins);
   private readonly router = inject(Router);
   protected readonly five = [1, 2, 3, 4, 5];
   protected readonly maxPost = MAX_POST;
@@ -252,13 +254,14 @@ export class FeedPage {
     this.busy.set(true);
     this.error.set('');
     try {
-      const { id } = await firstValueFrom(
-        this.http.post<{ id: string }>('/api/feed/posts', {
+      const { id, earned } = await firstValueFrom(
+        this.http.post<{ id: string; earned?: number }>('/api/feed/posts', {
           text,
           slug: this.review() || this.withEvent() ? this.chosen() : null,
           stars: this.review() ? this.stars() : null,
         }),
       );
+      this.coins.pop(earned, field.form?.querySelector('[type=submit]'));
       const failed = await this.upload(id);
       field.value = '';
       this.photos().forEach((photo) => URL.revokeObjectURL(photo.url));

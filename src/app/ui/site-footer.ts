@@ -43,7 +43,8 @@ import { Logo } from './logo';
         </nav>
         <nav [attr.aria-label]="t.project">
           <h2>{{ t.project }}</h2>
-          <a routerLink="/organizator/vanzari">{{ i18n.t().tickets.sales }}</a>
+          <a routerLink="/organizator">{{ i18n.t().nav.organizer }}</a>
+          @if (session.current().user?.organizer) { <a routerLink="/organizator/vanzari">{{ i18n.t().tickets.sales }}</a> }
           <a routerLink="/confidentialitate">{{ i18n.t().privacy.title }}</a>
           <a routerLink="/credite-foto">{{ i18n.t().photoCredits.title }}</a>
           <a href="https://github.com/Outzu/yey-or-ney" target="_blank" rel="noopener noreferrer">{{ t.source }}</a>

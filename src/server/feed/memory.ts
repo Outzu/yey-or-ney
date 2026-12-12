@@ -1,6 +1,7 @@
 import { MAX_PHOTOS } from '@/domain/feed';
+import { grant } from './points';
 import type {
-  CommentRecord, FeedStore, NotificationRecord, PointsRecord, PostRecord, RewardCode,
+  CommentRecord, DailyLimit, FeedStore, NotificationRecord, PointsRecord, PostRecord, RewardCode,
 } from './types';
 
 const copy = <T>(value: T): T => structuredClone(value);
@@ -75,12 +76,14 @@ export class MemoryFeedStore implements FeedStore {
   async points(userId: string) {
     return copy(this.pointMap.get(userId) ?? { userId, earned: {}, spent: 0 });
   }
-  async award(userId: string, key: string, points: number) {
+  async award(userId: string, key: string, points: number, limit?: DailyLimit) {
     const record = this.pointMap.get(userId) ?? { userId, earned: {}, spent: 0 };
-    if (key in record.earned) return false;
-    record.earned[key] = points;
+    const granted = grant(record, key, points, limit);
+    if (!granted) return 0;
+    record.earned[key] = granted.points;
+    if (granted.daily) record.daily = granted.daily;
     this.pointMap.set(userId, record);
-    return true;
+    return granted.points;
   }
   async redeem(code: RewardCode, cost: number) {
     const record = this.pointMap.get(code.userId);

@@ -4,6 +4,7 @@ import { type CanActivateFn, RedirectCommand, type ResolveFn, Router, type Route
 import { catchError, map, of, throwError } from 'rxjs';
 import type {
   AccountData,
+  ArtistOption,
   EventCardData,
   EventDetailsData,
   EventSearchData,
@@ -21,6 +22,7 @@ import type {
   SalesReport,
 } from '@/domain/api';
 import { Session } from './core/session';
+import type { DraftData, FinishedData, OrganizerData, ProgramData } from '@/domain/organizer';
 import { NotFound } from './pages/not-found';
 
 /** null când resursa lipsește; restul erorilor rămân erori. */
@@ -101,6 +103,26 @@ const signedIn = <T>(url: string): ResolveFn<T> => () => {
     .pipe(map((data) => data ?? new RedirectCommand(router.parseUrl('/cont'))));
 };
 
+/** Uneltele cer un cont de organizator; un eveniment sau o ciornă a altcuiva duce înapoi la panou. */
+const owned = <T>(kind: string): ResolveFn<T> => (route) => {
+  const router = inject(Router);
+  return inject(HttpClient)
+    .get<T | null>(`/api/organizer/${kind}/${encodeURIComponent(route.params['id'])}`)
+    .pipe(
+      map((data) => data ?? new RedirectCommand(router.parseUrl('/cont'))),
+      catchError((error: HttpErrorResponse) =>
+        error.status === 404 ? of(new RedirectCommand(router.parseUrl('/organizator'))) : throwError(() => error),
+      ),
+    );
+};
+
+const draft: ResolveFn<DraftData | null> = (route) => {
+  const id = route.queryParams['ciorna'];
+  return id ? getOrNull<DraftData>(`/api/organizer/drafts/${encodeURIComponent(id)}`) : of(null);
+};
+
+const artists: ResolveFn<ArtistOption[]> = () => inject(HttpClient).get<ArtistOption[]>('/api/artists');
+
 // Paginile deschise mai rar se descarcă la cerere.
 export const routes: Routes = [
   {
@@ -143,6 +165,29 @@ export const routes: Routes = [
     path: 'bilete',
     loadComponent: () => import('./pages/my-tickets-page').then((m) => m.MyTicketsPage),
     resolve: { orders: tickets },
+  },
+  {
+    path: 'organizator',
+    loadComponent: () => import('./pages/organizer-page').then((m) => m.OrganizerPage),
+    resolve: { organizer: signedIn<OrganizerData>('/api/organizer') },
+    runGuardsAndResolvers: 'always',
+  },
+  {
+    path: 'organizator/constructor',
+    loadComponent: () => import('./pages/organizer-builder-page').then((m) => m.OrganizerBuilderPage),
+    resolve: { organizer: signedIn<OrganizerData>('/api/organizer'), draft, artists },
+    // Adresa primește ciorna după prima salvare; planul din pagină rămâne cel de pe ecran.
+    runGuardsAndResolvers: 'paramsChange',
+  },
+  {
+    path: 'organizator/program/:id',
+    loadComponent: () => import('./pages/organizer-program-page').then((m) => m.OrganizerProgramPage),
+    resolve: { program: owned<ProgramData>('programs') },
+  },
+  {
+    path: 'organizator/raport/:id',
+    loadComponent: () => import('./pages/organizer-report-page').then((m) => m.OrganizerReportPage),
+    resolve: { event: owned<FinishedData>('finished') },
   },
   {
     path: 'organizator/vanzari',

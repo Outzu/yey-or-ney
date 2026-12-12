@@ -1,5 +1,5 @@
 import { fold } from './text';
-import type { Artist, Genre, Taste } from './types';
+import { GENRES, type Artist, type Genre, type Taste } from './types';
 
 export const MIN_ARTISTS = 3;
 export const MAX_ARTISTS = 60;
@@ -129,4 +129,56 @@ export function tasteFromPlays(
   return Object.fromEntries(
     [...plays].map(([id, count]) => [id, Math.max(0.05, Math.round((count / max) * 100) / 100)]),
   );
+}
+
+/*
+ * Ce mai spune fanul în chestionar, pe lângă artiști. Fiecare răspuns e folosit în scor
+ * (vezi fitEvent și matchArtist din matching.ts); nu cerem nimic doar ca să avem.
+ */
+export const NIGHTS = ['festival', 'club', 'concert', 'seated'] as const;
+export type Night = (typeof NIGHTS)[number];
+/** local = doar în orașul meu, near = până la câteva ore de drum, far = oriunde. */
+export const TRAVEL = ['local', 'near', 'far'] as const;
+export type Travel = (typeof TRAVEL)[number];
+/** Cât dă cel mult pe un bilet, în lei; 0 = nu contează. */
+export const BUDGETS = [100, 250, 500, 0] as const;
+
+export interface FanPrefs {
+  genres?: Genre[];
+  nights?: Night[];
+  travel?: Travel;
+  budget?: number;
+}
+
+const subset = <T extends string>(value: unknown, known: readonly T[]): T[] | undefined =>
+  Array.isArray(value) && value.length <= known.length && value.every((item) => known.includes(item))
+    ? known.filter((item) => value.includes(item))
+    : undefined;
+
+/** Doar câmpurile trimise, validate; undefined dacă ceva e greșit sau nu s-a trimis nimic. */
+export function parsePrefs(body: unknown): FanPrefs | undefined {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) return undefined;
+  const { genres, nights, travel, budget } = body as Record<string, unknown>;
+  const prefs: FanPrefs = {};
+  if (genres !== undefined) {
+    const parsed = subset(genres, GENRES);
+    if (!parsed) return undefined;
+    prefs.genres = parsed;
+  }
+  if (nights !== undefined) {
+    const parsed = subset(nights, NIGHTS);
+    if (!parsed) return undefined;
+    prefs.nights = parsed;
+  }
+  if (travel !== undefined) {
+    const parsed = TRAVEL.find((known) => known === travel);
+    if (!parsed) return undefined;
+    prefs.travel = parsed;
+  }
+  if (budget !== undefined) {
+    const parsed = BUDGETS.find((known) => known === budget);
+    if (parsed === undefined) return undefined;
+    prefs.budget = parsed;
+  }
+  return Object.keys(prefs).length ? prefs : undefined;
 }

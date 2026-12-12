@@ -13,12 +13,14 @@ import { findEvent } from '@/server/catalog';
 import { env } from '@/server/env';
 import { sales } from '@/server/sales';
 import { feedRoutes } from '@/server/feed-routes';
+import { organizerRoutes } from '@/server/organizer-routes';
 import { salesRoutes } from '@/server/sales-routes';
 import { COOKIES, parseFan, parseLocale } from '@/server/preferences';
 
 const app = express();
 const angularApp = new AngularNodeAppEngine();
 app.disable('x-powered-by');
+app.set('trust proxy', env.trustProxy);
 
 const cookieOptions: CookieOptions = {
   httpOnly: true,
@@ -50,6 +52,8 @@ app.use('/api', (req, res, next) => {
   else next();
 });
 
+// Primele, pentru că opresc scrierile contului demo înaintea celorlalte rute.
+app.use('/api', organizerRoutes);
 app.use('/api', salesRoutes);
 app.use('/api', feedRoutes);
 app.use('/api', accountRoutes);

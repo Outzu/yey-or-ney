@@ -26,7 +26,7 @@ feedRoutes.post('/feed/posts', json, posting(async (feed, user, req, res) => {
   const result = await feed.create(user, slug, text, stars);
   if (result === 'too-many') res.status(429).json({ error: result });
   else if (result === 'no-event' || result === 'not-started') res.status(400).json({ error: result });
-  else res.status(201).json({ id: result });
+  else res.status(201).json(result);
 }));
 
 /** Câte o poză pe cerere, până la limită. */
@@ -61,7 +61,7 @@ feedRoutes.post('/feed/posts/:id/comments', json, posting(async (feed, user, req
   const result = await feed.comment(user, id(req), text);
   if (result === 'no-post') res.sendStatus(404);
   else if (result === 'too-many') res.status(429).json({ error: result });
-  else res.status(201).json({});
+  else res.status(201).json(result);
 }));
 
 feedRoutes.post('/notifications/read', posting(async (feed, user, _req, res) => {

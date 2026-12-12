@@ -1,0 +1,28 @@
+/* Piesele comune ale paginilor de organizator. */
+:host { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.kicker { color: var(--color-no); font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+.title { font: 900 clamp(32px, 5vw, 48px) / 1.02 var(--font-display); letter-spacing: -0.04em; overflow-wrap: anywhere; }
+.hero { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; }
+.hero > div { display: grid; gap: 8px; min-width: 0; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.kpi {
+  display: grid; align-content: start; gap: 6px; min-width: 0; padding: 18px;
+  background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 20px;
+}
+.kpi svg {
+  width: 34px; height: 34px; padding: 8px; border-radius: 10px;
+  background: color-mix(in srgb, var(--color-no) 16%, transparent); color: var(--color-no);
+}
+.kpi strong { font: 800 32px / 1.1 var(--font-display); letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.kpi strong small { color: var(--color-text-muted); font-size: 15px; font-weight: 600; letter-spacing: 0; }
+.kpi span { color: var(--color-text-muted); font-size: var(--text-sm); }
+.kpi.warn strong { color: var(--color-maybe); }
+.kpi.good strong { color: var(--color-go); }
+.card { min-width: 0; padding: 20px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 20px; }
+.card h2 { margin-bottom: 12px; font-size: var(--text-lg); }
+.notice { color: var(--color-maybe); }
+.status { font-weight: 600; }
+.status:empty { display: none; }
+@media (max-width: 860px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 420px) { .kpi { padding: 14px; } .kpi strong { font-size: 26px; } }

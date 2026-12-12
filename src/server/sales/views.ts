@@ -71,9 +71,9 @@ export async function orderData(sales: Sales, order: Order): Promise<OrderData> 
 }
 
 /** Doar totaluri: fără nume, adrese sau alte date ale cumpărătorilor. */
-export async function salesReports(sales: Sales): Promise<SalesReport[]> {
+export async function salesReports(sales: Sales, slugs: readonly string[]): Promise<SalesReport[]> {
   return Promise.all(
-    Object.entries(SALES).map(async ([slug, sale]) => {
+    Object.entries(SALES).filter(([slug]) => slugs.includes(slug)).map(async ([slug, sale]) => {
       const [state, orders] = await Promise.all([freshState(sales, slug), sales.store.paidFor(slug)]);
       // Comisionul rămâne la platformă.
       const net = (order: Order) => order.total - (order.fee ?? 0);

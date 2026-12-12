@@ -11,6 +11,7 @@ import {
   type SessionData,
 } from '@/domain/api';
 import { normalizeCode } from '@/domain/group';
+import { DEMO_ORGANIZER } from '@/domain/organizer';
 import { genreShares } from '@/domain/taste';
 import type { Taste } from '@/domain/types';
 import { accounts, signInOptions } from './accounts';
@@ -20,9 +21,10 @@ import { env } from './env';
 import { getEventDetails, getForYou, searchEvents } from './events';
 import { feed } from './feed';
 import { demoFeed } from './feed/demo';
+import { isDemoUser, organizers, visitorOf } from './organizer';
 import { sales } from './sales';
 import { buyerOf } from './sales/buyer';
-import { orderData, saleData, salesReports } from './sales/views';
+import { orderData, saleData } from './sales/views';
 import { groups } from './groups';
 import { influencerSummary, influencerView } from './groups/public';
 import { demoGroup } from './groups/service';
@@ -65,6 +67,7 @@ async function toAccount(user: UserRecord, cookieHeader: string): Promise<Accoun
     showEvents: user.showEvents,
     links: (['google', 'spotify'] as const).filter((provider) => user.links[provider]),
     artists: await sortedArtists(user.taste),
+    prefs: user.prefs ?? {},
     musicSources: MUSIC_SOURCES.filter((source) => env[source === 'youtube' ? 'google' : 'spotify']),
     found: found && { ...found, artists: found.artists.filter((id) => catalog.has(id)) },
   };
@@ -100,7 +103,7 @@ async function toProfile(user: UserRecord, isOwner: boolean): Promise<ProfileDat
         : null,
     matches:
       isOwner && Object.keys(user.taste).length > 0
-        ? (await getForYou(user.taste)).filter((event) => event.verdict !== 'no').slice(0, 4)
+        ? (await getForYou(user.taste, user)).filter((event) => event.verdict !== 'no').slice(0, 4)
         : [],
   };
 }
@@ -141,11 +144,12 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
       ),
       user: user
         ? {
-            name: user.displayName,
+            name: (await organizers()?.of(user))?.demo ? DEMO_ORGANIZER.names[locale] : user.displayName,
             handle: user.handle,
             photo: userPhoto(user),
             hasTaste: Object.keys(user.taste).length > 0,
             unread: (await feed()?.unread(user)) ?? 0,
+            organizer: !!(await organizers()?.of(user)),
           }
         : null,
       signInOptions: signInOptions(),
@@ -202,7 +206,9 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
     return data ? ok(data) : NOT_FOUND;
   }
   if (pathname === '/api/tickets') {
-    const buyer = shop && (await buyerOf(shop, user, cookieHeader));
+    // Contul demo e al tuturor: nu preia comenzile vizitatorului și nu arată bilete; omul le vede ca vizitator.
+    const owner = (await isDemoUser(user)) ? undefined : user;
+    const buyer = shop && (await buyerOf(shop, owner, cookieHeader));
     if (!shop || !buyer) return ok(null);
     const orders = await shop.tickets(buyer);
     // Fără cont și fără bilete: pagina propune autentificarea.
@@ -211,19 +217,33 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
   }
   const orderId = /^\/api\/orders\/([a-f0-9]+)$/.exec(pathname)?.[1];
   if (orderId) {
-    const buyer = shop && (await buyerOf(shop, user, cookieHeader, orderId));
+    const buyer = shop && (await buyerOf(shop, (await isDemoUser(user)) ? undefined : user, cookieHeader, orderId));
     const order = buyer && (await shop.order(orderId, buyer));
     return order ? ok(await orderData(shop!, order)) : NOT_FOUND;
   }
-  // Conturile de organizator vin la Pasul 7; până atunci se văd doar totaluri de la evenimente inventate.
-  if (pathname === '/api/organizer/sales') return ok(user && shop ? await salesReports(shop) : null);
-  if (pathname === '/api/for-you') return ok(await getForYou(taste));
+  // null pentru oricine nu e organizator; fiecare își vede doar evenimentele proprii.
+  if (pathname.startsWith('/api/organizer')) {
+    const tools = organizers();
+    const record = await tools?.of(user);
+    if (!tools || !record) return ok(null);
+    const organizer = tools.at(record, visitorOf(cookieHeader), '');
+    if (pathname === '/api/organizer') return ok(await tools.panel(organizer, user!));
+    if (pathname === '/api/organizer/sales') return ok(await tools.sales(organizer));
+    const [, kind, id] = /^\/api\/organizer\/(drafts|programs|finished)\/([a-z0-9-]+)$/.exec(pathname) ?? [];
+    const found =
+      kind === 'drafts' ? await tools.draft(organizer, id!)
+      : kind === 'programs' ? await tools.program(organizer, id!)
+      : kind === 'finished' ? await tools.finished(organizer, id!)
+      : undefined;
+    return found ? ok(found) : NOT_FOUND;
+  }
+  if (pathname === '/api/for-you') return ok(await getForYou(taste, user));
   if (pathname === '/api/events') {
     const { q = '', trecute, ...filter } = Object.fromEntries(searchParams);
-    return ok(await searchEvents(taste, q, trecute === '1', filter));
+    return ok(await searchEvents(taste, q, trecute === '1', filter, user));
   }
 
   const slug = /^\/api\/events\/([a-z0-9-]+)$/.exec(pathname)?.[1];
-  const event = slug && (await getEventDetails(slug, taste));
+  const event = slug && (await getEventDetails(slug, taste, user));
   return event ? ok(event) : NOT_FOUND;
 }

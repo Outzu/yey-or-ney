@@ -60,6 +60,12 @@
           <span class="icon"><svg lucideCoins [size]="18" aria-hidden="true"></svg></span> {{ t.rewards }}
           <svg class="chevron" lucideChevronRight [size]="16" aria-hidden="true"></svg>
         </a>
+        @if (user.organizer) {
+          <a routerLink="/organizator" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="menu.close()">
+            <span class="icon"><svg lucideSlidersHorizontal [size]="18" aria-hidden="true"></svg></span> {{ t.organizer }}
+            <svg class="chevron" lucideChevronRight [size]="16" aria-hidden="true"></svg>
+          </a>
+        }
         <a routerLink="/setari" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="menu.close()">
           <span class="icon"><svg lucideSettings [size]="18" aria-hidden="true"></svg></span> {{ i18n.t().settings.title }}
           <svg class="chevron" lucideChevronRight [size]="16" aria-hidden="true"></svg>

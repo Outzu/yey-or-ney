@@ -33,6 +33,23 @@ import { I18n } from '../core/i18n';
 
     <section class="panel">
       <h2>{{ t.earnTitle }}</h2>
+      <h3>{{ t.dailyTitle }}</h3>
+      <ul class="steps">
+        @for (item of r.daily; track item.kind) {
+          <li>
+            <span class="check" aria-hidden="true"></span>
+            <span class="label">{{ t.daily[item.kind] }} <small class="muted">{{ t.perDay(item.today, item.cap) }}</small></span>
+            <strong>+{{ item.points }}</strong>
+          </li>
+        }
+        <li>
+          <span class="check" aria-hidden="true"></span>
+          <span class="label">{{ t.review }}</span>
+          <strong>+{{ r.reviewPoints }} <small>{{ t.perEvent }}</small></strong>
+        </li>
+      </ul>
+      <p class="muted small">{{ t.dailyCap(r.today, r.dailyCap) }} {{ t.rules }}</p>
+      <h3>{{ t.onceTitle }}</h3>
       <ul class="steps">
         @for (step of r.steps; track step.kind) {
           <li [class.done]="step.done">
@@ -42,14 +59,20 @@ import { I18n } from '../core/i18n';
             @if (step.done) { <span class="visually-hidden">{{ t.done }}</span> }
           </li>
         }
-        <li>
-          <span class="check" aria-hidden="true"></span>
-          <span class="label">{{ t.review }}</span>
-          <strong>+{{ r.reviewPoints }} <small>{{ t.perEvent }}</small></strong>
-        </li>
       </ul>
       <p class="links"><a routerLink="/setari">{{ t.goSettings }}</a> · <a routerLink="/feed">{{ t.goFeed }}</a></p>
     </section>
+
+    @if (r.earned.length > 0) {
+      <section class="panel">
+        <h2>{{ t.sourcesTitle }}</h2>
+        <ul class="sources">
+          @for (source of r.earned; track source.kind) {
+            <li><span>{{ t.sources[source.kind] }}</span> <strong>{{ source.points }}</strong></li>
+          }
+        </ul>
+      </section>
+    }
 
     <section class="panel">
       <h2>{{ t.redeemTitle }}</h2>
@@ -96,11 +119,17 @@ import { I18n } from '../core/i18n';
     .status:empty { display: none; }
     .steps, .rewards, .codes { display: grid; gap: var(--space-2); }
     .steps li, .rewards li, .codes li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-height: var(--tap); }
-    .label { flex: 1; min-width: 12rem; }
+    .label { flex: 1 1 9rem; min-width: 0; }
     .check { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 1px solid var(--color-line-strong); }
     .done .check { background: var(--color-go); border-color: transparent; color: var(--color-on-neon); }
     .done .label { color: var(--color-text-muted); text-decoration: line-through; }
     .steps strong { color: var(--color-maybe); }
+    h3 { margin-block: var(--space-4) var(--space-2); font-size: var(--text-sm); font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-text-muted); }
+    h2 + h3 { margin-top: 0; }
+    .label small { display: block; }
+    .sources { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .sources li { display: flex; gap: var(--space-2); padding: 6px 14px; border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); font-size: var(--text-sm); }
+    .sources strong { color: var(--color-maybe); }
     .links { margin-top: var(--space-3); font-size: var(--text-sm); }
     .rewards svg { color: var(--color-go); }
     code { padding: 4px 10px; border: 1px dashed var(--color-line-strong); border-radius: var(--radius-sm); font-family: var(--font-display); font-weight: 800; letter-spacing: 0.08em; }

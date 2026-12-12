@@ -31,6 +31,7 @@ export const ro = {
     signIn: 'Intră în cont',
     account: (name: string) => `Contul tău, ${name}`,
     profile: 'Profilul meu',
+    organizer: 'Panou organizator',
   },
   genres,
   verdict: { go: 'Yey', maybe: 'Maybe', no: 'Ney' },
@@ -168,7 +169,7 @@ export const ro = {
     sections: [
       {
         title: 'Ce păstrăm',
-        text: 'Numele afișat, orașul și fotografia dacă le adaugi, artiștii pe care îi alegi, setările profilului și identificatorul contului Google sau Spotify cu care intri. Datele stau în Firebase, iar baza de date este în Uniunea Europeană. Nu le vindem și nu le dăm rețelelor de publicitate.',
+        text: 'Numele afișat, orașul și fotografia dacă le adaugi, artiștii pe care îi alegi, răspunsurile din chestionar (genurile, felul de seară preferat, cât de departe mergi și bugetul pe bilet), setările profilului și identificatorul contului Google sau Spotify cu care intri. Datele stau în Firebase, iar baza de date este în Uniunea Europeană. Nu le vindem și nu le dăm rețelelor de publicitate.',
       },
       {
         title: 'Bilete',
@@ -196,6 +197,11 @@ export const ro = {
       {
         title: 'Feed, notificări și puncte',
         text: 'Postările, pozele, stelele, comentariile și aprecierile tale se văd de oricine deschide feed-ul, împreună cu numele și poza ta de profil. Dacă ai bilet la evenimentul despre care scrii, lângă postare apare „bilet verificat”. Păstrăm notificările, punctele și codurile de reducere luate pe ele. Pozele sunt redesenate în browser înainte de trimitere, deci pierd metadatele, inclusiv locația. Toate se șterg odată cu contul.',
+      },
+      {
+        title: 'Conturi de organizator și Gemini',
+        text: 'La un cont de organizator păstrăm numele, adresa de e-mail, ciornele și un hash al parolei, din care parola nu se poate citi. Organizatorul vede doar totalurile vânzărilor. Când folosește uneltele cu AI, serverul nostru trimite către Google Gemini cererea scrisă de el, planul sau programul evenimentului. La raportul de final trimite totalurile și textul postărilor din feed despre acel eveniment, fără numele autorilor, iar adresele, telefoanele și linkurile recunoscute sunt scoase. Nu trimitem niciodată date despre cumpărători. Ciornele și adresa se șterg odată cu contul. Contul demo de organizator e folosit de oricine: ciornele făcute din el țin de browserul tău, printr-un cookie cu un cod aleator păstrat 30 de zile, și se șterg după șapte zile fără schimbări. Pentru limitele de încercări ținem în memorie, cel mult o zi, adresa IP de la care vin cererile.',
+        links: [{ label: 'Termenii Gemini API', href: 'https://ai.google.dev/gemini-api/terms' }],
       },
       {
         title: 'Cookie-uri și hartă',
@@ -375,6 +381,13 @@ export const ro = {
     listed: (artist: string) => `${artist} e printre artiștii tăi`,
     similar: (artist: string, to: string) => `${artist} seamănă cu ${to}, pe care îl asculți`,
     genre: (genre: Genre) => `Asculți des ${genres[genre]}`,
+    chosen: (genre: Genre) => `Ai bifat ${genres[genre]} în chestionar`,
+    fit: {
+      night: (points: number) => `E felul tău de seară (+${points})`,
+      otherNight: (points: number) => `Nu e felul de seară pe care l-ai ales (${points})`,
+      far: (km: number, points: number) => `E la vreo ${km} km de orașul tău, mai departe decât ai spus că mergi (${points})`,
+      budget: (price: number, points: number) => `Biletul pornește de la ${price} lei, peste bugetul tău (${points})`,
+    },
     none: 'Departe de ce asculți de obicei',
   },
 };

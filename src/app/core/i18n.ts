@@ -1,5 +1,5 @@
 import { Injectable, computed, inject } from '@angular/core';
-import type { Reason } from '@/domain/matching';
+import { FIT, type FitNote, type Reason } from '@/domain/matching';
 import type { Price } from '@/domain/types';
 import { en } from './messages.en';
 import { ro } from './messages.ro';
@@ -69,7 +69,19 @@ export class I18n {
       case 'listed': return t.listed(reason.artist);
       case 'similar': return t.similar(reason.artist, reason.to);
       case 'genre': return t.genre(reason.genre);
+      case 'chosen': return t.chosen(reason.genre);
       case 'none': return t.none;
+    }
+  }
+
+  /** De ce a urcat sau a coborât scorul după răspunsurile practice din chestionar. */
+  fit(note: FitNote): string {
+    const t = this.t().reason.fit;
+    switch (note.kind) {
+      case 'night': return t.night(FIT.night);
+      case 'other-night': return t.otherNight(FIT.otherNight);
+      case 'far': return t.far(note.km, note.points);
+      case 'budget': return t.budget(note.price, note.points);
     }
   }
 

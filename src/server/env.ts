@@ -18,6 +18,13 @@ export const env = {
   google: pair(read('GOOGLE_CLIENT_ID'), read('GOOGLE_CLIENT_SECRET')),
   spotify: pair(read('SPOTIFY_CLIENT_ID'), read('SPOTIFY_CLIENT_SECRET')),
   stripe: { key: read('STRIPE_SECRET_KEY'), webhookSecret: read('STRIPE_WEBHOOK_SECRET') },
+  /** Uneltele organizatorului. Fără cheie, rămâne doar optimizarea făcută de algoritmul nostru. */
+  gemini: { key: read('GEMINI_API_KEY'), model: read('GEMINI_MODEL') ?? 'gemini-4-hydrogen' },
+  /**
+   * Câte proxy-uri de încredere stau în fața serverului (0 local). De el depinde adresa pe care se numără
+   * limitele: prea mic și toți vizitatorii par unul singur, prea mare și oricine își poate inventa adresa.
+   */
+  trustProxy: Math.min(5, Math.max(0, Math.trunc(Number(read('TRUST_PROXY') ?? 0)) || 0)),
   /** Conturi în memorie, fără parolă, ca proiectul să poată fi încercat fără Firebase. */
   localAccounts: read('LOCAL_ACCOUNTS') === '1',
 };

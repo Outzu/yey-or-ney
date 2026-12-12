@@ -27,6 +27,7 @@ export const en: Messages = {
     signIn: 'Sign in',
     profile: 'My profile',
     account: (name) => `Your account, ${name}`,
+    organizer: 'Organiser panel',
   },
   genres,
   verdict: { go: 'Yey', maybe: 'Maybe', no: 'Ney' },
@@ -164,7 +165,7 @@ export const en: Messages = {
     sections: [
       {
         title: 'What we keep',
-        text: 'Your display name, your city and photo if you add them, the artists you choose, your profile settings and the identifier of the Google or Spotify account you sign in with. The data is in Firebase and the database is in the European Union. We do not sell it or give it to ad networks.',
+        text: 'Your display name, your city and photo if you add them, the artists you choose, your questionnaire answers (genres, the kind of night you prefer, how far you travel and your ticket budget), your profile settings and the identifier of the Google or Spotify account you sign in with. The data is in Firebase and the database is in the European Union. We do not sell it or give it to ad networks.',
       },
       {
         title: 'Tickets',
@@ -192,6 +193,11 @@ export const en: Messages = {
       {
         title: 'Feed, notifications and points',
         text: 'Your posts, photos, stars, comments and likes are visible to anyone who opens the feed, together with your name and profile photo. If you have a ticket for the event you write about, your post shows “verified ticket”. We keep your notifications, points and the discount codes you took with them. Photos are redrawn in your browser before upload, so they lose their metadata, including location. All of it is deleted with your account.',
+      },
+      {
+        title: 'Organiser accounts and Gemini',
+        text: 'For an organiser account we keep the name, the email address, the drafts and a hash of the password, from which the password cannot be read. Organisers only see sales totals. When they use the AI tools, our server sends Google Gemini the request they wrote and the plan or schedule of the event. For the final report it sends the totals and the text of the feed posts about that event, without the authors’ names, and the addresses, phone numbers and links we recognise are removed. We never send buyer data. The drafts and the address are deleted with the account. Anyone can use the demo organiser account: drafts made from it belong to your browser, through a cookie holding a random code kept for 30 days, and are deleted after seven days without changes. To limit repeated attempts we keep in memory, for a day at most, the IP address requests come from.',
+        links: [{ label: 'Gemini API terms', href: 'https://ai.google.dev/gemini-api/terms' }],
       },
       {
         title: 'Cookies and map',
@@ -370,6 +376,13 @@ export const en: Messages = {
     listed: (artist) => `${artist} is one of your artists`,
     similar: (artist, to) => `${artist} is similar to ${to}, who you listen to`,
     genre: (genre) => `You often listen to ${genres[genre]}`,
+    chosen: (genre) => `You picked ${genres[genre]} in the questionnaire`,
+    fit: {
+      night: (points) => `Your kind of night (+${points})`,
+      otherNight: (points) => `Not the kind of night you picked (${points})`,
+      far: (km, points) => `About ${km} km from your city, further than you said you travel (${points})`,
+      budget: (price, points) => `Tickets start at ${price} lei, above your budget (${points})`,
+    },
     none: 'Far from what you usually listen to',
   },
 };

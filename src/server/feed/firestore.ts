@@ -1,8 +1,9 @@
 import { FieldPath, FieldValue } from 'firebase-admin/firestore';
 import { MAX_PHOTOS } from '@/domain/feed';
 import { firestore } from '../accounts/firebase';
+import { grant } from './points';
 import type {
-  CommentRecord, FeedStore, NotificationRecord, PointsRecord, PostRecord, RewardCode,
+  CommentRecord, DailyLimit, FeedStore, NotificationRecord, PointsRecord, PostRecord, RewardCode,
 } from './types';
 
 /** Cât citim odată; prototipul nu are nevoie de paginare. */
@@ -110,14 +111,21 @@ export class FirestoreFeedStore implements FeedStore {
       userId, earned: {}, spent: 0,
     };
   }
-  async award(userId: string, key: string, points: number) {
+  async award(userId: string, key: string, points: number, limit?: DailyLimit) {
     const ref = this.pointCol.doc(userId);
+    // Cheia și plafonul se verifică în aceeași tranzacție, deci două cereri simultane nu plătesc de două ori.
     return this.db.runTransaction(async (tx) => {
       const record = (await tx.get(ref)).data() as PointsRecord | undefined;
-      if (record && key in record.earned) return false;
-      if (record) tx.update(ref, new FieldPath('earned', key), points);
-      else tx.create(ref, { userId, earned: { [key]: points }, spent: 0 } satisfies PointsRecord);
-      return true;
+      const granted = grant(record ?? { userId, earned: {}, spent: 0 }, key, points, limit);
+      if (!granted) return 0;
+      const earned = new FieldPath('earned', key);
+      if (!record) {
+        tx.create(ref, {
+          userId, earned: { [key]: granted.points }, spent: 0, ...(granted.daily && { daily: granted.daily }),
+        } satisfies PointsRecord);
+      } else if (granted.daily) tx.update(ref, earned, granted.points, 'daily', granted.daily);
+      else tx.update(ref, earned, granted.points);
+      return granted.points;
     });
   }
   async redeem(code: RewardCode, cost: number) {

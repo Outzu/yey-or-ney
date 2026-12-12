@@ -17,11 +17,12 @@ import { I18n } from '../core/i18n';
 import { Session } from '../core/session';
 import { BrandLogo } from '../ui/brand-logo';
 import { FanProfile } from '../ui/fan-profile';
+import { OrganizerSignIn } from '../ui/organizer-sign-in';
 
 /** Profilul propriu sau, pentru vizitatori, biletul de autentificare. */
 @Component({
   selector: 'app-account-page',
-  imports: [BrandLogo, FanProfile],
+  imports: [BrandLogo, FanProfile, OrganizerSignIn],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let t = i18n.t().account;
@@ -42,6 +43,7 @@ import { FanProfile } from '../ui/fan-profile';
               <a class="button" [class]="option" [href]="startUrl(option)"><app-brand-logo [name]="option" /> {{ t[option] }}</a>
             }
           } @empty { <p>{{ t.unavailable }}</p> }
+          @if (session.current().signInOptions.length) { <app-organizer-sign-in (signedIn)="organizerIn()" /> }
         </div>
       </div>
     }
@@ -92,6 +94,13 @@ export class AccountPage {
     const order = this.comanda();
     const back = order ? `?comanda=${encodeURIComponent(order)}` : code ? `?cod=${code}` : '';
     return `/api/auth/${option}/start${back}`;
+  }
+
+  protected async organizerIn() {
+    await this.session.load();
+    const order = this.comanda();
+    const code = this.invite();
+    await this.router.navigateByUrl(order ? `/comanda/${encodeURIComponent(order)}` : code ? `/grupuri/intra/${code}` : '/organizator');
   }
 
   protected async signInLocally() {

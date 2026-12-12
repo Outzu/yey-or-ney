@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { MIN_ARTISTS, mergeTaste, tasteFromInterview, tasteFromPlays } from '@/domain/taste';
+import { MIN_ARTISTS, mergeTaste, tasteFromInterview, tasteFromPlays, type FanPrefs } from '@/domain/taste';
 import { getArtists } from '../catalog';
 import type { AuthGateway, Provider, UserChanges, UserRecord, UserStore } from './types';
 
@@ -66,9 +66,10 @@ export class Accounts {
     return this.auth.endSessions(userId);
   }
 
-  async unlink(user: UserRecord, provider: Provider): Promise<'ok' | 'last-link'> {
+  /** `otherWay`: contul are și altă cale de intrare decât serviciile legate (parola de organizator). */
+  async unlink(user: UserRecord, provider: Provider, otherWay = false): Promise<'ok' | 'last-link'> {
     if (!user.links[provider]) return 'ok';
-    if (Object.keys(user.links).length < 2) return 'last-link';
+    if (!otherWay && Object.keys(user.links).length < 2) return 'last-link';
     if (provider === 'google') await this.auth.unlinkGoogle(user.id);
     await this.users.unlink(user.id, provider);
     return 'ok';
@@ -80,6 +81,13 @@ export class Accounts {
     if (Object.keys(taste).length < MIN_ARTISTS) return false;
     await this.users.update(user.id, { taste });
     return true;
+  }
+
+  /** Schimbă doar răspunsurile trimise; celelalte rămân. Întoarce ce s-a salvat. */
+  async savePrefs(user: UserRecord, changes: FanPrefs): Promise<FanPrefs> {
+    const prefs = { ...user.prefs, ...changes };
+    await this.users.update(user.id, { prefs });
+    return prefs;
   }
 
   /** Întoarce câți artiști din istoric există în catalog. */

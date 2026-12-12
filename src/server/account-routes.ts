@@ -1,7 +1,7 @@
 import express, { Router, type CookieOptions, type Request, type Response } from 'express';
 import { MUSIC_SOURCES, type MusicSource } from '@/domain/api';
 import { normalizeCode } from '@/domain/group';
-import { MAX_ARTISTS } from '@/domain/taste';
+import { MAX_ARTISTS, parsePrefs } from '@/domain/taste';
 import { CITIES } from '@/domain/types';
 import { accounts, signInOptions } from './accounts';
 import { finishOAuth, finishMusic, providerOf, startOAuth, type OAuthService, type PendingOAuth } from './accounts/oauth';
@@ -12,6 +12,7 @@ import { env } from './env';
 import { feed } from './feed';
 import { groups } from './groups';
 import { MAX_NAME } from './groups/service';
+import { isDemoUser, organizers } from './organizer';
 import { COOKIES, readCookie } from './preferences';
 import { sales } from './sales';
 import { readSpotifyArtists } from './spotify';
@@ -55,7 +56,7 @@ function beginOAuth(service: OAuthService, req: Request, res: Response) {
   res.redirect(url);
 }
 
-async function startSession(res: Response, userId: string) {
+export async function startSession(res: Response, userId: string) {
   const session = await accounts()!.createSession(userId);
   res.cookie(COOKIES.session, session, { ...cookie, maxAge: SESSION_MS });
 }
@@ -109,6 +110,7 @@ const json = express.json({ limit: '64kb' });
 accountRoutes.get('/music/:source/start', async (req, res) => {
   const source = MUSIC_SOURCES.find((known) => known === req.params.source);
   if (!source || !env[providerOf(`${source}-music`)]) res.sendStatus(404);
+  else if (await isDemoUser(await currentUser(cookiesOf(req)))) res.redirect('/organizator');
   else if (await currentUser(cookiesOf(req))) beginOAuth(`${source}-music`, req, res);
   else res.redirect('/cont');
 });
@@ -129,6 +131,8 @@ accountRoutes.get('/auth/:provider/callback', async (req, res) => {
   const saved = readCookie(cookiesOf(req), COOKIES.oauth);
   res.clearCookie(COOKIES.oauth, cookie);
   if (!provider || !accounts()) return void res.sendStatus(404);
+  // Contului demo, folosit de oricine, nu i se leagă nicio identitate și niciun serviciu de muzică.
+  if (await isDemoUser(await currentUser(cookiesOf(req)))) return void res.redirect('/organizator');
 
   const { code, state } = req.query;
   if (!saved || typeof code !== 'string' || typeof state !== 'string') return await fail('anulat');
@@ -184,8 +188,27 @@ accountRoutes.put('/account/taste', json, withUser(async (user, req, res) => {
   const picked = strings(req.body?.picked);
   const favourites = strings(req.body?.favourites);
   const saved = picked && favourites && (await accounts()!.saveInterview(user, picked, favourites));
-  if (saved) res.clearCookie(COOKIES.found, cookie);
-  res.sendStatus(saved ? 204 : 400);
+  if (!saved) return void res.sendStatus(400);
+  res.clearCookie(COOKIES.found, cookie).json({ earned: await quizPoints(user.id) });
+}));
+
+/** Punctele pentru pașii de chestionar tocmai completați; chestionarul le arată pe loc. */
+async function quizPoints(userId: string): Promise<number> {
+  const [fresh] = await accounts()!.byIds([userId]);
+  return (fresh && (await feed()?.syncProfile(fresh, true))) ?? 0;
+}
+
+/** Răspunsurile din chestionar în afara artiștilor: genuri, felul serii, drum, buget. */
+accountRoutes.put('/account/preferences', json, withUser(async (user, req, res) => {
+  // Orașul vine odată cu ele, ca ultimul pas al chestionarului să fie o singură cerere.
+  const { city, ...answers } = (req.body ?? {}) as Record<string, unknown>;
+  const asked = Object.keys(answers).length > 0;
+  const place = city === undefined ? undefined : parseChanges({ city });
+  const prefs = asked ? parsePrefs(answers) : undefined;
+  if ((city !== undefined && !place) || (asked && !prefs) || (!place && !prefs)) return void res.sendStatus(400);
+  if (place) await accounts()!.update(user, place);
+  if (prefs) await accounts()!.savePrefs(user, prefs);
+  res.json({ earned: await quizPoints(user.id) });
 }));
 
 accountRoutes.post('/account/takeout', json, withUser(async (user, req, res) => {
@@ -227,7 +250,9 @@ accountRoutes.get('/photos/:handle', async (req, res) => {
 accountRoutes.delete('/account/links/:provider', withUser(async (user, req, res) => {
   const provider = parseProvider(req.params['provider']);
   if (!provider) return void res.sendStatus(404);
-  res.sendStatus((await accounts()!.unlink(user, provider)) === 'ok' ? 204 : 409);
+  // Organizatorul intră și cu parola, deci poate renunța la ultimul serviciu legat.
+  const hasPassword = !!(await organizers()?.of(user));
+  res.sendStatus((await accounts()!.unlink(user, provider, hasPassword)) === 'ok' ? 204 : 409);
 }));
 
 accountRoutes.delete('/account', json, withUser(async (user, req, res) => {
@@ -235,6 +260,7 @@ accountRoutes.delete('/account', json, withUser(async (user, req, res) => {
   await sales()?.forget(user.id);
   await groups()?.removeUser(user.id);
   await feed()?.removeUser(user.id);
+  await organizers()?.forget(user.id);
   await accounts()!.delete(user);
   res.clearCookie(COOKIES.found, cookie).clearCookie(COOKIES.session, cookie).sendStatus(204);
 }));
@@ -245,7 +271,8 @@ accountRoutes.post('/groups', json, withUser(async (user, req, res) => {
   const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
   if (!name || name.length > MAX_NAME) return void res.sendStatus(400);
   const id = await groups()!.create(user, name, req.body?.isPublic === true);
-  if (id) res.status(201).json({ id });
+  // Doar primul grup aduce puncte, deci crearea și ștergerea în șir nu ajută.
+  if (id) res.status(201).json({ id, earned: (await feed()?.once(user.id, 'group')) ?? 0 });
   else res.status(409).json({ error: 'too-many' });
 }));
 
@@ -260,7 +287,7 @@ accountRoutes.post('/groups/join', json, withUser(async (user, req, res) => {
 accountRoutes.post('/groups/:id/join', withUser(async (user, req, res) => {
   const result = await groups()!.joinPublic(user, String(req.params['id']));
   if ('error' in result) res.status(JOIN_STATUS[result.error]).json(result);
-  else res.json(result);
+  else res.json({ ...result, earned: (await feed()?.once(user.id, 'join')) ?? 0 });
 }));
 
 accountRoutes.put('/groups/:id/visibility', json, withUser(async (user, req, res) => {

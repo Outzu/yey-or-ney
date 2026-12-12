@@ -1,5 +1,6 @@
 import type { Contact } from './contact';
-import type { Reason, Verdict } from './matching';
+import type { FitNote, Reason, Verdict } from './matching';
+import type { FanPrefs } from './taste';
 import type { Genre, Price } from './types';
 
 /** Contractul dintre server (/api) și browser. */
@@ -12,7 +13,7 @@ export interface SessionData {
   fan: { id: string; name: string };
   fans: { id: string; name: string; artists: string[] }[];
   /** null pentru vizitatori, care folosesc fanii demo. */
-  user: { name: string; handle: string; photo: string | null; hasTaste: boolean; unread: number } | null;
+  user: { name: string; handle: string; photo: string | null; hasTaste: boolean; unread: number; organizer: boolean } | null;
   signInOptions: SignInOption[];
 }
 
@@ -63,6 +64,8 @@ export interface AccountData {
   musicSources: MusicSource[];
   /** Artiștii tocmai găsiți în conturile muzicale, încă neconfirmați; null dacă nu s-a căutat. */
   found: { sources: MusicSource[]; artists: string[] } | null;
+  /** Răspunsurile din chestionar în afara artiștilor. */
+  prefs: FanPrefs;
 }
 
 export interface ProfileData {
@@ -108,6 +111,8 @@ export interface EventCardData {
   reason: Reason;
   topArtists: { name: string; kind: ArtistKind }[];
   moreArtists: number;
+  /** Ce au schimbat în scor felul serii, drumul și bugetul; lipsește când nu s-a aplicat nimic. */
+  fit?: FitNote[];
 }
 
 export interface SetRow {
@@ -389,7 +394,14 @@ export interface NotificationData {
 
 export interface RewardsData {
   points: number;
+  /** Ce se plătește o singură dată: profil, chestionar, primul grup. */
   steps: { kind: string; points: number; done: boolean }[];
+  /** Ce se repetă: cât aduce o dată, plafonul pe zi și cât s-a strâns azi. */
+  daily: { kind: string; points: number; cap: number; today: number }[];
+  dailyCap: number;
+  today: number;
+  /** De unde vin punctele strânse până acum. */
+  earned: { kind: string; points: number }[];
   reviewPoints: number;
   rewards: { cost: number; percent: number; affordable: boolean }[];
   codes: { code: string; percent: number; used: boolean; createdAt: string }[];

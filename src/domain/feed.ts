@@ -30,25 +30,56 @@ export function parseText(value: unknown, max: number): string | undefined {
 }
 
 /**
- * Pentru ce primești puncte. Fiecare cheie se acordă o singură dată; recenzia, o dată pe eveniment și doar cu bilet,
- * deci punctele nu se pot strânge postând și ștergând.
+ * Pentru ce primești puncte. Orice interacțiune aduce ceva, dar puțin și cu plafon, ca un cod de
+ * reducere să ceară activitate adevărată, nu un șir de clicuri:
+ *   - pașii de profil, chestionarul și primul grup se plătesc o singură dată în viața contului;
+ *   - aprecierea și comentariul se plătesc o dată pe postare, niciodată la postările tale sau la cele demo;
+ *   - postările, comentariile și aprecierile au plafon pe zi fiecare și un plafon comun (DAILY_CAP);
+ *   - recenzia cu bilet e singura sumă mare: o dată pe eveniment, în afara plafonului, fiindcă cere un bilet plătit.
+ * Socoteala (vezi tests/feed.test.ts): o singură dată 70 de puncte, apoi cel mult 15 pe zi (105 pe săptămână).
+ * Primul cod de 5% (150) vine după cel puțin 6 zile pline, următoarele după câte 10; 10% = 20 de zile; 25% = 40.
  */
 export const EARN = {
-  photo: 20,
-  taste: 30,
-  city: 10,
-  public: 20,
-  review: 50,
+  photo: 10,
+  taste: 10,
+  city: 5,
+  public: 10,
+  genres: 5,
+  favourites: 5,
+  nights: 5,
+  plans: 5,
+  group: 10,
+  join: 5,
+  like: 1,
+  comment: 2,
+  post: 3,
+  review: 40,
 } as const;
 export type EarnKind = keyof typeof EARN;
 export const PROFILE_STEPS = ['photo', 'taste', 'city', 'public'] as const satisfies readonly EarnKind[];
+/** Pașii chestionarului, în afară de artiști (care rămân „taste”, ca punctele vechi să nu se dubleze). */
+export const QUIZ_STEPS = ['genres', 'favourites', 'nights', 'plans'] as const satisfies readonly EarnKind[];
+/** O singură dată: primul grup creat și primul grup public în care intri. */
+export const GROUP_STEPS = ['group', 'join'] as const satisfies readonly EarnKind[];
+export const ONCE = [...PROFILE_STEPS, ...QUIZ_STEPS, ...GROUP_STEPS] as const;
+export type OnceKind = (typeof ONCE)[number];
+/** Cheia sub care se ține minte că s-a plătit; cele de profil păstrează numele vechi. */
+export const onceKey = (kind: OnceKind) =>
+  (PROFILE_STEPS as readonly string[]).includes(kind) ? `profile:${kind}` : `once:${kind}`;
+
+/** Ce se repetă zilnic și cât se poate strânge din fiecare într-o zi (ora României). */
+export const DAILY = { like: 5, comment: 6, post: 6 } as const satisfies Partial<Record<EarnKind, number>>;
+export type DailyKind = keyof typeof DAILY;
+/** Plafonul comun pe zi pentru tot ce e în DAILY. */
+export const DAILY_CAP = 15;
+/** Sub atâtea caractere, o postare sau un comentariu nu aduce puncte. */
+export const MIN_PAID_TEXT = { post: 20, comment: 10 } as const;
 
 /** Ce poți lua pe puncte: un cod de reducere personal, folosibil o singură dată la orice eveniment. */
-// Treapta mică se atinge doar din profil (80 de puncte), fără să aștepți un eveniment.
 export const REWARDS = [
-  { cost: 50, percent: 5 },
-  { cost: 100, percent: 10 },
-  { cost: 200, percent: 25 },
+  { cost: 150, percent: 5 },
+  { cost: 300, percent: 10 },
+  { cost: 600, percent: 25 },
 ] as const;
 
 export const rewardFor = (cost: number) => REWARDS.find((reward) => reward.cost === cost);

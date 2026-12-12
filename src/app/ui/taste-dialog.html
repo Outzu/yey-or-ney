@@ -1,4 +1,5 @@
 @let t = i18n.t().interview;
+@let qt = q();
 <dialog #dialog aria-labelledby="gusturi-titlu" (cancel)="leave()" (close)="leave()">
   @if (account(); as a) {
     <div class="box">
@@ -6,6 +7,9 @@
         <div class="progress" role="progressbar" aria-valuemin="1" [attr.aria-valuemax]="steps" [attr.aria-valuenow]="step() + 1" [attr.aria-label]="t.step(step() + 1, steps)">
           <span [style.width.%]="((step() + 1) / steps) * 100"></span>
         </div>
+        <span #purse class="purse" role="img" [attr.aria-label]="qt.balance(shown())">
+          <span class="coin" aria-hidden="true"></span><b aria-hidden="true">{{ shown() }}</b>
+        </span>
         <button class="x" type="button" [attr.aria-label]="t.close" (click)="leave()"><svg lucideX [size]="20" aria-hidden="true"></svg></button>
       </div>
 
@@ -16,21 +20,26 @@
             <p class="kicker">{{ t.step(current + 1, steps) }}</p>
             @switch (current) {
               @case (0) {
-                <h2 id="gusturi-titlu" tabindex="-1">{{ t.title }}</h2>
-                <p class="lead">{{ t.lead }}</p>
-                <app-music-connect [account]="a" />
+                <h2 id="gusturi-titlu" tabindex="-1">{{ qt.kindsTitle }}</h2>
+                <ng-container [ngTemplateOutlet]="prizeChip" />
+                <p class="lead">{{ qt.kindsLead }}</p>
+                @for (group of groups; track group.key) {
+                  <h3 [id]="'grup-' + group.key">{{ qt.groups[group.key] }}</h3>
+                  <div class="chips" role="group" [attr.aria-labelledby]="'grup-' + group.key">
+                    @for (genre of group.genres; track genre) {
+                      <button type="button" [attr.aria-pressed]="chosenGenres().has(genre)" (click)="toggleGenre(genre)">{{ i18n.t().genres[genre] }}</button>
+                    }
+                  </div>
+                }
+                @if (a.musicSources.length > 0) {
+                  <h3>{{ qt.connectTitle }}</h3>
+                  <app-music-connect [account]="a" />
+                }
               }
               @case (1) {
-                <h2 id="gusturi-titlu" tabindex="-1">{{ t.genresTitle }}</h2>
-                <p class="lead">{{ t.genresNote }}</p>
-                <div class="genres">
-                  @for (genre of genres; track genre) {
-                    <button type="button" [attr.aria-pressed]="chosenGenres().has(genre)" (click)="toggleGenre(genre)">{{ i18n.t().genres[genre] }}</button>
-                  }
-                </div>
-              }
-              @case (2) {
-                <h2 id="gusturi-titlu" tabindex="-1">{{ t.artistsTitle }}</h2>
+                <h2 id="gusturi-titlu" tabindex="-1">{{ qt.artistsTitle }}</h2>
+                <ng-container [ngTemplateOutlet]="prizeChip" />
+                <p class="lead">{{ qt.artistsLead }}</p>
                 @if (a.found; as found) { <p class="lead" role="status">{{ i18n.t().musicSources.found(found.artists.length) }}</p> }
                 <input #search class="field" type="search" [value]="query()" [attr.aria-label]="t.search" [placeholder]="t.search" (input)="query.set(search.value)" />
                 <div class="tiles">
@@ -44,8 +53,9 @@
                   } @empty { <p class="lead">{{ t.noResults }}</p> }
                 </div>
               }
-              @case (3) {
+              @case (2) {
                 <h2 id="gusturi-titlu" tabindex="-1">{{ t.favouritesTitle }}</h2>
+                <ng-container [ngTemplateOutlet]="prizeChip" />
                 <p class="lead">{{ t.favouritesNote }}</p>
                 <div class="tiles">
                   @for (artist of pickedArtists(); track artist.id) {
@@ -56,6 +66,51 @@
                       </span>
                       {{ artist.name }}
                     </button>
+                  } @empty { <p class="lead">{{ qt.favouritesEmpty }}</p> }
+                </div>
+              }
+              @case (3) {
+                <h2 id="gusturi-titlu" tabindex="-1">{{ qt.nightsTitle }}</h2>
+                <ng-container [ngTemplateOutlet]="prizeChip" />
+                <p class="lead">{{ qt.nightsLead }}</p>
+                <div class="cards">
+                  @for (night of nightKinds; track night) {
+                    <button type="button" [attr.aria-pressed]="nights().has(night)" (click)="toggleNight(night)">
+                      <span class="icon" aria-hidden="true">
+                        @switch (night) {
+                          @case ('festival') { <svg lucideTent [size]="26"></svg> }
+                          @case ('club') { <svg lucideDisc3 [size]="26"></svg> }
+                          @case ('concert') { <svg lucideMicVocal [size]="26"></svg> }
+                          @default { <svg lucideDrama [size]="26"></svg> }
+                        }
+                      </span>
+                      <strong>{{ qt.nights[night][0] }}</strong>
+                      <small>{{ qt.nights[night][1] }}</small>
+                    </button>
+                  }
+                </div>
+              }
+              @default {
+                <h2 id="gusturi-titlu" tabindex="-1">{{ qt.plansTitle }}</h2>
+                <ng-container [ngTemplateOutlet]="prizeChip" />
+                <p class="lead">{{ qt.plansLead }}</p>
+                <h3 id="q-oras">{{ qt.city }}</h3>
+                <div class="chips" role="group" aria-labelledby="q-oras">
+                  @for (name of cities; track name) {
+                    <button type="button" [attr.aria-pressed]="city() === name" (click)="city.set(city() === name ? '' : name)">{{ name }}</button>
+                  }
+                </div>
+                <h3 id="q-drum">{{ qt.travel }}</h3>
+                <div class="chips" role="group" aria-labelledby="q-drum">
+                  @for (value of travels; track value) {
+                    <button type="button" [attr.aria-pressed]="travel() === value" (click)="pickTravel(value)">{{ qt.travels[value] }}</button>
+                  }
+                </div>
+                @if (!city() && travel() && travel() !== 'far') { <p class="hint" role="status">{{ qt.travelNeedsCity }}</p> }
+                <h3 id="q-buget">{{ qt.budget }}</h3>
+                <div class="chips" role="group" aria-labelledby="q-buget">
+                  @for (value of budgets; track value) {
+                    <button type="button" [attr.aria-pressed]="budget() === value" (click)="pickBudget(value)">{{ qt.budgets(value) }}</button>
                   }
                 </div>
               }
@@ -66,21 +121,25 @@
 
       <div class="nav">
         @if (step() > 0) {
-          <button class="button" type="button" (click)="go(-1)"><svg lucideArrowLeft [size]="17" aria-hidden="true"></svg> {{ t.back }}</button>
+          <button class="button" type="button" [disabled]="busy()" (click)="go(-1)"><svg lucideArrowLeft [size]="17" aria-hidden="true"></svg> <span class="wide">{{ t.back }}</span><span class="visually-hidden narrow">{{ t.back }}</span></button>
         } @else {
           <button class="later" type="button" (click)="leave()">{{ t.later }}</button>
         }
         <span class="count" aria-live="polite">
-          @if (failed()) { {{ i18n.t().account.failed }} } @else if (step() >= 2) { {{ t.picked(picked().size) }} }
+          @if (failed()) { {{ qt.failed }} } @else if (tooFew()) { {{ qt.needThree }} } @else if (step() === 1 || step() === 2) { {{ t.picked(picked().size) }} }
         </span>
-        @if (step() < steps - 1) {
-          <button class="button primary" type="button" [disabled]="step() === 2 && picked().size < min" (click)="go(1)">
-            {{ step() === 0 ? t.start : t.next }} <svg lucideArrowRight [size]="17" aria-hidden="true"></svg>
-          </button>
-        } @else {
-          <button class="button primary" type="button" [disabled]="busy()" (click)="save()">{{ t.save }}</button>
-        }
+        <button class="button primary" type="button" [disabled]="busy() || tooFew()" (click)="next()">
+          {{ busy() ? qt.saving : step() === steps - 1 ? qt.finish : answered() ? qt.next : qt.skip }}
+          @if (step() < steps - 1) { <svg lucideArrowRight [size]="17" aria-hidden="true"></svg> }
+        </button>
       </div>
     </div>
+
+    <ng-template #prizeChip>
+      <p class="prize" [attr.data-paid]="prize() === 0 ? '' : null">
+        @if (prize() > 0) { <span class="coin" aria-hidden="true"></span> {{ qt.prize(prize()) }} }
+        @else { <svg lucideCheck [size]="15" [strokeWidth]="3" aria-hidden="true"></svg> {{ qt.paid }} }
+      </p>
+    </ng-template>
   }
 </dialog>

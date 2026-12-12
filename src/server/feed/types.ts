@@ -54,6 +54,17 @@ export interface PointsRecord {
   /** Ce s-a acordat deja: cheie -> puncte. Cheile nu se repetă. */
   earned: Record<string, number>;
   spent: number;
+  /** Cât s-a strâns azi din ce are plafon zilnic; se reia când se schimbă ziua. */
+  daily?: { day: string; total: number; kinds: Record<string, number> };
+}
+
+/** Plafonul sub care trebuie să încapă o acordare: pe felul ei și pe toată ziua. */
+export interface DailyLimit {
+  /** YYYY-MM-DD, ora României. */
+  day: string;
+  kind: string;
+  perKind: number;
+  overall: number;
 }
 
 /** Firestore în realitate, memorie în teste și cu LOCAL_ACCOUNTS. */
@@ -79,8 +90,11 @@ export interface FeedStore {
   markRead(userId: string): Promise<void>;
 
   points(userId: string): Promise<PointsRecord>;
-  /** Întoarce false dacă cheia a fost deja acordată. */
-  award(userId: string, key: string, points: number): Promise<boolean>;
+  /**
+   * Acordă punctele o singură dată pe cheie, atomic, și întoarce câte s-au dat: 0 dacă cheia există deja
+   * sau plafonul zilei e atins, mai puține dacă a rămas loc doar pentru o parte.
+   */
+  award(userId: string, key: string, points: number, limit?: DailyLimit): Promise<number>;
   /** Scade punctele și salvează codul, atomic; false dacă nu sunt destule. */
   redeem(code: RewardCode, cost: number): Promise<boolean>;
   rewardCode(code: string): Promise<RewardCode | undefined>;

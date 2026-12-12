@@ -9,12 +9,16 @@ import type {
   SetRow,
 } from '@/domain/api';
 import {
+  eventFormat,
+  fitEvent,
   matchEvent,
   verdictFor,
   type Catalog,
   type EventMatch,
+  type FitNote,
   type Reason,
 } from '@/domain/matching';
+import type { FanPrefs } from '@/domain/taste';
 import { eventFilter, summerYear, type EventFilter } from '@/domain/event-filter';
 import { groupScore } from '@/domain/group';
 import { buildPersonalPlan, groupByDay, type ScoredSet } from '@/domain/schedule';
@@ -30,12 +34,31 @@ const KINDS: Record<Reason['kind'], ArtistKind> = {
   listed: 'direct',
   similar: 'close',
   genre: 'close',
+  chosen: 'close',
   none: 'none',
 };
 
 const nameIn = (catalog: Catalog) => (id: string) => catalog.get(id)?.name ?? id;
 
-function toCard(event: EventRecord, match: EventMatch, catalog: Catalog, now = new Date()): EventCardData {
+/** Răspunsurile din chestionar ale celui pentru care calculăm; vizitatorii și fanii demo nu au. */
+export interface Fan {
+  prefs?: FanPrefs;
+  city?: string;
+}
+
+/** Potrivirea din gusturi, corectată cu felul serii, drumul și bugetul. */
+function matchFor(event: EventRecord, taste: Taste, catalog: Catalog, fan: Fan = {}): EventMatch & { fit: FitNote[] } {
+  const match = matchEvent(event.lineup, taste, catalog, fan.prefs?.genres);
+  const { score, notes } = fitEvent(
+    match.score,
+    { format: eventFormat(event, catalog), lat: event.lat, lng: event.lng, price: event.price },
+    fan.prefs,
+    fan.city,
+  );
+  return { ...match, score, verdict: verdictFor(score), fit: notes };
+}
+
+function toCard(event: EventRecord, match: EventMatch & { fit?: FitNote[] }, catalog: Catalog, now = new Date()): EventCardData {
   const { slug, title, startDate, endDate, venue, city, lat, lng, price, fictional } = event;
   const topArtists = match.artists
     .slice(0, TOP_ARTISTS)
@@ -49,13 +72,14 @@ function toCard(event: EventRecord, match: EventMatch, catalog: Catalog, now = n
     reason: match.reason,
     topArtists,
     moreArtists: match.artists.length - topArtists.length,
+    ...(match.fit?.length && { fit: match.fit }),
   };
 }
 
-export async function getForYou(taste: Taste, now = new Date()): Promise<EventCardData[]> {
+export async function getForYou(taste: Taste, fan?: Fan, now = new Date()): Promise<EventCardData[]> {
   const catalog = await getArtists();
   return (await listUpcomingEvents(now))
-    .map((event) => toCard(event, matchEvent(event.lineup, taste, catalog), catalog))
+    .map((event) => toCard(event, matchFor(event, taste, catalog, fan), catalog))
     .sort((a, b) => b.score - a.score || a.startDate.localeCompare(b.startDate));
 }
 
@@ -119,6 +143,7 @@ export async function searchEvents(
   query: string,
   past = false,
   filter: EventFilter = {},
+  fan?: Fan,
   now = new Date(),
 ): Promise<EventSearchData> {
   const catalog = await getArtists();
@@ -139,7 +164,7 @@ export async function searchEvents(
       );
       return words.every((word) => text.includes(word));
     })
-    .map((event) => toCard(event, matchEvent(event.lineup, taste, catalog), catalog))
+    .map((event) => toCard(event, matchFor(event, taste, catalog, fan), catalog))
     .sort((a, b) => a.startDate.localeCompare(b.startDate));
   return {
     events,
@@ -152,12 +177,13 @@ export async function searchEvents(
 export async function getEventDetails(
   slug: string,
   taste: Taste,
+  fan?: Fan,
 ): Promise<EventDetailsData | undefined> {
   const event = await findEvent(slug);
   if (!event) return undefined;
   const catalog = await getArtists();
   const name = nameIn(catalog);
-  const match = matchEvent(event.lineup, taste, catalog);
+  const match = matchFor(event, taste, catalog, fan);
 
   const scores = new Map(match.artists.map((a) => [a.artistId, a.score]));
   const sets = event.sets.map((set) => ({ ...set, score: scores.get(set.artistId) ?? 0 }));

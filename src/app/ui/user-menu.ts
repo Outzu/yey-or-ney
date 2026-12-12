@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import {
-  LucideArrowLeftRight, LucideBell, LucideCoins, LucideLogOut, LucideSettings, LucideTicket, LucideUser,
+  LucideArrowLeftRight, LucideBell, LucideCoins, LucideLogOut, LucideSettings, LucideSlidersHorizontal, LucideTicket, LucideUser,
 } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import type { SessionData } from '@/domain/api';
@@ -17,8 +17,8 @@ import { NotificationPanel } from './notification-panel';
 @Component({
   selector: 'app-user-menu',
   imports: [
-    LucideArrowLeftRight, LucideBell, LucideCoins, LucideLogOut, LucideSettings, LucideTicket, LucideUser,
-    NotificationPanel, RouterLink, RouterLinkActive,
+    LucideArrowLeftRight, LucideBell, LucideCoins, LucideLogOut, LucideSettings, LucideSlidersHorizontal, LucideTicket,
+    LucideUser, NotificationPanel, RouterLink, RouterLinkActive,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './user-menu.css',
@@ -40,6 +40,9 @@ import { NotificationPanel } from './notification-panel';
       <p class="head"><strong>{{ u.name }}</strong><span>&#64;{{ u.handle }}</span></p>
       <nav [attr.aria-label]="t.nav.account(u.name)">
         <a routerLink="/cont" routerLinkActive="active"><svg lucideUser [size]="18" aria-hidden="true"></svg> {{ t.nav.profile }}</a>
+        @if (u.organizer) {
+          <a routerLink="/organizator" routerLinkActive="active"><svg lucideSlidersHorizontal [size]="18" aria-hidden="true"></svg> {{ t.nav.organizer }}</a>
+        }
         <a routerLink="/bilete" routerLinkActive="active"><svg lucideTicket [size]="18" aria-hidden="true"></svg> {{ t.tickets.mine }}</a>
         <a routerLink="/puncte" routerLinkActive="active"><svg lucideCoins [size]="18" aria-hidden="true"></svg> {{ t.nav.rewards }}</a>
         <a routerLink="/setari" routerLinkActive="active"><svg lucideSettings [size]="18" aria-hidden="true"></svg> {{ t.settings.title }}</a>

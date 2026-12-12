@@ -5,8 +5,9 @@ import {
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { LucideArrowLeft, LucideCamera, LucideGlobe, LucideLock, LucideUserPlus, LucideUsers } from '@lucide/angular';
-import { type Observable, firstValueFrom, from, switchMap } from 'rxjs';
+import { type Observable, firstValueFrom, from, switchMap, tap } from 'rxjs';
 import type { GroupView } from '@/domain/api';
+import { Coins } from '../core/coins';
 import { I18n } from '../core/i18n';
 import { Session } from '../core/session';
 import { toSquareJpeg } from '../core/photo';
@@ -29,6 +30,7 @@ export class GroupPage {
   protected readonly i18n = inject(I18n);
   protected readonly session = inject(Session);
   private readonly http = inject(HttpClient);
+  private readonly coins = inject(Coins);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly busy = signal(false);
@@ -73,7 +75,13 @@ export class GroupPage {
   }
 
   protected async join(id: string) {
-    if (await this.run(() => this.http.post(`/api/groups/${id}/join`, {}))) await this.reload();
+    let earned = 0;
+    const joining = () =>
+      this.http.post<{ earned?: number }>(`/api/groups/${id}/join`, {}).pipe(tap((result) => (earned = result.earned ?? 0)));
+    if (await this.run(joining)) {
+      await this.reload();
+      this.coins.pop(earned);
+    }
   }
 
   protected async setPublic(id: string, isPublic: boolean) {
