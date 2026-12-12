@@ -5,7 +5,14 @@
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 30%); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
 .hero.single { grid-template-columns: minmax(0, 1fr); }
 .crew { display: grid; align-content: start; justify-items: start; gap: var(--space-4); padding: 2rem 2.25rem; }
-.kicker { font-size: var(--text-sm); letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-text-muted); }
+.hero.public { background: radial-gradient(60% 90% at 0 0, color-mix(in srgb, var(--color-go) 14%, transparent), transparent 70%), radial-gradient(60% 90% at 100% 100%, color-mix(in srgb, var(--color-no) 18%, transparent), transparent 70%), var(--color-surface); }
+.public .kicker { color: var(--color-no); font-weight: 700; }
+.owner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.owner em { color: var(--color-no); font-style: normal; font-weight: 650; }
+.number { font: 800 1.375rem/1.2 var(--font-display); }
+.chemistry { display: grid; justify-items: center; gap: var(--space-2); padding-block: var(--space-4); text-align: center; }
+.chemistry b { display: grid; place-items: center; width: 7rem; height: 7rem; background: radial-gradient(circle at 32% 26%, var(--color-surface-active), var(--color-bg) 75%); border: 2px solid var(--color-go); border-radius: 50%; font: 800 1.75rem/1 var(--font-display); }
+.kicker { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-text-muted); }
 .title { display: flex; align-items: center; gap: var(--space-5); max-width: 100%; }
 h1 { min-width: 0; font-size: clamp(1.75rem, 4vw, 3rem); line-height: 1.05; overflow-wrap: anywhere; }
 

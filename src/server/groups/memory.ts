@@ -41,6 +41,16 @@ export class MemoryGroupStore implements GroupStore {
     if (rest) this.groups.set(id, rest);
     else await this.delete(id);
   }
+  async listPublic(limit: number) {
+    return [...this.groups.values()].filter((g) => g.isPublic).slice(0, limit).map((g) => structuredClone(g));
+  }
+  async ensure(group: GroupRecord) {
+    if (!this.groups.has(group.id)) await this.create(group);
+  }
+  async setPublic(id: string, on: boolean) {
+    const group = this.groups.get(id);
+    if (group) group.isPublic = on;
+  }
   async setDemoFriends(id: string, on: boolean) {
     const group = this.groups.get(id);
     if (group) group.demoFriends = on;

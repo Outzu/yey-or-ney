@@ -1,5 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto';
-import type { GroupData, GroupMember, GroupSummary, InviteData } from '@/domain/api';
+import { INFLUENCER_GROUPS } from '@/data/influencer-groups';
+import type { GroupData, GroupMember, GroupSummary, GroupView, InviteData, PublicGroupSummary } from '@/domain/api';
 import { CODE_ALPHABET, CODE_LENGTH } from '@/domain/group';
 import type { FanProfile, Taste } from '@/domain/types';
 import type { UserRecord } from '../accounts/types';
@@ -7,10 +8,15 @@ import { getArtists } from '../catalog';
 import { getGroupEvents } from '../events';
 import { listFans } from '../preferences';
 import { fanPhoto, userPhoto } from '../photos';
+import { influencerSummary, influencerView, publicView } from './public';
 import type { GroupRecord, GroupStore } from './types';
 
 export const MAX_MEMBERS = 20;
+/** Grupurile publice primesc mai mulți oameni, dar fiecare afișare le citește gusturile. */
+export const MAX_PUBLIC_MEMBERS = 200;
 export const MAX_GROUPS = 20;
+const LISTED_PUBLIC = 50;
+const FACES = 4;
 export const MAX_NAME = 40;
 
 export type JoinResult = { id: string } | { error: 'not-found' | 'full' | 'too-many' };
@@ -18,34 +24,56 @@ export type JoinResult = { id: string } | { error: 'not-found' | 'full' | 'too-m
 const SHOWN_ARTISTS = 2;
 
 /** artists se completează în toData, din taste; showArtists spune dacă avem voie. */
-type Scored = Omit<GroupMember, 'artists'> & { taste: Taste; showArtists: boolean };
+export type Scored = Omit<GroupMember, 'artists'> & { taste: Taste; showArtists: boolean };
 
-const groupPhoto = (group: GroupRecord) =>
+export const groupPhoto = (group: GroupRecord) =>
   group.photo ? `/api/groups/${group.id}/photo?v=${group.photo}` : null;
 
 const newCode = () =>
   Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
 
-async function toData(group: Omit<GroupData, 'members' | 'events'>, members: Scored[]): Promise<GroupData> {
-  const scored = members.filter((member) => member.hasTaste);
+/** Membrii așa cum au voie să fie văzuți: fără gusturi, cu doi artiști doar dacă îi arată. */
+export async function toMembers(members: Scored[]): Promise<GroupMember[]> {
   const catalog = await getArtists();
   const favourites = (taste: Taste) =>
     Object.entries(taste)
       .sort((a, b) => b[1] - a[1])
       .slice(0, SHOWN_ARTISTS)
       .map(([id]) => catalog.get(id)?.name ?? id);
+  return members.map(({ name, kind, photo, hasTaste, taste, showArtists }) => ({
+    name, kind, photo, hasTaste, artists: showArtists ? favourites(taste) : [],
+  }));
+}
+
+async function toData(
+  group: Omit<GroupData, 'isPublic' | 'members' | 'events'>,
+  members: Scored[],
+): Promise<GroupData> {
   return {
     ...group,
-    members: members.map(({ name, kind, photo, hasTaste, taste, showArtists }) => ({
-      name, kind, photo, hasTaste, artists: showArtists ? favourites(taste) : [],
-    })),
-    events: await getGroupEvents(scored),
+    isPublic: false,
+    members: await toMembers(members),
+    events: await getGroupEvents(members.filter((member) => member.hasTaste)),
   };
 }
 
 const fanMember = ({ id, name, taste }: FanProfile, kind: 'you' | 'demo'): Scored => ({
   name, kind, photo: fanPhoto(id), hasTaste: true, taste, showArtists: true,
 });
+
+const toScored = (account: UserRecord, viewer?: UserRecord): Scored => {
+  const isYou = account.id === viewer?.id;
+  return {
+    name: account.displayName,
+    kind: isYou ? 'you' : 'friend',
+    photo: isYou || account.isPublic ? userPhoto(account) : null,
+    hasTaste: Object.keys(account.taste).length > 0,
+    taste: account.taste,
+    showArtists: isYou || (account.isPublic && account.showArtists),
+  };
+};
+
+const influencerGroup = (id: string) => INFLUENCER_GROUPS.find((group) => group.id === id);
 
 const demoMembers = () => listFans().map((fan) => fanMember(fan, 'demo'));
 
@@ -65,7 +93,7 @@ export class Groups {
   ) {}
 
   /** undefined când utilizatorul are deja prea multe grupuri. */
-  async create(owner: UserRecord, name: string): Promise<string | undefined> {
+  async create(owner: UserRecord, name: string, isPublic = false): Promise<string | undefined> {
     if ((await this.store.forUser(owner.id)).length >= MAX_GROUPS) return undefined;
     let code = newCode();
     while (await this.store.byCode(code)) code = newCode();
@@ -77,39 +105,70 @@ export class Groups {
       ownerId: owner.id,
       members: [owner.id],
       demoFriends: false,
+      isPublic,
       createdAt: new Date().toISOString(),
     });
     return id;
   }
 
   async list(user: UserRecord): Promise<GroupSummary[]> {
-    return (await this.store.forUser(user.id))
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .map((group) => ({
-        id: group.id,
-        name: group.name,
-        photo: groupPhoto(group),
-        members: group.members.length + (group.demoFriends ? listFans().length : 0),
-        isOwner: group.ownerId === user.id,
-      }));
+    const records = (await this.store.forUser(user.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return Promise.all(
+      records.map(async (group) => {
+        const demo = influencerGroup(group.id);
+        const shown = (await this.users(group.members.slice(0, FACES)))
+          .filter((account) => !group.isPublic || account.isPublic || account.id === user.id)
+          .map((account) => toScored(account, user));
+        const fans = group.demoFriends || demo ? demoMembers() : [];
+        return {
+          id: group.id,
+          name: group.name,
+          photo: demo ? fanPhoto(demo.influencer.photo) : groupPhoto(group),
+          members: group.members.length + (demo?.simulatedMembers ?? (group.demoFriends ? fans.length : 0)),
+          isOwner: group.ownerId === user.id,
+          isPublic: !!group.isPublic,
+          faces: [...shown, ...fans].slice(0, FACES).map(({ name, photo }) => ({ name, photo })),
+        };
+      }),
+    );
   }
 
-  /** Doar membrii văd grupul; pentru ceilalți nu există. */
-  async view(user: UserRecord, id: string): Promise<GroupData | undefined> {
-    const group = await this.memberOf(user, id);
+  /** Grupurile pe care le poate găsi oricine, cele mai mari primele. */
+  async listPublic(): Promise<PublicGroupSummary[]> {
+    const records = await this.store.listPublic(LISTED_PUBLIC);
+    const owners = new Map((await this.users([...new Set(records.map((g) => g.ownerId).filter(Boolean))])).map((u) => [u.id, u]));
+    const joined = new Map(records.map((group) => [group.id, group.members.length]));
+    return [
+      ...INFLUENCER_GROUPS.map((group) => influencerSummary(group, joined.get(group.id) ?? 0)),
+      ...records
+        .filter((group) => !influencerGroup(group.id))
+        .map((group) => {
+          const owner = owners.get(group.ownerId);
+          return {
+            id: group.id,
+            name: group.name,
+            photo: groupPhoto(group),
+            owner: owner?.isPublic ? owner.displayName : null,
+            description: null,
+            demo: false,
+            members: group.members.length,
+            posts: 0,
+          };
+        }),
+    ].sort((a, b) => b.members - a.members);
+  }
+
+  /** Grupul privat există doar pentru membri; pe cel public îl vede oricine. */
+  async view(user: UserRecord | undefined, id: string, taste: Taste = user?.taste ?? {}): Promise<GroupView | undefined> {
+    const group = await this.store.get(id);
+    const demo = influencerGroup(id);
+    if (demo) return influencerView(demo, taste, group?.members ?? [], user?.id);
     if (!group) return undefined;
+    const isMember = !!user && group.members.includes(user.id);
+    if (!isMember && !group.isPublic) return undefined;
     const accounts = await this.users(group.members);
-    const members: Scored[] = accounts.map((account) => {
-      const isYou = account.id === user.id;
-      return {
-        name: account.displayName,
-        kind: isYou ? 'you' : 'friend',
-        photo: isYou || account.isPublic ? userPhoto(account) : null,
-        hasTaste: Object.keys(account.taste).length > 0,
-        taste: account.taste,
-        showArtists: isYou || (account.isPublic && account.showArtists),
-      };
-    });
+    if (group.isPublic) return publicView(group, accounts, (account) => toScored(account, user), taste, user);
+    const members = accounts.map((account) => toScored(account, user));
     if (group.demoFriends) members.push(...demoMembers());
     return toData(
       {
@@ -117,7 +176,7 @@ export class Groups {
         name: group.name,
         photo: groupPhoto(group),
         code: group.code,
-        isOwner: group.ownerId === user.id,
+        isOwner: group.ownerId === user!.id,
         demoFriends: group.demoFriends,
       },
       members,
@@ -139,11 +198,27 @@ export class Groups {
   }
 
   async join(user: UserRecord, code: string): Promise<JoinResult> {
-    const group = await this.store.byCode(code);
+    return this.enter(user, await this.store.byCode(code));
+  }
+
+  /** Într-un grup public se intră fără cod. */
+  async joinPublic(user: UserRecord, id: string): Promise<JoinResult> {
+    const demo = influencerGroup(id);
+    if (demo) {
+      await this.store.ensure({
+        id, code: '', name: demo.name, ownerId: '', members: [], demoFriends: false, isPublic: true,
+        createdAt: new Date().toISOString(),
+      });
+    }
+    const group = await this.store.get(id);
+    return this.enter(user, group?.isPublic ? group : undefined);
+  }
+
+  private async enter(user: UserRecord, group: GroupRecord | undefined): Promise<JoinResult> {
     if (!group) return { error: 'not-found' };
     if (group.members.includes(user.id)) return { id: group.id };
     if ((await this.store.forUser(user.id)).length >= MAX_GROUPS) return { error: 'too-many' };
-    return (await this.store.addMember(group.id, user.id, MAX_MEMBERS))
+    return (await this.store.addMember(group.id, user.id, group.isPublic ? MAX_PUBLIC_MEMBERS : MAX_MEMBERS))
       ? { id: group.id }
       : { error: 'full' };
   }
@@ -160,8 +235,17 @@ export class Groups {
     return true;
   }
 
-  async photo(user: UserRecord, id: string): Promise<Buffer | undefined> {
-    const group = await this.memberOf(user, id);
+  /** Doar proprietarul hotărăște cine vede grupul. */
+  async setPublic(user: UserRecord, id: string, on: boolean): Promise<boolean> {
+    const group = await this.store.get(id);
+    if (group?.ownerId !== user.id) return false;
+    await this.store.setPublic(id, on);
+    return true;
+  }
+
+  async photo(user: UserRecord | undefined, id: string): Promise<Buffer | undefined> {
+    const group = await this.store.get(id);
+    if (!group?.isPublic && !(user && group?.members.includes(user.id))) return undefined;
     return group?.photo ? this.store.photo(id) : undefined;
   }
 

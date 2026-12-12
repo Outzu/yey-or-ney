@@ -4,26 +4,29 @@ import {
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
-import { LucideArrowLeft, LucideCamera, LucideUserPlus, LucideUsers } from '@lucide/angular';
+import { LucideArrowLeft, LucideCamera, LucideGlobe, LucideLock, LucideUserPlus, LucideUsers } from '@lucide/angular';
 import { type Observable, firstValueFrom, from, switchMap } from 'rxjs';
-import type { GroupData } from '@/domain/api';
+import type { GroupView } from '@/domain/api';
 import { I18n } from '../core/i18n';
+import { Session } from '../core/session';
 import { toSquareJpeg } from '../core/photo';
 import { ArtistFace } from '../ui/artist-face';
 import { GroupEventCard } from '../ui/group-event-card';
+import { PublicGroup } from '../ui/public-group';
 import { NotFound } from './not-found';
 
 @Component({
   selector: 'app-group-page',
-  imports: [ArtistFace, GroupEventCard, LucideArrowLeft, LucideCamera, LucideUserPlus, LucideUsers, NotFound, RouterLink],
+  imports: [ArtistFace, GroupEventCard, LucideArrowLeft, LucideCamera, LucideGlobe, LucideLock, LucideUserPlus, LucideUsers, NotFound, PublicGroup, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './group-page.css',
   templateUrl: './group-page.html',
 })
 export class GroupPage {
-  readonly group = input.required<GroupData | null>();
+  readonly group = input.required<GroupView | null>();
 
   protected readonly i18n = inject(I18n);
+  protected readonly session = inject(Session);
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
@@ -37,7 +40,7 @@ export class GroupPage {
   /** Singur, fără prieteni demo: scorul grupului e chiar scorul tău. */
   protected readonly alone = computed(() => {
     const group = this.group();
-    return !!group?.id && !group.demoFriends && group.members.length === 1;
+    return !!group && !group.isPublic && !!group.id && !group.demoFriends && group.members.length === 1;
   });
 
   constructor() {
@@ -58,18 +61,27 @@ export class GroupPage {
   }
 
   protected async setDemoFriends(id: string, on: boolean) {
-    if (await this.run(() => this.http.put(`/api/groups/${id}/demo`, { on }))) {
-      await this.router.navigateByUrl(this.router.url, { onSameUrlNavigation: 'reload' });
-    }
+    if (await this.run(() => this.http.put(`/api/groups/${id}/demo`, { on }))) await this.reload();
   }
 
   protected async upload(id: string, field: HTMLInputElement) {
     const file = field.files?.[0];
     if (!file) return;
-    if (await this.run(() => from(toSquareJpeg(file)).pipe(switchMap((jpeg) => this.http.put(`/api/groups/${id}/photo`, jpeg))))) {
-      await this.router.navigateByUrl(this.router.url, { onSameUrlNavigation: 'reload' });
-    }
+    if (await this.run(() => from(toSquareJpeg(file)).pipe(switchMap((jpeg) => this.http.put(`/api/groups/${id}/photo`, jpeg))))) await this.reload();
     field.value = '';
+  }
+
+  protected async join(id: string) {
+    if (await this.run(() => this.http.post(`/api/groups/${id}/join`, {}))) await this.reload();
+  }
+
+  protected async setPublic(id: string, isPublic: boolean) {
+    if (isPublic && !confirm(this.i18n.t().groups.publicConfirm)) return;
+    if (await this.run(() => this.http.put(`/api/groups/${id}/visibility`, { isPublic }))) await this.reload();
+  }
+
+  private reload() {
+    return this.router.navigateByUrl(this.router.url, { onSameUrlNavigation: 'reload' });
   }
 
   protected async leave(id: string) {

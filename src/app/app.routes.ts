@@ -8,9 +8,10 @@ import type {
   EventDetailsData,
   OrderData,
   GroupData,
-  GroupSummary,
+  GroupView,
+  GroupsData,
   InviteData,
-  PhotoCreditData,
+  PhotoCreditsData,
   ProfileData,
   SaleData,
   SalesReport,
@@ -46,8 +47,8 @@ const account: ResolveFn<AccountData> = () => {
 const ownProfile: ResolveFn<ProfileData | null> = () =>
   inject(HttpClient).get<ProfileData | null>('/api/profile');
 
-const photoCredits: ResolveFn<PhotoCreditData[]> = () =>
-  inject(HttpClient).get<PhotoCreditData[]>('/api/photo-credits');
+const photoCredits: ResolveFn<PhotoCreditsData> = () =>
+  inject(HttpClient).get<PhotoCreditsData>('/api/photo-credits');
 
 const eventDetails: ResolveFn<EventDetailsData | null> = (route) =>
   getOrNull<EventDetailsData>(`/api/events/${encodeURIComponent(route.params['slug'])}`);
@@ -67,13 +68,12 @@ const tickets: ResolveFn<OrderData[] | null> = () =>
 const salesReports: ResolveFn<SalesReport[] | null> = () =>
   inject(HttpClient).get<SalesReport[] | null>('/api/organizer/sales');
 
-const groupList: ResolveFn<{ groups: GroupSummary[] } | null> = () =>
-  inject(HttpClient).get<{ groups: GroupSummary[] } | null>('/api/groups');
+const groupList: ResolveFn<GroupsData> = () => inject(HttpClient).get<GroupsData>('/api/groups');
 
 const demoGroup: ResolveFn<GroupData> = () => inject(HttpClient).get<GroupData>('/api/groups/demo');
 
-const group: ResolveFn<GroupData | null> = (route) =>
-  getOrNull<GroupData>(`/api/groups/${encodeURIComponent(route.params['id'])}`);
+const group: ResolveFn<GroupView | null> = (route) =>
+  getOrNull<GroupView>(`/api/groups/${encodeURIComponent(route.params['id'])}`);
 
 const invite: ResolveFn<InviteData | null> = (route) =>
   getOrNull<InviteData>(`/api/invites/${encodeURIComponent(route.params['code'])}`);

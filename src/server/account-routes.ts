@@ -233,7 +233,7 @@ const JOIN_STATUS = { 'not-found': 404, full: 409, 'too-many': 409 } as const;
 accountRoutes.post('/groups', json, withUser(async (user, req, res) => {
   const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
   if (!name || name.length > MAX_NAME) return void res.sendStatus(400);
-  const id = await groups()!.create(user, name);
+  const id = await groups()!.create(user, name, req.body?.isPublic === true);
   if (id) res.status(201).json({ id });
   else res.status(409).json({ error: 'too-many' });
 }));
@@ -246,18 +246,30 @@ accountRoutes.post('/groups/join', json, withUser(async (user, req, res) => {
   else res.json(result);
 }));
 
+accountRoutes.post('/groups/:id/join', withUser(async (user, req, res) => {
+  const result = await groups()!.joinPublic(user, String(req.params['id']));
+  if ('error' in result) res.status(JOIN_STATUS[result.error]).json(result);
+  else res.json(result);
+}));
+
+accountRoutes.put('/groups/:id/visibility', json, withUser(async (user, req, res) => {
+  const on = req.body?.isPublic;
+  if (typeof on !== 'boolean') return void res.sendStatus(400);
+  res.sendStatus((await groups()!.setPublic(user, String(req.params['id']), on)) ? 204 : 404);
+}));
+
 accountRoutes.put('/groups/:id/demo', json, withUser(async (user, req, res) => {
   const on = req.body?.on;
   if (typeof on !== 'boolean') return void res.sendStatus(400);
   res.sendStatus((await groups()!.setDemoFriends(user, String(req.params['id']), on)) ? 204 : 404);
 }));
 
-accountRoutes.get('/groups/:id/photo', withUser(async (user, req, res) => {
-  const photo = await groups()!.photo(user, String(req.params['id']));
+accountRoutes.get('/groups/:id/photo', async (req, res) => {
+  const photo = await groups()?.photo(await currentUser(cookiesOf(req)), req.params.id);
   if (!photo) return void res.sendStatus(404);
   res.set({ 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
   res.type('image/jpeg').send(photo);
-}));
+});
 
 accountRoutes.put('/groups/:id/photo', express.raw({ type: 'image/jpeg', limit: '100kb' }), withUser(async (user, req, res) => {
   if (!isJpeg(req.body)) return void res.sendStatus(400);

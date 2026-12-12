@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEMO_FANS } from '@/data/fans';
-import type { GroupData } from '@/domain/api';
-import { groupScore, normalizeCode } from '@/domain/group';
+import { INFLUENCER_GROUPS } from '@/data/influencer-groups';
+import { FAN_PHOTOS } from '@/data/fan-photos';
+import { EVENTS } from '@/data/events';
+import { ARTISTS } from '@/data/artists';
+import type { GroupData, GroupView, PublicGroupData } from '@/domain/api';
+import { averageTaste, groupChemistry, groupScore, normalizeCode } from '@/domain/group';
 import { MemoryAuth, MemoryUserStore } from '@/server/accounts/memory';
 import { Accounts } from '@/server/accounts/service';
 import type { UserRecord } from '@/server/accounts/types';
@@ -22,6 +26,24 @@ describe('groupScore', () => {
     const hated = groupScore([100, 100, 100, 0]);
     expect(hated).toBe(45);
     expect(hated).toBeLessThan((100 + 100 + 100 + 0) / 4);
+  });
+});
+
+describe('groupChemistry', () => {
+  const artists = new Map(ARTISTS.map((artist) => [artist.id, artist]));
+  it('e 100 pentru aceleași genuri, 0 pentru genuri străine și simetrică', () => {
+    expect(groupChemistry({ metallica: 1 }, { metallica: 0.5 }, artists)).toBe(100);
+    expect(groupChemistry({ 'florin-salam': 1 }, { 'amelie-lens': 1 }, artists)).toBe(0);
+    const a = { metallica: 1, inna: 0.4 };
+    const b = { korn: 0.6, 'dj-snake': 1 };
+    expect(groupChemistry(a, b, artists)).toBe(groupChemistry(b, a, artists));
+  });
+  it('nu inventează o potrivire fără artiști', () => {
+    expect(groupChemistry({}, { metallica: 1 }, artists)).toBeNull();
+    expect(groupChemistry({ metallica: 1 }, averageTaste([]), artists)).toBeNull();
+  });
+  it('averageTaste face media, nu suma', () => {
+    expect(averageTaste([{ korn: 1 }, { korn: 0.5, inna: 1 }])).toEqual({ korn: 0.75, inna: 0.5 });
   });
 });
 
@@ -130,6 +152,52 @@ describe('Groups', () => {
     expect((await seen()).artists).toEqual([]);
   });
 
+  it('grupul public se găsește și primește oameni fără cod; cel privat nu', async () => {
+    const ana = await signUp('Ana');
+    const bogdan = await signUp('Bogdan');
+    const open = (await groups.create(ana, 'Deschis', true))!;
+    const closed = (await groups.create(ana, 'Închis'))!;
+    const listed = (await groups.listPublic()).map((group) => group.id);
+    expect(listed).toContain(open);
+    expect(listed).not.toContain(closed);
+    expect(await groups.view(undefined, closed)).toBeUndefined();
+    expect(await groups.joinPublic(bogdan, closed)).toEqual({ error: 'not-found' });
+    expect(await groups.view(undefined, open)).toMatchObject({ isPublic: true, isMember: false, code: null });
+    expect(await groups.joinPublic(bogdan, open)).toEqual({ id: open });
+    expect(await groups.view(bogdan, open)).toMatchObject({ isMember: true, isOwner: false, memberCount: 2 });
+
+    expect(await groups.setPublic(bogdan, open, false)).toBe(false);
+    expect(await groups.setPublic(ana, open, false)).toBe(true);
+    expect(await groups.view(undefined, open)).toBeUndefined();
+  });
+
+  it('grupul public nu dă în vileag membrii cu profil privat', async () => {
+    const ana = await signUp('Ana Secreta', { metallica: 1, korn: 0.5 });
+    const id = (await groups.create(ana, 'Deschis', true))!;
+    const seen = (await groups.view(undefined, id, { inna: 1 })) as PublicGroupData;
+    expect(seen).toMatchObject({ owner: null, members: [], topArtists: [], genres: [], memberCount: 1 });
+    expect(JSON.stringify([seen, await groups.listPublic()])).not.toContain('Secreta');
+    await accounts.update(ana, { isPublic: true });
+    const now = (await groups.view(undefined, id, { inna: 1 })) as PublicGroupData;
+    expect(now.owner?.name).toBe('Ana Secreta');
+    expect(now.topArtists[0]?.name).toBe('Metallica');
+  });
+
+  it('în grupurile influencerilor se intră și se iese, iar nimeni nu le poate prelua', async () => {
+    const ana = await signUp('Ana');
+    const demo = INFLUENCER_GROUPS[0]!;
+    expect(await groups.joinPublic(ana, demo.id)).toEqual({ id: demo.id });
+    expect(await groups.view(ana, demo.id)).toMatchObject({
+      isMember: true, isOwner: false, demo: true, memberCount: demo.simulatedMembers + 1,
+    });
+    expect((await groups.list(ana))[0]).toMatchObject({ id: demo.id, isOwner: false });
+    expect((await groups.listPublic()).filter((group) => group.id === demo.id)).toHaveLength(1);
+    expect(await groups.delete(ana, demo.id)).toBe(false);
+    expect(await groups.setPublic(ana, demo.id, false)).toBe(false);
+    expect(await groups.leave(ana, demo.id)).toBe(true);
+    expect(await groups.view(ana, demo.id)).toMatchObject({ isMember: false, memberCount: demo.simulatedMembers });
+  });
+
   it('poza grupului o schimbă doar proprietarul și o văd doar membrii', async () => {
     const ana = await signUp('Ana');
     const bogdan = await signUp('Bogdan');
@@ -155,6 +223,28 @@ describe('Groups', () => {
   });
 });
 
+describe('grupurile influencerilor', () => {
+  it('folosesc artiști, evenimente, fani și poze care există', () => {
+    const artists = new Set(ARTISTS.map((artist) => artist.id));
+    const events = new Set(EVENTS.map((event) => event.slug));
+    const fans = new Set(DEMO_FANS.map((fan) => fan.id));
+    for (const group of INFLUENCER_GROUPS) {
+      for (const id of Object.keys(group.taste)) expect(artists, id).toContain(id);
+      for (const slug of [...group.going, ...group.posts.flatMap((post) => post.event ?? [])]) expect(events, slug).toContain(slug);
+      for (const post of group.posts) expect(fans).toContain(post.fan);
+      expect(FAN_PHOTOS).toHaveProperty(group.influencer.photo);
+    }
+    for (const id of fans) expect(FAN_PHOTOS).toHaveProperty(id);
+  });
+
+  it('se văd și fără cont, cu evenimentele influencerului primele', async () => {
+    const { body } = (await handleGet('/api/groups/gasca-dariei', 'demo-fan=denis')) as { body: GroupView };
+    expect(body).toMatchObject({ isPublic: true, demo: true, isMember: false });
+    const events = (body as PublicGroupData).events;
+    expect(events.slice(0, 2).every((event) => event.hostGoing)).toBe(true);
+  });
+});
+
 describe('grupul demo', () => {
   it('pune fanul ales alături de ceilalți fani demo', async () => {
     const group = await demoGroup(DEMO_FANS[1]);
@@ -167,7 +257,7 @@ describe('grupul demo', () => {
     const result = await handleGet('/api/groups/demo', 'demo-fan=radu');
     expect(result.status).toBe(200);
     expect((result as { body: GroupData }).body.members[0]?.name).toBe('Radu');
-    expect(await handleGet('/api/groups', '')).toEqual({ status: 200, body: null });
+    expect(await handleGet('/api/groups', '')).toMatchObject({ status: 200, body: { groups: null } });
     expect(await handleGet('/api/groups/abc123', '')).toEqual({ status: 404 });
   });
 });

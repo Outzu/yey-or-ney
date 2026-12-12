@@ -42,6 +42,19 @@ export class FirestoreGroupStore implements GroupStore {
       else tx.delete(ref).delete(this.photos.doc(id));
     });
   }
+  async listPublic(limit: number) {
+    const found = await this.groups.where('isPublic', '==', true).limit(limit).get();
+    return found.docs.map((doc) => doc.data() as GroupRecord);
+  }
+  async ensure(group: GroupRecord) {
+    const ref = this.groups.doc(group.id);
+    await this.db.runTransaction(async (tx) => {
+      if (!(await tx.get(ref)).exists) tx.create(ref, group);
+    });
+  }
+  async setPublic(id: string, on: boolean) {
+    await this.groups.doc(id).update({ isPublic: on });
+  }
   async setDemoFriends(id: string, on: boolean) {
     await this.groups.doc(id).update({ demoFriends: on });
   }

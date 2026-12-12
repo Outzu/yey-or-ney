@@ -10,6 +10,8 @@ export interface GroupRecord {
   members: string[];
   /** Fanii demo intră în scor, ca grupul să poată fi încercat și de unul singur. */
   demoFriends: boolean;
+  /** Lipsește la grupurile vechi, care rămân private. */
+  isPublic?: boolean;
   createdAt: string;
 }
 
@@ -23,7 +25,11 @@ export interface GroupStore {
   addMember(id: string, userId: string, limit: number): Promise<boolean>;
   /** Scoate membrul; ultimul membru șterge grupul, iar proprietarul își predă rolul. */
   removeMember(id: string, userId: string): Promise<void>;
+  listPublic(limit: number): Promise<GroupRecord[]>;
+  /** Creează grupul dacă nu există deja. */
+  ensure(group: GroupRecord): Promise<void>;
   setDemoFriends(id: string, on: boolean): Promise<void>;
+  setPublic(id: string, on: boolean): Promise<void>;
   photo(id: string): Promise<Buffer | undefined>;
   setPhoto(id: string, jpeg: Buffer, version: string): Promise<void>;
   /** Șterge grupul cu tot cu poză. */

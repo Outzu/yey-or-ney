@@ -44,6 +44,7 @@ Când rezervarea expiră, sesiunea Stripe este închisă întâi și abia apoi s
 | `src/domain` | Logica pură: matching, program fără suprapuneri, calendar |
 | `src/data` | Catalogul de artiști, evenimentele și fanii demo |
 | `public/artists` | Pozele artiștilor, din Wikimedia Commons; autorii și licențele sunt în `src/data/artist-photos.ts` |
+| `public/fans` | Portretele fanilor demo și ale influencerilor inventați, de pe Unsplash; autorii sunt în `src/data/fan-photos.ts` |
 | `src/server`, `src/server.ts` | API-ul Express; singurul cod care citește datele |
 | `src/app` | Aplicația Angular; vorbește doar cu `/api` (verificat de ESLint) |
 
@@ -56,6 +57,10 @@ artiștii care ți se potrivesc cel mai bine. De la 70 este **Yey**, de la 40 **
 În **Grupuri**, scorul grupului = 60% media scorurilor individuale + 40% scorul celui mai puțin mulțumit,
 ca nimeni să nu fie nevoit să meargă la un eveniment care nu îi place. Prietenii intră cu un cod sau cu
 linkul de invitație. Butonul „Prieteni demo” adaugă fanii demo în grup, ca să-l poți încerca singur.
+
+Un grup e **privat** (se intră cu codul) sau **public** (apare în listă și poate intra oricine). Într-un grup
+public nu se văd scorurile pe om, iar membrii cu profil privat sunt doar numărați. Grupurile influencerilor din
+`src/data/influencer-groups.ts` sunt demonstrative: persoanele, membrii și postările sunt inventate.
 
 ## Date
 

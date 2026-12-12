@@ -1,8 +1,12 @@
 import { ARTIST_PHOTOS } from '@/data/artist-photos';
+import { FAN_PHOTOS } from '@/data/fan-photos';
+import { INFLUENCER_GROUPS } from '@/data/influencer-groups';
 import {
   MUSIC_SOURCES,
   type AccountData,
   type ArtistOption,
+  type GroupsData,
+  type PhotoCreditsData,
   type ProfileData,
   type SessionData,
 } from '@/domain/api';
@@ -17,6 +21,7 @@ import { getEventDetails, getForYou, searchEvents } from './events';
 import { sales } from './sales';
 import { orderData, saleData, salesReports } from './sales/views';
 import { groups } from './groups';
+import { influencerSummary, influencerView } from './groups/public';
 import { demoGroup } from './groups/service';
 import { artistPhoto, userPhoto } from './photos';
 import { COOKIES, listFans, readCookie, readPreferences } from './preferences';
@@ -139,12 +144,19 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
   }
   if (pathname === '/api/account') return ok(user ? await toAccount(user, cookieHeader) : null);
   if (pathname === '/api/profile') return ok(user ? await toProfile(user, true) : null);
-  if (pathname === '/api/groups') return ok(user ? { groups: await groups()!.list(user) } : null);
+  if (pathname === '/api/groups') {
+    return ok({
+      groups: user ? await groups()!.list(user) : null,
+      publicGroups: (await groups()?.listPublic()) ?? INFLUENCER_GROUPS.map((group) => influencerSummary(group, 0)),
+    } satisfies GroupsData);
+  }
   if (pathname === '/api/groups/demo') return ok(await demoGroup(fan));
 
   const groupId = /^\/api\/groups\/([A-Za-z0-9_-]{1,32})$/.exec(pathname)?.[1];
   if (groupId) {
-    const group = user && (await groups()!.view(user, groupId));
+    const taste = user?.taste ?? fan.taste;
+    const demo = INFLUENCER_GROUPS.find((group) => group.id === groupId);
+    const group = groups() ? await groups()!.view(user, groupId, taste) : demo && (await influencerView(demo, taste));
     return group ? ok(group) : NOT_FOUND;
   }
 
@@ -156,11 +168,15 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
   }
 
   if (pathname === '/api/photo-credits') {
-    return ok(
-      (await listArtistOptions())
-        .filter((artist) => artist.photo)
-        .map(({ id, name }) => ({ name, ...ARTIST_PHOTOS[id] })),
-    );
+    const artists = (await listArtistOptions()).filter((artist) => artist.photo);
+    const names = new Map([
+      ...listFans().map((fan) => [fan.id, fan.name] as const),
+      ...INFLUENCER_GROUPS.map(({ influencer }) => [influencer.photo, influencer.name] as const),
+    ]);
+    return ok({
+      artists: artists.map(({ id, name }) => ({ name, ...ARTIST_PHOTOS[id]! })),
+      fans: Object.entries(FAN_PHOTOS).map(([id, credit]) => ({ name: names.get(id) ?? id, ...credit })),
+    } satisfies PhotoCreditsData);
   }
   const shop = sales();
   const saleSlug = /^\/api\/sales\/([a-z0-9-]+)$/.exec(pathname)?.[1];

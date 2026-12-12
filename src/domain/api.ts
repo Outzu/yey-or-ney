@@ -36,6 +36,11 @@ export interface PhotoCreditData {
   source: string;
 }
 
+export interface PhotoCreditsData {
+  artists: PhotoCreditData[];
+  fans: PhotoCreditData[];
+}
+
 export interface ArtistOption {
   id: string;
   name: string;
@@ -204,6 +209,27 @@ export interface GroupSummary {
   photo: string | null;
   members: number;
   isOwner: boolean;
+  isPublic: boolean;
+  /** Câteva fețe pentru card; null = inițiala. */
+  faces: { name: string; photo: string | null }[];
+}
+
+export interface PublicGroupSummary {
+  id: string;
+  name: string;
+  photo: string | null;
+  owner: string | null;
+  description: Translated | null;
+  /** Grup demonstrativ, cu influencer și membri inventați. */
+  demo: boolean;
+  members: number;
+  posts: number;
+}
+
+export interface GroupsData {
+  /** null pentru vizitatori. */
+  groups: GroupSummary[] | null;
+  publicGroups: PublicGroupSummary[];
 }
 
 /** Evenimentul văzut de grup: score și verdict sunt ale grupului. */
@@ -213,6 +239,7 @@ export interface GroupEventData extends EventCardData {
 }
 
 export interface GroupData {
+  isPublic: false;
   /** null pentru grupul demo al vizitatorilor, care nu se salvează. */
   id: string | null;
   name: string;
@@ -223,6 +250,39 @@ export interface GroupData {
   members: GroupMember[];
   events: GroupEventData[];
 }
+
+/** Grupul public, văzut de oricine. Nu conține scorurile sau gusturile unui membru anume. */
+export interface PublicGroupData {
+  isPublic: true;
+  id: string;
+  name: string;
+  photo: string | null;
+  code: string | null;
+  demo: boolean;
+  isOwner: boolean;
+  isMember: boolean;
+  memberCount: number;
+  /** Lipsește când proprietarul are profilul privat. */
+  owner: { name: string; handle: string; photo: string | null } | null;
+  description: Translated | null;
+  /** Cât de apropiate sunt gusturile tale de ale grupului; null fără artiști aleși. */
+  chemistry: number | null;
+  /** Doar tu și membrii cu profil public. */
+  members: GroupMember[];
+  /** Scorul cardului e al tău; groupScore e al grupului. */
+  events: (EventCardData & { groupScore: number; hostGoing: boolean })[];
+  genres: { genre: Genre; share: number }[];
+  topArtists: { name: string; photo: string | null }[];
+  posts: {
+    name: string;
+    photo: string | null;
+    date: string;
+    event: { slug: string; title: string } | null;
+    text: Translated;
+  }[];
+}
+
+export type GroupView = GroupData | PublicGroupData;
 
 export interface InviteData {
   code: string;

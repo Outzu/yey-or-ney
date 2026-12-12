@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
 import { Title } from '@angular/platform-browser';
-import type { PhotoCreditData } from '@/domain/api';
+import type { PhotoCreditsData } from '@/domain/api';
 import { I18n } from '../core/i18n';
 
 /** Autorii și licențele pozelor de artiști, cerute de licențele Creative Commons. */
@@ -10,15 +10,17 @@ import { I18n } from '../core/i18n';
   template: `
     @let t = i18n.t().photoCredits;
     <h1>{{ t.title }}</h1>
-    <p class="muted">{{ t.note }}</p>
+    @for (part of [{ note: t.note, photos: credits().artists }, { note: t.fansNote, photos: credits().fans }]; track $index) {
+    <p class="muted">{{ part.note }}</p>
     <ul class="panel">
-      @for (photo of credits(); track photo.source) {
+      @for (photo of part.photos; track photo.source) {
         <li>
           <a [href]="photo.source" target="_blank" rel="noopener noreferrer">{{ photo.name }}</a>: {{ photo.author }},
           @if (photo.licenceUrl; as url) { <a [href]="url" target="_blank" rel="noopener noreferrer">{{ photo.licence }}</a> } @else { {{ photo.licence }} }
         </li>
       }
     </ul>
+    }
   `,
   styles: `
     :host { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
@@ -26,7 +28,7 @@ import { I18n } from '../core/i18n';
   `,
 })
 export class PhotoCreditsPage {
-  readonly credits = input.required<PhotoCreditData[]>();
+  readonly credits = input.required<PhotoCreditsData>();
   protected readonly i18n = inject(I18n);
 
   constructor() {
