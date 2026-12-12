@@ -7,12 +7,14 @@ import type {
   EventCardData,
   EventDetailsData,
   OrderData,
+  GroupData,
+  GroupSummary,
+  InviteData,
   PhotoCreditData,
   ProfileData,
   SaleData,
   SalesReport,
 } from '@/domain/api';
-import { EventsPage } from './pages/events-page';
 import { NotFound } from './pages/not-found';
 
 /** null când resursa lipsește; restul erorilor rămân erori. */
@@ -65,6 +67,19 @@ const tickets: ResolveFn<OrderData[] | null> = () =>
 const salesReports: ResolveFn<SalesReport[] | null> = () =>
   inject(HttpClient).get<SalesReport[] | null>('/api/organizer/sales');
 
+const groupList: ResolveFn<{ groups: GroupSummary[] } | null> = () =>
+  inject(HttpClient).get<{ groups: GroupSummary[] } | null>('/api/groups');
+
+const demoGroup: ResolveFn<GroupData> = () => inject(HttpClient).get<GroupData>('/api/groups/demo');
+
+const group: ResolveFn<GroupData | null> = (route) =>
+  getOrNull<GroupData>(`/api/groups/${encodeURIComponent(route.params['id'])}`);
+
+const invite: ResolveFn<InviteData | null> = (route) =>
+  getOrNull<InviteData>(`/api/invites/${encodeURIComponent(route.params['code'])}`);
+
+const groupPage = () => import('./pages/group-page').then((m) => m.GroupPage);
+
 // Paginile deschise mai rar se descarcă la cerere.
 export const routes: Routes = [
   {
@@ -75,7 +90,7 @@ export const routes: Routes = [
   },
   {
     path: 'evenimente',
-    component: EventsPage,
+    loadComponent: () => import('./pages/events-page').then((m) => m.EventsPage),
     resolve: { events: allEvents },
     runGuardsAndResolvers: 'always',
   },
@@ -128,6 +143,30 @@ export const routes: Routes = [
     path: 'credite-foto',
     loadComponent: () => import('./pages/photo-credits-page').then((m) => m.PhotoCreditsPage),
     resolve: { credits: photoCredits },
+  },
+  {
+    path: 'grupuri',
+    loadComponent: () => import('./pages/groups-page').then((m) => m.GroupsPage),
+    resolve: { data: groupList },
+    runGuardsAndResolvers: 'always',
+  },
+  {
+    path: 'grupuri/demo',
+    loadComponent: groupPage,
+    resolve: { group: demoGroup },
+    runGuardsAndResolvers: 'always',
+  },
+  {
+    path: 'grupuri/intra/:code',
+    loadComponent: () => import('./pages/invite-page').then((m) => m.InvitePage),
+    resolve: { invite },
+    runGuardsAndResolvers: 'always',
+  },
+  {
+    path: 'grupuri/:id',
+    loadComponent: groupPage,
+    resolve: { group },
+    runGuardsAndResolvers: 'always',
   },
   {
     path: 'confidentialitate',

@@ -11,7 +11,8 @@ import {
 import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import type { ProfileData } from '@/domain/api';
+import type { ProfileData, SignInOption } from '@/domain/api';
+import { normalizeCode } from '@/domain/group';
 import { I18n } from '../core/i18n';
 import { Session } from '../core/session';
 import { BrandLogo } from '../ui/brand-logo';
@@ -38,7 +39,7 @@ import { FanProfile } from '../ui/fan-profile';
             @if (option === 'local') {
               <button class="button primary" type="button" [disabled]="busy()" (click)="signInLocally()">{{ t.local }}</button>
             } @else {
-              <a class="button" [class]="option" [href]="'/api/auth/' + option + '/start'"><app-brand-logo [name]="option" /> {{ t[option] }}</a>
+              <a class="button" [class]="option" [href]="startUrl(option)"><app-brand-logo [name]="option" /> {{ t[option] }}</a>
             }
           } @empty { <p>{{ t.unavailable }}</p> }
         </div>
@@ -59,6 +60,8 @@ export class AccountPage {
   readonly profile = input.required<ProfileData | null>();
   /** Motivul eșecului, pus în URL de server după autentificare. */
   readonly eroare = input<string>();
+  /** Codul grupului din invitație; după autentificare, utilizatorul revine la ea. */
+  readonly cod = input<string>();
 
   protected readonly i18n = inject(I18n);
   protected readonly session = inject(Session);
@@ -67,9 +70,11 @@ export class AccountPage {
 
   protected readonly busy = signal(false);
   private readonly failed = signal(false);
+  private readonly invite = computed(() => normalizeCode(this.cod() ?? ''));
   protected readonly status = computed(() => {
     const t = this.i18n.t().account;
-    return this.failed() ? t.failed : t.errors[this.eroare() ?? ''];
+    if (this.failed()) return t.failed;
+    return t.errors[this.eroare() ?? ''] ?? (this.invite() ? t.invite : undefined);
   });
 
   constructor() {
@@ -80,13 +85,19 @@ export class AccountPage {
     });
   }
 
+  protected startUrl(option: SignInOption) {
+    const code = this.invite();
+    return `/api/auth/${option}/start${code ? `?cod=${code}` : ''}`;
+  }
+
   protected async signInLocally() {
     this.busy.set(true);
     this.failed.set(false);
     try {
       await firstValueFrom(this.http.post('/api/auth/local', {}));
       await this.session.load();
-      await this.router.navigateByUrl('/?gusturi=1');
+      const code = this.invite();
+      await this.router.navigateByUrl(code ? `/grupuri/intra/${code}?gusturi=1` : '/?gusturi=1');
     } catch {
       this.failed.set(true);
     } finally {

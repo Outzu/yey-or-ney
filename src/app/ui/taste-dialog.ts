@@ -168,7 +168,9 @@ export class TasteDialog {
       const body = { picked: [...this.picked()], favourites: [...this.favourites()] };
       await firstValueFrom(this.http.put('/api/account/taste', body));
       await this.session.load();
-      await this.router.navigateByUrl('/');
+      // Venit dintr-o invitație: rămâne pe ea, ca să intre în grup.
+      const path = this.router.url.split('?')[0]!;
+      await this.router.navigateByUrl(path.startsWith('/grupuri/intra/') ? path : '/');
     } catch {
       this.failed.set(true);
     } finally {

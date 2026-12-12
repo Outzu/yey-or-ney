@@ -53,6 +53,10 @@ Fiecare artist primește cel mai puternic dintre trei semnale: îl asculți deja
 artist pe care îl asculți (45–80) sau cântă genurile tale (0–60). Scorul evenimentului pune accent pe
 artiștii care ți se potrivesc cel mai bine. De la 70 este **Yey**, de la 40 **Maybe**, sub 40 **Ney**.
 
+În **Grupuri**, scorul grupului = 60% media scorurilor individuale + 40% scorul celui mai puțin mulțumit,
+ca nimeni să nu fie nevoit să meargă la un eveniment care nu îi place. Prietenii intră cu un cod sau cu
+linkul de invitație. Butonul „Prieteni demo” adaugă fanii demo în grup, ca să-l poți încerca singur.
+
 ## Date
 
 Festivalurile reale conțin doar ce era public la data din `checkedAt`; line-up-urile sunt parțiale.

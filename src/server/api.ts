@@ -6,6 +6,7 @@ import {
   type ProfileData,
   type SessionData,
 } from '@/domain/api';
+import { normalizeCode } from '@/domain/group';
 import { genreShares } from '@/domain/taste';
 import type { Taste } from '@/domain/types';
 import { accounts, signInOptions } from './accounts';
@@ -15,6 +16,8 @@ import { env } from './env';
 import { getEventDetails, getForYou, searchEvents } from './events';
 import { sales } from './sales';
 import { orderData, saleData, salesReports } from './sales/views';
+import { groups } from './groups';
+import { demoGroup } from './groups/service';
 import { COOKIES, listFans, readCookie, readPreferences } from './preferences';
 
 export type ApiResult = { status: 200; body: object | null } | { status: 404 };
@@ -139,6 +142,22 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
   }
   if (pathname === '/api/account') return ok(user ? await toAccount(user, cookieHeader) : null);
   if (pathname === '/api/profile') return ok(user ? await toProfile(user, true) : null);
+  if (pathname === '/api/groups') return ok(user ? { groups: await groups()!.list(user) } : null);
+  if (pathname === '/api/groups/demo') return ok(await demoGroup(fan));
+
+  const groupId = /^\/api\/groups\/([A-Za-z0-9_-]{1,32})$/.exec(pathname)?.[1];
+  if (groupId) {
+    const group = user && (await groups()!.view(user, groupId));
+    return group ? ok(group) : NOT_FOUND;
+  }
+
+  const inviteCode = /^\/api\/invites\/([A-Za-z0-9-]{1,16})$/.exec(pathname)?.[1];
+  if (inviteCode !== undefined) {
+    const code = normalizeCode(inviteCode);
+    const invite = code && (await groups()?.invite(code, user));
+    return invite ? ok(invite) : NOT_FOUND;
+  }
+
   if (pathname === '/api/photo-credits') {
     return ok(
       (await listArtistOptions())

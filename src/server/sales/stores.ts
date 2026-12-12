@@ -1,6 +1,6 @@
-import { initializeFirestore, type Firestore, type Query } from 'firebase-admin/firestore';
+import type { Query } from 'firebase-admin/firestore';
 import { emptyState, type SaleState } from '@/domain/sales';
-import { firebaseApp } from '../accounts/firebase';
+import { firestore } from '../accounts/firebase';
 import type { Order, SalesStore } from './types';
 
 export class MemorySalesStore implements SalesStore {
@@ -45,7 +45,7 @@ export class MemorySalesStore implements SalesStore {
  * Prețul: cam o scriere pe secundă pentru fiecare eveniment, suficient pentru prototip.
  */
 export class FirestoreSalesStore implements SalesStore {
-  private readonly db: Firestore = initializeFirestore(firebaseApp(), { preferRest: true });
+  private readonly db = firestore();
   private readonly sales = this.db.collection('sales');
   private readonly orders = this.db.collection('orders');
 

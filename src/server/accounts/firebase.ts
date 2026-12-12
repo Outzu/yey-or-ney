@@ -18,10 +18,14 @@ const SIGNED_OUT = new Set([
 const credential = () =>
   env.serviceAccountFile ? cert(env.serviceAccountFile) : applicationDefault();
 
-export const firebaseApp = () => getApps()[0] ?? initializeApp({ credential: credential() });
+const app = () => getApps()[0] ?? initializeApp({ credential: credential() });
+
+let db: Firestore | undefined;
+/** Firestore se poate inițializa o singură dată, deci conturile, grupurile și vânzările împart instanța. */
+export const firestore = () => (db ??= initializeFirestore(app(), { preferRest: true }));
 
 export class FirestoreUserStore implements UserStore {
-  private readonly db: Firestore = initializeFirestore(firebaseApp(), { preferRest: true });
+  private readonly db = firestore();
   private readonly users = this.db.collection('users');
 
   private readonly photos = this.db.collection('photos');
@@ -94,7 +98,7 @@ export class FirestoreUserStore implements UserStore {
 }
 
 export class FirebaseAuth implements AuthGateway {
-  private readonly auth = getAuth(firebaseApp());
+  private readonly auth = getAuth(app());
   constructor(private readonly webApiKey: string, private readonly requestUri: string) {}
 
   async createUser(displayName: string) {
