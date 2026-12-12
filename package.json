@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
-  "engines": { "node": ">=22.12.0" },
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
+  },
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -13,13 +15,13 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@angular/common": "^20.3.36",
-    "@angular/compiler": "^20.3.36",
-    "@angular/core": "^20.3.36",
-    "@angular/platform-browser": "^20.3.36",
-    "@angular/platform-server": "^20.3.36",
-    "@angular/router": "^20.3.36",
-    "@angular/ssr": "^20.3.43",
+    "@angular/common": "^22.3.3",
+    "@angular/compiler": "^22.3.3",
+    "@angular/core": "^22.3.3",
+    "@angular/platform-browser": "^22.3.3",
+    "@angular/platform-server": "^22.3.3",
+    "@angular/router": "^22.3.3",
+    "@angular/ssr": "^22.3.1",
     "@fontsource-variable/figtree": "^5.0.0",
     "@fontsource-variable/unbounded": "^5.0.0",
     "@lucide/angular": "^1.91.0",
@@ -29,15 +31,15 @@
     "tslib": "^2.3.0"
   },
   "devDependencies": {
-    "@angular/build": "^20.3.43",
-    "@angular/cli": "^20.3.43",
-    "@angular/compiler-cli": "^20.3.36",
+    "@angular/build": "^22.3.1",
+    "@angular/cli": "^22.3.1",
+    "@angular/compiler-cli": "^22.3.3",
     "@types/express": "^5.0.1",
     "@types/leaflet": "^1.9.0",
     "@types/node": "^22.0.0",
     "eslint": "^9.0.0",
-    "typescript": "~5.9.2",
+    "typescript": "~6.0.0",
     "typescript-eslint": "^8.56.0",
-    "vitest": "^3.2.0"
+    "vitest": "^4.0.8"
   }
 }
