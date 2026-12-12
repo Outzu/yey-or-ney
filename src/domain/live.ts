@@ -165,7 +165,8 @@ export function simulate(center: Point, site: Site, people: number, friends: num
   const count = (status: FriendStatus) => Math.round(agents.filter((a) => a.status === status).length * each);
   const here = agents.filter((a) => a.status === 'here');
   return {
-    counts: { here: count('here'), coming: count('coming'), home: count('home') },
+    // Cei de acasă sunt restul, ca rotunjirile să nu adauge sau să piardă pe cineva.
+    counts: { here: count('here'), coming: count('coming'), home: Math.round(people) - count('here') - count('coming') },
     arriving: Math.round(agents.filter((a) => a.soon).length * each),
     heat: cluster(here, 22 * METRE, each),
     travelling: cluster(agents.filter((a) => a.status === 'coming'), 0.045, each),
