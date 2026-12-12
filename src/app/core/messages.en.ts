@@ -336,6 +336,8 @@ export const en: Messages = {
     by: (name: string) => `by ${name}`,
     influencer: 'Influencer',
     demoBadge: 'Demo · made-up person',
+    demoBadgeReal: 'Demo · example group, unofficial',
+    demoGroupWarningReal: 'Unofficial demo group: it is not run by the person it is named after. Members and posts are made up, to show how a public group works.',
     demoGroupWarning: 'Demo group: the influencer, members and posts are made up, to show how a public group works.',
     countLabel: (count: number) => (count === 1 ? 'member' : 'members'),
     posts: (count: number) => (count === 1 ? '1 post' : `${count} posts`),

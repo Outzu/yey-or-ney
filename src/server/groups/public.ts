@@ -47,6 +47,7 @@ export async function influencerSummary(group: InfluencerGroup, joined: number):
     owner: group.influencer.name,
     description: group.description,
     demo: true,
+    unofficial: !!group.influencer.real,
     artists: Object.entries(group.taste)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 4)
@@ -69,6 +70,7 @@ export async function influencerView(
     id, name, photo, description,
     code: null,
     demo: true,
+    unofficial: !!influencer.real,
     isOwner: false,
     isMember: !!userId && joined.includes(userId),
     memberCount: group.simulatedMembers + joined.length,
@@ -113,6 +115,7 @@ export async function publicView(
     photo: groupPhoto(group),
     code: isMember ? group.code : null,
     demo: false,
+    unofficial: false,
     isOwner: !!user && group.ownerId === user.id,
     isMember,
     memberCount: group.members.length,

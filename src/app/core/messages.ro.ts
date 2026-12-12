@@ -341,6 +341,8 @@ export const ro = {
     by: (name: string) => `de ${name}`,
     influencer: 'Influencer',
     demoBadge: 'Demo · persoană inventată',
+    demoBadgeReal: 'Demo · grup de exemplu, neoficial',
+    demoGroupWarningReal: 'Grup demo, neoficial: nu este administrat de persoana al cărei nume îl poartă. Membrii și postările sunt inventate, ca să arate cum merge un grup public.',
     demoGroupWarning: 'Grup demo: influencerul, membrii și postările sunt inventate, ca să arate cum merge un grup public.',
     countLabel: (count: number): string => (count === 1 ? 'membru' : plural.select(count) === 'few' ? 'membri' : 'de membri'),
     posts: (count: number) => (count === 1 ? 'o postare' : `${count} ${plural.select(count) === 'few' ? '' : 'de '}postări`),

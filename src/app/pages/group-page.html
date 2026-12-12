@@ -28,7 +28,7 @@
       </div>
       @if (g.isPublic) {
         @if (g.owner; as owner) {
-          <p class="owner"><strong>{{ owner.name }}</strong> <span class="muted">{{ '@' + owner.handle }}</span> @if (g.demo) { <em>{{ t.influencer }}</em> <span class="badge">{{ t.demoBadge }}</span> }</p>
+          <p class="owner"><strong>{{ owner.name }}</strong> <span class="muted">{{ '@' + owner.handle }}</span> @if (g.demo) { <em>{{ t.influencer }}</em> <span class="badge">{{ g.unofficial ? t.demoBadgeReal : t.demoBadge }}</span> }</p>
         }
         @if (g.description; as text) { <p>{{ text[i18n.locale()] }}</p> }
         <p><b class="number">{{ i18n.count(g.memberCount) }}</b> {{ t.countLabel(g.memberCount) }} @if (g.posts.length > 0) { · {{ t.posts(g.posts.length) }} }</p>
@@ -37,7 +37,7 @@
             <button class="button primary" type="button" [disabled]="busy()" (click)="join(g.id)">{{ t.joinGroup }}</button>
           } @else { <a class="button primary" routerLink="/cont">{{ t.signInToJoin }}</a> }
         }
-        @if (g.demo) { <p class="muted small">{{ t.demoGroupWarning }}</p> } @else { <p class="muted small">{{ t.hiddenMembers }}</p> }
+        @if (g.demo) { <p class="muted small">{{ g.unofficial ? t.demoGroupWarningReal : t.demoGroupWarning }}</p> } @else { <p class="muted small">{{ t.hiddenMembers }}</p> }
       }
       <ul class="members" [attr.aria-label]="t.membersTitle">
         @for (member of g.members; track $index) {

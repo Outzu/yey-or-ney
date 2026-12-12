@@ -19,7 +19,7 @@ import { I18n } from '../core/i18n';
         <b aria-hidden="true">{{ rank() }}</b>
       </div>
       <div class="body">
-        @if (g.demo) { <span class="badge">{{ t.demoBadge }}</span> }
+        @if (g.demo) { <span class="badge">{{ g.unofficial ? t.demoBadgeReal : t.demoBadge }}</span> }
         <h3><a [routerLink]="['/grupuri', g.id]">{{ g.name }}</a></h3>
         @if (g.owner; as owner) {
           <p class="meta"><svg lucideCrown [size]="16" aria-hidden="true"></svg> {{ t.by(owner) }} @if (g.demo) { <em>{{ t.influencer }}</em> }</p>

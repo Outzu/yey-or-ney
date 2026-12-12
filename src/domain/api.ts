@@ -254,6 +254,8 @@ export interface PublicGroupSummary {
   description: Translated | null;
   /** Grup demonstrativ, cu influencer și membri inventați. */
   demo: boolean;
+  /** Grup demo pus pe numele unei persoane reale, ca exemplu: neoficial. */
+  unofficial: boolean;
   /** Cei mai ascultați artiști; doar la grupurile demo. */
   artists: string[];
   members: number;
@@ -295,6 +297,8 @@ export interface PublicGroupData {
   photo: string | null;
   code: string | null;
   demo: boolean;
+  /** Vezi PublicGroupSummary.unofficial. */
+  unofficial: boolean;
   isOwner: boolean;
   isMember: boolean;
   memberCount: number;

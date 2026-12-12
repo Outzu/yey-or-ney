@@ -4,7 +4,8 @@ import type { Taste } from '@/domain/types';
 export interface InfluencerGroup {
   id: string;
   name: string;
-  influencer: { name: string; handle: string; photo: string };
+  /** real: persoană reală, pusă ca exemplu. Grupul nu e al ei: nu îi atribuim vorbe, postări sau evenimente. */
+  influencer: { name: string; handle: string; photo: string; real?: true };
   description: Translated;
   /** Câți membri simulăm; oamenii care intră cu adevărat se adaugă peste. */
   simulatedMembers: number;
@@ -25,8 +26,57 @@ export interface InfluencerGroup {
 /**
  * Grupuri demonstrative. Influencerii sunt inventați: nu punem cuvinte sau grupuri
  * false pe seama unor oameni reali. Autorii postărilor sunt fanii demo.
+ *
+ * Excepție: primul grup poartă numele lui Selly, organizatorul hackathonului pentru care e făcut demo-ul.
+ * E marcat „grup de exemplu, neoficial”, descrierea e a noastră, iar el nu postează și nu „merge” nicăieri.
  */
 export const INFLUENCER_GROUPS: readonly InfluencerGroup[] = [
+  {
+    id: 'gasca-lui-selly',
+    name: 'Gașca lui Selly',
+    influencer: { name: 'Selly', handle: 'selly', photo: 'selly', real: true },
+    description: {
+      ro: 'Grup de exemplu: așa ar arăta comunitatea unui creator pe Yey or Ney. Fanii își găsesc aici gașca de concert, mașina și cazarea.',
+      en: 'Example group: this is how a creator’s community would look on Yey or Ney. Fans find their concert crew, a ride and a place to stay.',
+    },
+    simulatedMembers: 48210,
+    taste: { ian: 1, azteca: 0.9, 'killa-fonic': 0.8, babasha: 0.7, inna: 0.6, smiley: 0.5 },
+    going: [],
+    posts: [
+      {
+        fan: 'mara', date: '2026-12-12', event: 'beach-please-2027',
+        text: {
+          ro: 'Suntem patru din Craiova și mergem la Beach, Please! cu trenul. Mai vine cineva din zonă?',
+          en: 'Four of us from Craiova are taking the train to Beach, Please! Anyone else from the area?',
+        },
+        likes: 231,
+        comments: [
+          { fan: 'denis', text: { ro: 'Noi plecăm din Slatina, ne vedem în gară.', en: 'We leave from Slatina, see you at the station.' } },
+          { fan: 'ilinca', text: { ro: 'Vin și eu, dar cu rucsac mic, promit.', en: 'I am coming too, with a small backpack, promise.' } },
+        ],
+      },
+      {
+        fan: 'tudor', date: '2026-12-11', event: 'untold-2027',
+        text: {
+          ro: 'Caut doi oameni pentru un apartament în Cluj la UNTOLD. Am găsit unul la zece minute de stadion.',
+          en: 'Looking for two people to share a flat in Cluj for UNTOLD. Found one ten minutes from the stadium.',
+        },
+        likes: 148,
+        comments: [{ fan: 'radu', text: { ro: 'Sunt unul dintre cei doi.', en: 'I am one of the two.' } }],
+      },
+      {
+        fan: 'radu', date: '2026-12-10',
+        text: {
+          ro: 'Primul meu festival la vară. Ce nu trebuie să lipsească din rucsac?',
+          en: 'My first festival this summer. What should never be missing from the backpack?',
+        },
+        likes: 96,
+        comments: [
+          { fan: 'mara', text: { ro: 'Baterie externă și pelerină. Restul se rezolvă.', en: 'A power bank and a rain poncho. The rest sorts itself out.' } },
+        ],
+      },
+    ],
+  },
   {
     id: 'gasca-dariei',
     name: 'Gașca Dariei',

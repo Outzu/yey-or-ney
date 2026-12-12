@@ -154,6 +154,7 @@ export class Groups {
             owner: owner?.isPublic ? owner.displayName : null,
             description: null,
             demo: false,
+            unofficial: false,
             artists: [],
             members: group.members.length,
             posts: 0,
