@@ -113,6 +113,8 @@ describe('Groups', () => {
 
     let view = (await groups.view(ana, id))!;
     expect(view.members.find((m) => m.name === 'Gol')?.hasTaste).toBe(false);
+    // Singură în grup (celălalt nu are artiști): nu e cu cine compara.
+    expect(view.chemistry).toBeNull();
     expect(view.events[0]!.members.map((m) => m.name)).toEqual(['Ana']);
 
     expect(await groups.setDemoFriends(ana, id, true)).toBe(true);
@@ -120,6 +122,9 @@ describe('Groups', () => {
     expect(view.demoFriends).toBe(true);
     expect(view.members.filter((m) => m.kind === 'demo')).toHaveLength(DEMO_FANS.length);
     expect(view.events[0]!.members).toHaveLength(1 + DEMO_FANS.length);
+    // Cu prieteni în grup apare chimia: gusturile ei față de media celorlalți.
+    expect(view.chemistry).toBeGreaterThanOrEqual(0);
+    expect(view.chemistry).toBeLessThanOrEqual(100);
   });
 
   it('predă grupul când pleacă proprietarul și îl șterge când pleacă toți', async () => {

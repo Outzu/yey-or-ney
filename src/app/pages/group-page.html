@@ -2,7 +2,7 @@
 @if (group(); as g) {
   <a class="back" routerLink="/grupuri"><svg lucideArrowLeft [size]="18" aria-hidden="true"></svg> {{ t.back }}</a>
   <div [class.ticket-shadow]="g.isPublic">
-  <section class="hero" [class.single]="!g.code && (!g.isPublic || g.chemistry === null)" [class.public]="g.isPublic" [class.ticket]="g.isPublic">
+  <section class="hero" [class.single]="!g.code && g.chemistry === null" [class.public]="g.isPublic" [class.ticket]="g.isPublic">
     <div class="crew">
       <div class="title">
         <div class="avatar">
@@ -57,9 +57,9 @@
       </ul>
       @if (!g.id) { <p class="muted small">{{ t.demoGroupNote }}</p> }
     </div>
-    @if (g.code || (g.isPublic && g.chemistry !== null)) {
+    @if (g.code || g.chemistry !== null) {
       <div class="invite">
-        @if (g.isPublic && g.chemistry !== null) {
+        @if (g.chemistry !== null) {
           <div class="chemistry">
             <app-score-orb [score]="g.chemistry" />
             <h2>{{ t.chemistry }}</h2>

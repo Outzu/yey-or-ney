@@ -279,6 +279,8 @@ export interface GroupData {
   code: string | null;
   isOwner: boolean;
   demoFriends: boolean;
+  /** Cât de apropiate sunt gusturile tale de ale celorlalți membri; null când nu e cu cine compara. */
+  chemistry: number | null;
   members: GroupMember[];
   events: GroupEventData[];
 }

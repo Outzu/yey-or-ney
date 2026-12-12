@@ -164,7 +164,7 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
       publicGroups: (await groups()?.listPublic()) ?? (await Promise.all(INFLUENCER_GROUPS.map((group) => influencerSummary(group, 0)))),
     } satisfies GroupsData);
   }
-  if (pathname === '/api/groups/demo') return ok(await demoGroup(fan));
+  if (pathname === '/api/groups/demo') return ok({ ...(await demoGroup(fan)), chemistry: null });
 
   const groupId = /^\/api\/groups\/([A-Za-z0-9_-]{1,32})$/.exec(pathname)?.[1];
   if (groupId) {

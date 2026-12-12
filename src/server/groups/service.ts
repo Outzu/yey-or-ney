@@ -1,7 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { INFLUENCER_GROUPS } from '@/data/influencer-groups';
 import type { GroupData, GroupMember, GroupSummary, GroupView, InviteData, PublicGroupSummary } from '@/domain/api';
-import { CODE_ALPHABET, CODE_LENGTH } from '@/domain/group';
+import { CODE_ALPHABET, CODE_LENGTH, averageTaste, groupChemistry } from '@/domain/group';
 import type { FanProfile, Taste } from '@/domain/types';
 import type { UserRecord } from '../accounts/types';
 import { getArtists } from '../catalog';
@@ -46,12 +46,15 @@ export async function toMembers(members: Scored[]): Promise<GroupMember[]> {
 }
 
 async function toData(
-  group: Omit<GroupData, 'isPublic' | 'members' | 'events'>,
+  group: Omit<GroupData, 'isPublic' | 'members' | 'events' | 'chemistry'>,
   members: Scored[],
 ): Promise<GroupData> {
+  const you = members.find((member) => member.kind === 'you');
+  const others = members.filter((member) => member !== you && member.hasTaste).map((member) => member.taste);
   return {
     ...group,
     isPublic: false,
+    chemistry: you?.hasTaste && others.length > 0 ? groupChemistry(you.taste, averageTaste(others), await getArtists()) : null,
     members: await toMembers(members),
     events: await getGroupEvents(members.filter((member) => member.hasTaste)),
   };
