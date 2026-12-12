@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import type { MusicSource } from '@/domain/api';
 import { env } from '../env';
 import type { Provider } from './types';
 
@@ -10,24 +11,29 @@ const CONFIG = {
   },
   // Permisiune separată, cerută doar la apăsarea butonului. Fără access_type=offline nu primim
   // refresh token, deci accesul expiră singur într-o oră.
-  youtube: {
+  'youtube-music': {
     authorize: 'https://accounts.google.com/o/oauth2/v2/auth',
     token: 'https://oauth2.googleapis.com/token',
     scope: 'https://www.googleapis.com/auth/youtube.readonly',
   },
-  // Fără scope-uri: din Spotify folosim doar identitatea, nu și ascultările.
+  // Autentificarea cere doar identitatea; topurile au permisiunea lor, la apăsarea butonului.
   spotify: {
     authorize: 'https://accounts.spotify.com/authorize',
     token: 'https://accounts.spotify.com/api/token',
     scope: '',
   },
+  'spotify-music': {
+    authorize: 'https://accounts.spotify.com/authorize',
+    token: 'https://accounts.spotify.com/api/token',
+    scope: 'user-top-read',
+  },
 } as const;
 
-export type OAuthService = Provider | 'youtube';
+export type OAuthService = Provider | `${MusicSource}-music`;
 
-/** YouTube folosește clientul și adresa de întoarcere ale lui Google. */
+/** Citirea muzicii folosește clientul și adresa de întoarcere ale autentificării. */
 export const providerOf = (service: OAuthService): Provider =>
-  service === 'youtube' ? 'google' : service;
+  service === 'youtube-music' || service === 'google' ? 'google' : 'spotify';
 
 export interface PendingOAuth {
   service: OAuthService;
@@ -76,8 +82,8 @@ async function exchangeCode(service: OAuthService, code: string, verifier: strin
   return (await response.json()) as { access_token: string; id_token?: string };
 }
 
-export const finishYouTube = async (code: string, verifier: string) =>
-  (await exchangeCode('youtube', code, verifier)).access_token;
+export const finishMusic = async (source: MusicSource, code: string, verifier: string) =>
+  (await exchangeCode(`${source}-music`, code, verifier)).access_token;
 
 export async function finishOAuth(provider: Provider, code: string, verifier: string) {
   const tokens = await exchangeCode(provider, code, verifier);

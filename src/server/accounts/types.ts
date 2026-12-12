@@ -5,6 +5,9 @@ export interface UserRecord {
   id: string;
   handle: string;
   displayName: string;
+  city?: string;
+  /** Versiunea fotografiei; lipsește sau e gol când nu are una. */
+  photo?: string;
   taste: Record<string, number>;
   /** Evenimentele la care a participat; se completează din bilete (Pasul 6). */
   attended: string[];
@@ -17,7 +20,7 @@ export interface UserRecord {
 }
 
 export type UserChanges = Partial<
-  Pick<UserRecord, 'displayName' | 'taste' | 'isPublic' | 'showArtists' | 'showEvents'>
+  Pick<UserRecord, 'displayName' | 'city' | 'photo' | 'taste' | 'isPublic' | 'showArtists' | 'showEvents'>
 >;
 
 /** Datele utilizatorilor. Firestore în realitate, memorie în teste. */
@@ -31,6 +34,9 @@ export interface UserStore {
   /** Întoarce false dacă identitatea aparține deja altui cont. */
   link(id: string, provider: Provider, externalId: string): Promise<boolean>;
   unlink(id: string, provider: Provider): Promise<void>;
+  /** JPEG mic, ținut separat ca să nu fie citit la fiecare cerere. */
+  photo(id: string): Promise<Buffer | undefined>;
+  setPhoto(id: string, data: Buffer | null): Promise<void>;
   delete(id: string): Promise<void>;
 }
 

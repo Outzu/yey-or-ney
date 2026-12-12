@@ -100,9 +100,19 @@ export class Accounts {
     return found.filter((user) => user !== undefined);
   }
 
-  async publicProfile(handle: string): Promise<UserRecord | undefined> {
+  /** Profilul cuiva, dacă e public sau dacă îl cere chiar proprietarul. */
+  async profile(handle: string, viewer?: UserRecord): Promise<UserRecord | undefined> {
     const user = await this.users.byHandle(handle);
-    return user?.isPublic ? user : undefined;
+    return user && (user.isPublic || user.id === viewer?.id) ? user : undefined;
+  }
+
+  photo(user: UserRecord) {
+    return this.users.photo(user.id);
+  }
+
+  async setPhoto(user: UserRecord, data: Buffer | null): Promise<void> {
+    await this.users.setPhoto(user.id, data);
+    await this.users.update(user.id, { photo: data ? randomBytes(4).toString('hex') : '' });
   }
 
   async delete(user: UserRecord): Promise<void> {

@@ -1,5 +1,5 @@
 import { fold } from './text';
-import type { Artist, Taste } from './types';
+import type { Artist, Genre, Taste } from './types';
 
 export const MIN_ARTISTS = 3;
 export const MAX_ARTISTS = 60;
@@ -30,6 +30,23 @@ export function tasteFromInterview(
       .slice(0, MAX_ARTISTS)
       .map((id) => [id, loved.has(id) ? FAVOURITE : weightOf(id)]),
   );
+}
+
+/** Genurile ascultate, de la cel mai prezent; 1 = primul. */
+export function genreShares(
+  taste: Taste,
+  artists: ReadonlyMap<string, Artist>,
+): { genre: Genre; share: number }[] {
+  const totals = new Map<Genre, number>();
+  for (const [id, weight] of Object.entries(taste)) {
+    for (const genre of artists.get(id)?.genres ?? []) {
+      totals.set(genre, (totals.get(genre) ?? 0) + weight);
+    }
+  }
+  const max = Math.max(0, ...totals.values());
+  return [...totals]
+    .map(([genre, total]) => ({ genre, share: total / max }))
+    .sort((a, b) => b.share - a.share);
 }
 
 /** Păstrează cel mai puternic semnal pentru fiecare artist. */

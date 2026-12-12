@@ -3,6 +3,7 @@ import { ARTISTS } from '@/data/artists';
 import { artistsFromYouTube } from '@/domain/taste';
 import { finishOAuth, startOAuth } from '@/server/accounts/oauth';
 import { env } from '@/server/env';
+import { readSpotifyArtists } from '@/server/spotify';
 import { readYouTubeArtists } from '@/server/youtube';
 
 const reply = (body: object, status = 200) => new Response(JSON.stringify(body), { status });
@@ -46,11 +47,29 @@ describe('readYouTubeArtists', () => {
   });
 });
 
+describe('readSpotifyArtists', () => {
+  it('adună cele trei topuri și păstrează doar artiștii din catalog', async () => {
+    vi.stubGlobal('fetch', async (url: string) =>
+      reply({ items: [{ name: url.includes('short_term') ? 'Korn' : 'Metallica' }, { name: 'Necunoscut' }] }),
+    );
+    expect(await readSpotifyArtists('t')).toEqual(['metallica', 'korn']);
+  });
+  it('semnalează lipsa permisiunii', async () => {
+    vi.stubGlobal('fetch', async () => reply({}, 403));
+    await expect(readSpotifyArtists('t')).rejects.toThrow('403');
+  });
+  it('cere topurile separat de autentificare', () => {
+    env.spotify = { id: 'client', secret: 'secret' };
+    expect(new URL(startOAuth('spotify').url).searchParams.get('scope')).toBe('');
+    expect(new URL(startOAuth('spotify-music').url).searchParams.get('scope')).toBe('user-top-read');
+  });
+});
+
 describe('OAuth Google', () => {
   it('cere profilul la autentificare și YouTube doar la conectare, pe același redirect', () => {
     env.google = { id: 'client', secret: 'secret' };
     const signIn = new URL(startOAuth('google').url).searchParams;
-    const youtube = new URL(startOAuth('youtube').url).searchParams;
+    const youtube = new URL(startOAuth('youtube-music').url).searchParams;
     expect(signIn.get('scope')).toBe('openid profile');
     expect(youtube.get('scope')).toBe('https://www.googleapis.com/auth/youtube.readonly');
     expect(youtube.get('redirect_uri')).toBe(signIn.get('redirect_uri'));

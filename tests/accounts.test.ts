@@ -64,9 +64,9 @@ describe('Accounts', () => {
   it('ține profilul privat până când utilizatorul îl publică', async () => {
     const user = await enter(google('g1'));
     expect(user.handle).toMatch(/^ana-[0-9a-f]{6}$/);
-    expect(await service.publicProfile(user.handle)).toBeUndefined();
+    expect(await service.profile(user.handle)).toBeUndefined();
     await service.update(user, { isPublic: true });
-    expect((await service.publicProfile(user.handle))?.id).toBe(user.id);
+    expect((await service.profile(user.handle))?.id).toBe(user.id);
   });
 
   it('ieșirea și ștergerea închid sesiunile', async () => {

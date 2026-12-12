@@ -1,0 +1,112 @@
+@let t = i18n.t().profile;
+@let p = profile();
+<div class="ticket-shadow">
+  <section class="ticket hero">
+    <div class="avatar">
+      <span class="face">@if (p.photo) { <img [src]="p.photo" alt="" /> } @else { {{ p.name.charAt(0) }} }</span>
+      @if (p.isOwner) {
+        <label class="camera" [class.busy]="busy()">
+          <svg lucideCamera [size]="20" aria-hidden="true"></svg>
+          <input #file type="file" accept="image/*" [attr.aria-label]="t.changePhoto" [disabled]="busy()" (change)="upload(file)" />
+        </label>
+      }
+    </div>
+    <div class="who">
+      <p class="kicker">{{ t.kicker }}</p>
+      <h1>{{ p.name }}</h1>
+      <p class="meta">
+        @if (p.city) { <span><svg lucideMapPin [size]="16" aria-hidden="true"></svg> {{ p.city }}</span> }
+        <span><svg lucideCalendarDays [size]="16" aria-hidden="true"></svg> {{ t.since(i18n.fullDate(p.since.slice(0, 10))) }}</span>
+      </p>
+      <ul class="chips">
+        @for (item of p.music?.genres?.slice(0, 3); track item.genre) { <li>{{ i18n.t().genres[item.genre] }}</li> }
+        @if (p.isOwner) {
+          <li [class]="p.isPublic ? 'public' : 'private'">
+            @if (p.isPublic) { <svg lucideGlobe [size]="14" aria-hidden="true"></svg> {{ t.public }} } @else { <svg lucideLock [size]="14" aria-hidden="true"></svg> {{ t.private }} }
+          </li>
+        }
+      </ul>
+      @if (failed()) { <p role="alert">{{ t.photoFailed }}</p> }
+    </div>
+    @if (p.isOwner) {
+      <div class="actions">
+        <a class="button primary" [routerLink]="[]" [queryParams]="{ gusturi: 1 }" queryParamsHandling="merge"><svg lucideMusic2 [size]="17" aria-hidden="true"></svg> {{ t.editMusic }}</a>
+        <a class="button" routerLink="/setari"><svg lucideSettings [size]="17" aria-hidden="true"></svg> {{ t.settings }}</a>
+      </div>
+    }
+    <dl>
+      @if (p.events; as events) { <div><dt>{{ t.statEvents }}</dt><dd>{{ events.length }}</dd></div> }
+      @if (p.music; as music) {
+        <div><dt>{{ t.statArtists }}</dt><dd>{{ music.artists.length }}</dd></div>
+        @if (music.genres[0]; as top) { <div><dt>{{ t.statGenre }}</dt><dd>{{ i18n.t().genres[top.genre] }}</dd></div> }
+      }
+    </dl>
+  </section>
+</div>
+
+@if (p.isOwner) {
+  <div class="share">
+    @if (p.isPublic) {
+      <input class="field" type="text" readonly [value]="link()" [attr.aria-label]="t.link" />
+      <button class="button primary" type="button" (click)="copy()"><svg lucideLink [size]="17" aria-hidden="true"></svg> {{ copied() ? t.copied : t.copy }}</button>
+    } @else {
+      <p class="muted">{{ t.privateNote }} <a routerLink="/setari" fragment="confidentialitate">{{ t.makePublic }}</a></p>
+    }
+  </div>
+}
+
+<div class="grid" [class.single]="!p.isOwner">
+  <div class="column">
+    @if (p.music; as music) {
+      <section class="panel">
+        <h2><svg lucideMusic2 [size]="16" aria-hidden="true"></svg> {{ t.artists }}</h2>
+        <ol class="artists">
+          @for (artist of shown(); track artist.id; let i = $index) {
+            <li>
+              <span class="photo"><app-artist-face [artist]="artist" /><b aria-hidden="true">{{ i + 1 }}</b></span>
+              <strong>{{ artist.name }}</strong>
+              @if (artist.genre) { <small>{{ i18n.t().genres[artist.genre] }}</small> }
+            </li>
+          } @empty { <li class="none">{{ t.noArtists }}</li> }
+        </ol>
+        @if (music.artists.length > few) {
+          <button class="button" type="button" [attr.aria-expanded]="all()" (click)="all.set(!all())">{{ all() ? t.less : t.more(music.artists.length) }}</button>
+        }
+      </section>
+      @if (music.genres.length > 0) {
+        <section class="panel">
+          <h2><svg lucideAudioLines [size]="16" aria-hidden="true"></svg> {{ t.genres }}</h2>
+          <ul class="bars">
+            @for (item of music.genres; track item.genre) {
+              <li><span>{{ i18n.t().genres[item.genre] }}</span><i [style.width.%]="item.share * 100"></i></li>
+            }
+          </ul>
+        </section>
+      }
+    }
+    @if (p.events; as events) {
+      <section class="panel">
+        <h2><svg lucideTicket [size]="16" aria-hidden="true"></svg> {{ t.events }}</h2>
+        <ul class="events">
+          @for (event of events; track event.slug) {
+            <li><a [routerLink]="['/evenimente', event.slug]">{{ event.title }}</a><small>{{ i18n.fullDate(event.startDate) }} · {{ event.city }}</small></li>
+          } @empty { <li class="none">{{ t.noEvents }}</li> }
+        </ul>
+      </section>
+    }
+  </div>
+  @if (p.isOwner) {
+    <section class="panel">
+      <h2><svg lucideSparkles [size]="16" aria-hidden="true"></svg> {{ t.matches }}</h2>
+      <ul class="events">
+        @for (event of p.matches; track event.slug) {
+          <li class="match" [attr.data-verdict]="event.verdict">
+            <div><a [routerLink]="['/evenimente', event.slug]">{{ event.title }}</a><small>{{ i18n.shortDates(event.startDate, event.endDate) }} · {{ event.city }}</small></div>
+            <b>{{ event.score }}%</b>
+          </li>
+        } @empty { <li class="none">{{ t.noMatches }}</li> }
+      </ul>
+      <a class="all" routerLink="/evenimente">{{ t.findEvents }} <svg lucideArrowRight [size]="16" aria-hidden="true"></svg></a>
+    </section>
+  }
+</div>

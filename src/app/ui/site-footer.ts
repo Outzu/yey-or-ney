@@ -34,12 +34,16 @@ import { Logo } from './logo';
         </nav>
         <nav [attr.aria-label]="t.account">
           <h2>{{ t.account }}</h2>
-          <a routerLink="/cont">{{ session.current().user ? i18n.t().account.title : nav.signIn }}</a>
-          <a routerLink="/gusturi">{{ t.taste }}</a>
+          <a routerLink="/cont">{{ session.current().user ? i18n.t().profile.mine : nav.signIn }}</a>
+          @if (session.current().user) {
+            <a routerLink="/setari">{{ i18n.t().settings.title }}</a>
+            <a [routerLink]="[]" [queryParams]="{ gusturi: 1 }" queryParamsHandling="merge">{{ t.taste }}</a>
+          }
         </nav>
         <nav [attr.aria-label]="t.project">
           <h2>{{ t.project }}</h2>
           <a routerLink="/confidentialitate">{{ i18n.t().privacy.title }}</a>
+          <a routerLink="/credite-foto">{{ i18n.t().photoCredits.title }}</a>
           <a href="https://github.com/Outzu/yey-or-ney" target="_blank" rel="noopener noreferrer">{{ t.source }}</a>
         </nav>
       </div>

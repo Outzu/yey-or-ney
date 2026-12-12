@@ -20,10 +20,12 @@ Fără chei, aplicația merge cu fanii demo. Ca să încerci conturile fără Fi
 în `.env.local`: primești un cont de test, ținut în memorie până la oprirea serverului. Pentru Google și
 Spotify completează cheile descrise în `.env.example`.
 
-Autentificarea are loc integral pe server, iar browserul primește doar un cookie `httpOnly`. Din Spotify
-folosim numai identitatea. Istoricul Google Takeout este citit în browser; serverul primește doar
-numărul de redări pe artist. Conectarea YouTube citește o singură dată abonamentele și aprecierile, bifează
-artiștii în chestionar și nu salvează nici tokenul, nici datele YouTube. Profilul este privat până când îl publici.
+Autentificarea are loc integral pe server, iar browserul primește doar un cookie `httpOnly`. La
+autentificare folosim numai identitatea. Istoricul Google Takeout este citit în browser; serverul primește doar
+numărul de redări pe artist. „Conectează Spotify” și „Conectează YouTube”
+citesc o singură dată topurile, respectiv abonamentele și aprecierile, bifează artiștii în chestionar și nu
+salvează nici tokenul, nici datele primite. Cât timp aplicația Spotify e în modul de dezvoltare, merg doar
+conturile adăugate la „User Management”. Profilul este privat până când îl publici.
 
 ## Cum e organizat
 
@@ -32,6 +34,7 @@ artiștii în chestionar și nu salvează nici tokenul, nici datele YouTube. Pro
 | `src/styles/tokens.css` | Design tokens, singura sursă de culori și spații (designul vine din proto.gono.ro) |
 | `src/domain` | Logica pură: matching, program fără suprapuneri, calendar |
 | `src/data` | Catalogul de artiști, evenimentele și fanii demo |
+| `public/artists` | Pozele artiștilor, din Wikimedia Commons; autorii și licențele sunt în `src/data/artist-photos.ts` |
 | `src/server`, `src/server.ts` | API-ul Express; singurul cod care citește datele |
 | `src/app` | Aplicația Angular; vorbește doar cu `/api` (verificat de ESLint) |
 

@@ -1,0 +1,86 @@
+@let t = i18n.t().interview;
+<dialog #dialog aria-labelledby="gusturi-titlu" (cancel)="leave()" (close)="leave()">
+  @if (account(); as a) {
+    <div class="box">
+      <div class="top">
+        <div class="progress" role="progressbar" aria-valuemin="1" [attr.aria-valuemax]="steps" [attr.aria-valuenow]="step() + 1" [attr.aria-label]="t.step(step() + 1, steps)">
+          <span [style.width.%]="((step() + 1) / steps) * 100"></span>
+        </div>
+        <button class="x" type="button" [attr.aria-label]="t.close" (click)="leave()"><svg lucideX [size]="20" aria-hidden="true"></svg></button>
+      </div>
+
+      <div #body class="body">
+        <!-- track recreează pasul, ca să se reia animația de intrare. -->
+        @for (current of [step()]; track current) {
+          <div class="step" [class.back]="backwards()">
+            <p class="kicker">{{ t.step(current + 1, steps) }}</p>
+            @switch (current) {
+              @case (0) {
+                <h2 id="gusturi-titlu" tabindex="-1">{{ t.title }}</h2>
+                <p class="lead">{{ t.lead }}</p>
+                <app-music-connect [account]="a" />
+              }
+              @case (1) {
+                <h2 id="gusturi-titlu" tabindex="-1">{{ t.genresTitle }}</h2>
+                <p class="lead">{{ t.genresNote }}</p>
+                <div class="genres">
+                  @for (genre of genres; track genre) {
+                    <button type="button" [attr.aria-pressed]="chosenGenres().has(genre)" (click)="toggleGenre(genre)">{{ i18n.t().genres[genre] }}</button>
+                  }
+                </div>
+              }
+              @case (2) {
+                <h2 id="gusturi-titlu" tabindex="-1">{{ t.artistsTitle }}</h2>
+                @if (a.found; as found) { <p class="lead" role="status">{{ i18n.t().musicSources.found(found.artists.length) }}</p> }
+                <input #search class="field" type="search" [value]="query()" [attr.aria-label]="t.search" [placeholder]="t.search" (input)="query.set(search.value)" />
+                <div class="tiles">
+                  @for (artist of visible(); track artist.id) {
+                    <button type="button" [attr.aria-pressed]="picked().has(artist.id)" (click)="togglePicked(artist.id)">
+                      <span class="face" aria-hidden="true"><app-artist-face [artist]="artist" />
+                        @if (picked().has(artist.id)) { <em><svg lucideCheck [size]="15" [strokeWidth]="3"></svg></em> }
+                      </span>
+                      {{ artist.name }}
+                    </button>
+                  } @empty { <p class="lead">{{ t.noResults }}</p> }
+                </div>
+              }
+              @case (3) {
+                <h2 id="gusturi-titlu" tabindex="-1">{{ t.favouritesTitle }}</h2>
+                <p class="lead">{{ t.favouritesNote }}</p>
+                <div class="tiles">
+                  @for (artist of pickedArtists(); track artist.id) {
+                    <button type="button" [attr.aria-pressed]="favourites().has(artist.id)" (click)="toggleFavourite(artist.id)"
+                      [disabled]="!favourites().has(artist.id) && favourites().size >= max">
+                      <span class="face" aria-hidden="true"><app-artist-face [artist]="artist" />
+                        @if (favourites().has(artist.id)) { <em><svg lucideCheck [size]="15" [strokeWidth]="3"></svg></em> }
+                      </span>
+                      {{ artist.name }}
+                    </button>
+                  }
+                </div>
+              }
+            }
+          </div>
+        }
+      </div>
+
+      <div class="nav">
+        @if (step() > 0) {
+          <button class="button" type="button" (click)="go(-1)"><svg lucideArrowLeft [size]="17" aria-hidden="true"></svg> {{ t.back }}</button>
+        } @else {
+          <button class="later" type="button" (click)="leave()">{{ t.later }}</button>
+        }
+        <span class="count" aria-live="polite">
+          @if (failed()) { {{ i18n.t().account.failed }} } @else if (step() >= 2) { {{ t.picked(picked().size) }} }
+        </span>
+        @if (step() < steps - 1) {
+          <button class="button primary" type="button" [disabled]="step() === 2 && picked().size < min" (click)="go(1)">
+            {{ step() === 0 ? t.start : t.next }} <svg lucideArrowRight [size]="17" aria-hidden="true"></svg>
+          </button>
+        } @else {
+          <button class="button primary" type="button" [disabled]="busy()" (click)="save()">{{ t.save }}</button>
+        }
+      </div>
+    </div>
+  }
+</dialog>

@@ -12,7 +12,7 @@
     </nav>
     <div class="right">
       @if (user) {
-        <a class="round avatar" routerLink="/cont" [attr.aria-label]="t.account(user.name)"><svg lucideUser [size]="20" aria-hidden="true"></svg></a>
+        <a class="round avatar" routerLink="/cont" [attr.aria-label]="t.account(user.name)">@if (user.photo) { <img [src]="user.photo" alt="" /> } @else { <svg lucideUser [size]="20" aria-hidden="true"></svg> }</a>
       } @else {
         <a class="cta" routerLink="/cont">{{ t.signIn }}</a>
       }
@@ -44,6 +44,12 @@
         <span class="icon"><svg lucideUsers [size]="18" aria-hidden="true"></svg></span> {{ t.groups }}
         <svg class="chevron" lucideChevronRight [size]="16" aria-hidden="true"></svg>
       </a>
+      @if (user) {
+        <a routerLink="/setari" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="menu.close()">
+          <span class="icon"><svg lucideSettings [size]="18" aria-hidden="true"></svg></span> {{ i18n.t().settings.title }}
+          <svg class="chevron" lucideChevronRight [size]="16" aria-hidden="true"></svg>
+        </a>
+      }
     </nav>
     <div class="sheet-foot">
       <a class="cta" routerLink="/cont" (click)="menu.close()">{{ user ? t.account(user.name) : t.signIn }}</a>
@@ -53,3 +59,4 @@
 
 <main id="continut" tabindex="-1"><router-outlet /></main>
 <app-site-footer />
+@defer (on idle) { <app-taste-dialog /> }

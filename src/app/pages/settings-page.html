@@ -1,0 +1,89 @@
+@let t = i18n.t().account;
+@let s = i18n.t().settings;
+@let a = account();
+<div class="head">
+  <h1>{{ s.title }}</h1>
+  <a class="button" routerLink="/cont"><svg lucideArrowLeft [size]="17" aria-hidden="true"></svg> {{ s.back }}</a>
+</div>
+<p class="status" role="status">{{ status() }}</p>
+
+<section class="panel">
+  <h2>{{ s.profile }}</h2>
+  <form (submit)="$event.preventDefault(); change({ name: name.value, city: city.value })">
+    <label class="text">{{ t.name }} <input #name class="field" type="text" maxlength="40" required [value]="a.name" /></label>
+    <label class="text">{{ s.city }}
+      <select #city class="field">
+        <option value="" [selected]="!a.city">{{ s.noCity }}</option>
+        @for (option of cities; track option) { <option [value]="option" [selected]="option === a.city">{{ option }}</option> }
+      </select>
+    </label>
+    <button class="button primary" type="submit" [disabled]="busy()">{{ t.save }}</button>
+  </form>
+  <p class="note">{{ s.photoNote }}</p>
+  @if (a.photo) { <button class="button" type="button" [disabled]="busy()" (click)="removePhoto()">{{ s.removePhoto }}</button> }
+</section>
+
+<section class="panel">
+  <h2>{{ t.music }}</h2>
+  <p [class.note]="a.artists.length === 0">{{ artistNames() || t.noMusic }}</p>
+  <a class="button primary" [routerLink]="[]" [queryParams]="{ gusturi: 1 }" queryParamsHandling="merge">{{ a.artists.length > 0 ? t.editMusic : i18n.t().forYou.chooseArtists }}</a>
+  <app-music-connect [account]="a" />
+  <label class="text">
+    {{ t.takeout }}
+    <input #file type="file" accept=".json,application/json" [disabled]="busy()" (change)="importTakeout(file)" />
+  </label>
+  <p class="note">{{ t.takeoutNote }}</p>
+</section>
+
+<section class="panel" id="confidentialitate">
+  <h2>{{ t.privacy }}</h2>
+  @for (option of toggles; track option) {
+    <label class="check">
+      <input #box type="checkbox" [checked]="a[option]" [disabled]="busy()" (change)="toggle(option, box.checked)" />
+      <span>{{ t[option] }} <small>{{ s.notes[option] }}</small></span>
+    </label>
+  }
+  @if (a.isPublic) { <a [routerLink]="['/u', a.handle]">{{ t.viewProfile }}</a> }
+</section>
+
+<section class="panel">
+  <h2>{{ i18n.t().nav.language }}</h2>
+  <div class="row" role="group" [attr.aria-label]="i18n.t().nav.language">
+    <button class="button" type="button" lang="ro" [attr.aria-pressed]="i18n.locale() === 'ro'" [disabled]="busy()" (click)="setLocale('ro')">Română</button>
+    <button class="button" type="button" lang="en" [attr.aria-pressed]="i18n.locale() === 'en'" [disabled]="busy()" (click)="setLocale('en')">English</button>
+  </div>
+</section>
+
+@if (services().length > 0) {
+  <section class="panel">
+    <h2>{{ s.signIn }}</h2>
+    <p class="note">{{ s.signInNote }}</p>
+    @for (service of services(); track service) {
+      <div class="service">
+        <app-brand-logo [name]="service" [size]="24" [class]="service" />
+        <strong>{{ names[service] }}</strong>
+        @if (a.links.includes(service)) {
+          <button class="button" type="button" [disabled]="busy() || a.links.length < 2" (click)="unlink(service)">{{ t.unlink(names[service]) }}</button>
+        } @else {
+          <a class="button" [href]="'/api/auth/' + service + '/start'">{{ s.add(names[service]) }}</a>
+        }
+      </div>
+    }
+    @if (a.links.length === 1) { <p class="note">{{ t.lastLink }}</p> }
+  </section>
+}
+
+<section class="panel">
+  <h2>{{ t.signOut }}</h2>
+  <p class="note">{{ t.signOutNote }}</p>
+  <button class="button" type="button" [disabled]="busy()" (click)="signOut()">{{ t.signOut }}</button>
+</section>
+
+<section class="panel danger">
+  <h2>{{ t.delete }}</h2>
+  <p class="note">{{ t.deleteNote }}</p>
+  <form (submit)="$event.preventDefault(); deleteAccount(confirm.value)">
+    <label class="text">{{ t.deleteConfirm(a.handle) }} <input #confirm class="field" type="text" autocomplete="off" required [attr.pattern]="a.handle" /></label>
+    <button class="button" type="submit" [disabled]="busy()">{{ t.delete }}</button>
+  </form>
+</section>
