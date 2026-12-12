@@ -22,6 +22,44 @@ const IMPORTED: Record<string, Sale> = Object.fromEntries(
 /** Evenimentele cu bilete. Dacă evenimentul s-a încheiat, serviciul de vânzări nu mai primește comenzi. */
 export const SALES: Readonly<Record<string, Sale>> = {
   ...IMPORTED,
+  'craciun-la-subsol': {
+    currency: 'RON',
+    types: [
+      { id: 'general', name: { ro: 'Acces general', en: 'General admission' }, price: 5000, capacity: 220 },
+    ],
+    promos: { YEY10 },
+  },
+  'toamna-la-hala-2026': {
+    currency: 'RON',
+    types: [
+      { id: 'general', name: { ro: 'Acces general', en: 'General admission' }, price: 9000, capacity: 900 },
+      { id: 'vip', name: { ro: 'VIP', en: 'VIP' }, price: 19000, capacity: 60 },
+    ],
+    promos: { YEY10 },
+  },
+  'sapte-coline-fest-2027': {
+    currency: 'RON',
+    types: [
+      { id: 'general', name: { ro: 'Acces general', en: 'General admission' }, price: 22000, capacity: 4000 },
+      { id: 'vip', name: { ro: 'VIP', en: 'VIP' }, price: 48000, capacity: 250 },
+    ],
+    promos: { YEY10 },
+  },
+  'ponton-fest-2027': {
+    currency: 'RON',
+    types: [
+      { id: 'general', name: { ro: 'Acces general', en: 'General admission' }, price: 15000, capacity: 1800 },
+      { id: 'vip', name: { ro: 'VIP', en: 'VIP' }, price: 32000, capacity: 120 },
+    ],
+    promos: { YEY10 },
+  },
+  'curtea-fabricii-2027': {
+    currency: 'RON',
+    types: [
+      { id: 'general', name: { ro: 'Acces general', en: 'General admission' }, price: 11000, capacity: 700 },
+    ],
+    promos: { YEY10 },
+  },
   'manele-la-subsol': {
     currency: 'RON',
     types: [

@@ -49,7 +49,7 @@ const ro = {
     connect: 'Cont de plăți',
     connectValue: 'Demo, neconectat',
     payline: (day: string) => `Ar fi programată pe ${day} (finalul evenimentului + 7 zile)`,
-    payoutNote: 'DEMO. Biletele sunt demonstrative: nu se mișcă bani reali și nu există un cont de plăți conectat. Cifrele sunt doar din comenzile demo făcute în aplicație.',
+    payoutNote: 'DEMO. Biletele sunt demonstrative: nu se mișcă bani reali și nu există un cont de plăți conectat. Cifrele vin din comenzile demo făcute în aplicație, iar evenimentele inventate din contul demo au în plus vânzări inventate.',
   },
   sales: {
     title: 'Vânzare bilete',
@@ -151,7 +151,7 @@ const en: typeof ro = {
     connect: 'Payout account',
     connectValue: 'Demo, not connected',
     payline: (day) => `Would be scheduled for ${day} (end of the event + 7 days)`,
-    payoutNote: 'DEMO. The tickets are for demonstration: no real money moves and no payout account is connected. The figures come only from demo orders placed in the app.',
+    payoutNote: 'DEMO. The tickets are for demonstration: no real money moves and no payout account is connected. The figures come from demo orders placed in the app, and the made-up events in the demo account also have made-up sales.',
   },
   sales: {
     title: 'Ticket sales',

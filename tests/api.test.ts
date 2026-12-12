@@ -39,7 +39,7 @@ describe('/api', () => {
     const slugs = async (q: string) =>
       (await get<EventSearchData>(`/api/events?q=${encodeURIComponent(q)}`)).events.map((e) => e.slug);
     expect(await slugs('BUCURESTI manele')).toContain('manele-la-subsol');
-    expect(await slugs('nelu subsol')).toEqual(['manele-la-subsol', 'neon-pe-bega']);
+    expect(await slugs('nelu subsol')).toEqual(['manele-la-subsol', 'sapte-coline-fest-2027', 'neon-pe-bega', 'ponton-fest-2027']);
     expect(await slugs('nu exista asa ceva')).toEqual([]);
   });
 

@@ -63,7 +63,7 @@ const ro = {
   nav: { label: 'Unelte de organizator', panel: 'Panou', sales: 'Vânzări', builder: 'Constructor' },
   panel: {
     title: 'Panou organizator',
-    demo: 'Contul demo e folosit de oricine. Ciornele tale se văd doar din acest browser și se șterg după șapte zile fără schimbări. Biletele și totalurile sunt demonstrative. În restul aplicației contul doar citește: nu cumpără și nu postează.',
+    demo: 'Contul demo e folosit de oricine. Ciornele tale se văd doar din acest browser și se șterg după șapte zile fără schimbări. Biletele sunt demonstrative, iar evenimentele inventate au și vânzări inventate. În restul aplicației contul doar citește: nu cumpără și nu postează.',
     hello: (name: string) => `Salut, ${name}`,
     builderButton: 'Event builder cu AI',
     kActive: 'Evenimente viitoare',
@@ -183,6 +183,7 @@ const ro = {
     scoreNote: 'Minutele suprapuse, cântărite cu publicul comun. Mai mic e mai bine.',
     fixed: 'Seturile bifate rămân pe loc. Am bifat ultimul set de pe fiecare scenă.',
     started: 'Cele care au început nu se mai pot muta.',
+    begun: 'Toate seturile au început deja, deci programul nu se mai poate schimba. Încearcă un eveniment care urmează.',
     fix: (name: string) => `Ține ${name} pe loc`,
     run: 'Caută un program mai bun',
     working: 'Căutăm…',
@@ -285,7 +286,7 @@ const en: typeof ro = {
   nav: { label: 'Organiser tools', panel: 'Dashboard', sales: 'Sales', builder: 'Builder' },
   panel: {
     title: 'Organiser panel',
-    demo: 'Anyone can use the demo account. Your drafts are only visible from this browser and are deleted after seven days without changes. Tickets and totals are for demonstration. In the rest of the app this account only reads: it cannot buy or post.',
+    demo: 'Anyone can use the demo account. Your drafts are only visible from this browser and are deleted after seven days without changes. Tickets are for demonstration, and made-up events also have made-up sales. In the rest of the app this account only reads: it cannot buy or post.',
     hello: (name) => `Hello, ${name}`,
     builderButton: 'AI event builder',
     kActive: 'Upcoming events',
@@ -405,6 +406,7 @@ const en: typeof ro = {
     scoreNote: 'Overlapping minutes, weighted by shared audience. Lower is better.',
     fixed: 'Ticked sets stay where they are. We ticked the last set on each stage.',
     started: 'Sets that have started can no longer move.',
+    begun: 'Every set has already started, so the schedule can no longer change. Try an upcoming event.',
     fix: (name) => `Keep ${name} in place`,
     run: 'Find a better schedule',
     working: 'Searching…',

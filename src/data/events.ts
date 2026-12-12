@@ -1,4 +1,5 @@
 import type { EventRecord, LineupEntry, StageSet } from "@/domain/types";
+import { DEMO_FESTIVALS } from "./demo-festivals";
 import { PROTO_EVENTS } from "./proto-events";
 
 const CHECKED = "2026-12-12";
@@ -216,10 +217,10 @@ const INVENTED: EventRecord[] = [
       set("trio-amurg", "Scena Mal", "2027-05-28T18:00:00+03:00", "2027-05-28T19:15:00+03:00"),
       set("lia-neon", "Scena Pod", "2027-05-28T18:45:00+03:00", "2027-05-28T20:00:00+03:00"),
       set("capsuni-pe-asfalt", "Scena Mal", "2027-05-28T19:45:00+03:00", "2027-05-28T21:00:00+03:00"),
-      set("mc-covrig", "Scena Pod", "2027-05-28T20:30:00+03:00", "2027-05-28T21:45:00+03:00"),
+      set("frigiderul-rosu", "Scena Pod", "2027-05-28T20:30:00+03:00", "2027-05-28T21:45:00+03:00"),
       set("ana-volt", "Scena Mal", "2027-05-28T21:30:00+03:00", "2027-05-28T23:30:00+03:00"),
       set("nelu-subsol", "Scena Pod", "2027-05-28T22:15:00+03:00", "2027-05-28T23:45:00+03:00"),
-      set("crina-briliant", "Scena Pod", "2027-05-29T18:30:00+03:00", "2027-05-29T19:45:00+03:00"),
+      set("asfalt-3000", "Scena Pod", "2027-05-29T18:30:00+03:00", "2027-05-29T19:45:00+03:00"),
       set("tramvaiul-33", "Scena Mal", "2027-05-29T19:00:00+03:00", "2027-05-29T20:30:00+03:00"),
       set("blocul-47", "Scena Pod", "2027-05-29T20:15:00+03:00", "2027-05-29T21:30:00+03:00"),
       set("fier-beton", "Scena Mal", "2027-05-29T21:00:00+03:00", "2027-05-29T22:30:00+03:00"),
@@ -229,4 +230,4 @@ const INVENTED: EventRecord[] = [
   }),
 ];
 
-export const EVENTS: EventRecord[] = [...REAL, ...INVENTED, ...PROTO_EVENTS];
+export const EVENTS: EventRecord[] = [...REAL, ...INVENTED, ...DEMO_FESTIVALS, ...PROTO_EVENTS];

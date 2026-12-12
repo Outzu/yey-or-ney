@@ -6,6 +6,7 @@ import {
   type AiError, type BuildData, type DraftContent, type DraftData, type EventSummary, type FinishedData,
   type OptimizedData, type OrganizerData, type ProgramData,
 } from '@/domain/organizer';
+import { withDemoSales } from '@/domain/demo-sales';
 import { checkProposal, clashes, clashScore, optimizeProgram, type ProgramSet } from '@/domain/program';
 import type { EventRecord } from '@/domain/types';
 import type { Accounts } from '../accounts/service';
@@ -212,7 +213,7 @@ export class Organizers {
 
   async panel(organizer: Desk, user: UserRecord): Promise<OrganizerData> {
     const [events, drafts] = await Promise.all([this.events(organizer), this.store.drafts(organizer.ownerId)]);
-    const reports = new Map((await this.sources.reports(events.map((event) => event.slug))).map((r) => [r.event.slug, r]));
+    const reports = new Map((await this.reports(organizer, events)).map((r) => [r.event.slug, r]));
     const sum = (report: SalesReport, pick: (type: SalesReport['types'][number]) => number) =>
       report.types.reduce((total, type) => total + pick(type), 0);
     return {
@@ -220,7 +221,9 @@ export class Organizers {
       email: organizer.email,
       demo: organizer.demo,
       events: events
-        .sort((a, b) => Number(this.ended(a)) - Number(this.ended(b)) || a.startDate.localeCompare(b.startDate))
+        .sort((a, b) =>
+          // În contul demo, evenimentele inventate stau primele: ele au program și vânzări de arătat.
+          Number(this.ended(a)) - Number(this.ended(b)) || Number(b.fictional) - Number(a.fictional) || a.startDate.localeCompare(b.startDate))
         .map((event) => {
           const report = reports.get(event.slug);
           return {
@@ -245,7 +248,16 @@ export class Organizers {
   }
 
   async sales(organizer: OrganizerRecord): Promise<SalesReport[]> {
-    return this.sources.reports((await this.events(organizer)).map((event) => event.slug));
+    return this.reports(organizer, await this.events(organizer));
+  }
+
+  /** Contul demo vede și vânzări inventate, dar numai la evenimentele inventate: la cele reale nu punem cifre. */
+  private async reports(organizer: OrganizerRecord, events: readonly EventRecord[]): Promise<SalesReport[]> {
+    const reports = await this.sources.reports(events.map((event) => event.slug));
+    if (!organizer.demo) return reports;
+    const invented = new Set(events.filter((event) => event.fictional).map((event) => event.slug));
+    const today = dayOf(new Date(this.now()));
+    return reports.map((report) => (invented.has(report.event.slug) ? withDemoSales(report, today) : report));
   }
 
   private ended(event: EventRecord) {
@@ -319,6 +331,9 @@ export class Organizers {
     };
     if (program.score === 0) return result(program.sets, 'same', null, null);
 
+    // Nimic de mutat: nu are rost să așteptăm și să plătim un răspuns care spune doar atât.
+    if (program.sets.filter((set) => !fixed.has(set.id)).length === 0) return result(program.sets, 'same', null, null);
+
     const found = optimizeProgram(program.sets, fixed, artists, now);
     // Verificarea pe tot programul, încă o dată, aici: nimic nu ajunge la organizator fără ea.
     const candidate = checkProposal(program.sets, found, fixed, now) ? program.sets : found;
@@ -356,7 +371,7 @@ export class Organizers {
   private async finishedEvent(organizer: Desk, slug: string) {
     const event = (await this.events(organizer)).find((one) => one.slug === slug);
     if (!event || !this.ended(event)) return undefined;
-    const [feed, [report]] = await Promise.all([this.sources.feed(slug), this.sources.reports([slug])]);
+    const [feed, [report]] = await Promise.all([this.sources.feed(slug), this.reports(organizer, [event])]);
     const group = feed.events.find((one) => one.slug === slug);
     const posts = group?.posts ?? [];
     const sum = (pick: (type: SalesReport['types'][number]) => number) =>

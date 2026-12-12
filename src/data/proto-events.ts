@@ -458,13 +458,16 @@ const UNVERIFIED: EventRecord[] = [
   },
 ];
 
-/** Evenimente pe care și prototipul le marchează drept demo. */
+/**
+ * Evenimente pe care și prototipul le marchează drept demo. Night Shore era acolo pe 12 decembrie 2026;
+ * l-am mutat în vară, ca programul să se poată încă schimba în optimizator.
+ */
 const DEMO: EventRecord[] = [
   {
     slug: "nibiru-live",
     title: "Nibiru Arena: Night Shore",
-    startDate: "2026-12-12",
-    endDate: "2026-12-12",
+    startDate: "2027-06-19",
+    endDate: "2027-06-19",
     venue: "Nibiru Arena",
     city: "Costinești",
     lat: 43.9497,
@@ -472,15 +475,15 @@ const DEMO: EventRecord[] = [
     price: { amount: 180, currency: "RON" },
     lineup: lineup("alexandra-stan", "satra-benz", "bug-mafia", "killa-fonic", "inna", "bvcovia", "azteca", "ian", "smiley"),
     sets: [
-      { artistId: "alexandra-stan", stage: "Beach Stage", start: "2026-12-12T10:00:00+02:00", end: "2026-12-12T11:00:00+02:00" },
-      { artistId: "satra-benz", stage: "Beach Stage", start: "2026-12-12T11:00:00+02:00", end: "2026-12-12T12:00:00+02:00" },
-      { artistId: "bug-mafia", stage: "Beach Stage", start: "2026-12-12T12:00:00+02:00", end: "2026-12-12T14:00:00+02:00" },
-      { artistId: "killa-fonic", stage: "Beach Stage", start: "2026-12-12T14:00:00+02:00", end: "2026-12-12T16:00:00+02:00" },
-      { artistId: "inna", stage: "Beach Stage", start: "2026-12-12T16:00:00+02:00", end: "2026-12-12T18:00:00+02:00" },
-      { artistId: "bvcovia", stage: "Nibiru Stage", start: "2026-12-12T12:00:00+02:00", end: "2026-12-12T13:00:00+02:00" },
-      { artistId: "azteca", stage: "Nibiru Stage", start: "2026-12-12T14:00:00+02:00", end: "2026-12-12T15:00:00+02:00" },
-      { artistId: "ian", stage: "Nibiru Stage", start: "2026-12-12T15:00:00+02:00", end: "2026-12-12T16:00:00+02:00" },
-      { artistId: "smiley", stage: "Nibiru Stage", start: "2026-12-12T16:00:00+02:00", end: "2026-12-12T17:00:00+02:00" },
+      { artistId: "alexandra-stan", stage: "Beach Stage", start: "2027-06-19T18:00:00+03:00", end: "2027-06-19T19:00:00+03:00" },
+      { artistId: "satra-benz", stage: "Beach Stage", start: "2027-06-19T19:15:00+03:00", end: "2027-06-19T20:15:00+03:00" },
+      { artistId: "bug-mafia", stage: "Beach Stage", start: "2027-06-19T20:30:00+03:00", end: "2027-06-19T21:45:00+03:00" },
+      { artistId: "killa-fonic", stage: "Beach Stage", start: "2027-06-19T22:00:00+03:00", end: "2027-06-19T23:00:00+03:00" },
+      { artistId: "inna", stage: "Beach Stage", start: "2027-06-19T23:15:00+03:00", end: "2027-06-20T00:45:00+03:00" },
+      { artistId: "smiley", stage: "Nibiru Stage", start: "2027-06-19T18:00:00+03:00", end: "2027-06-19T19:00:00+03:00" },
+      { artistId: "azteca", stage: "Nibiru Stage", start: "2027-06-19T19:15:00+03:00", end: "2027-06-19T20:15:00+03:00" },
+      { artistId: "bvcovia", stage: "Nibiru Stage", start: "2027-06-19T20:30:00+03:00", end: "2027-06-19T21:30:00+03:00" },
+      { artistId: "ian", stage: "Nibiru Stage", start: "2027-06-19T21:45:00+03:00", end: "2027-06-19T23:00:00+03:00" },
     ],
     fictional: true,
   },

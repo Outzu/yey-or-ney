@@ -83,11 +83,13 @@ function byDay(sets: readonly ProgramSet[]): Day[] {
           @if (r.explanation) {
             <div class="explained"><h3>{{ t.explained }}</h3><p>{{ r.explanation }}</p><p class="muted small">{{ texts().aiNote }}</p></div>
           }
+        } @else if (begun()) {
+          <p class="muted">{{ t.begun }}</p>
         } @else if (p.score > 0) {
           <p class="muted">{{ t.movesHint }} {{ t.fixed }} @if (p.started.length) { {{ t.started }} }</p>
         } @else { <p class="muted">{{ t.noMoves }}</p> }
         <div class="actions">
-          @if (p.score > 0 && p.sets.length > 1) {
+          @if (p.score > 0 && p.sets.length > 1 && !begun()) {
             <button class="button primary" type="button" [disabled]="busy()" (click)="run()">{{ busy() ? t.working : t.run }}</button>
           }
           @if (r && r.source !== 'same' && p.draft) {
@@ -107,7 +109,7 @@ function byDay(sets: readonly ProgramSet[]): Day[] {
     }
     <section class="card">
       <h2>{{ t.current }}</h2>
-      <ng-container [ngTemplateOutlet]="table" [ngTemplateOutletContext]="{ days: current(), pick: p.score > 0 }" />
+      <ng-container [ngTemplateOutlet]="table" [ngTemplateOutletContext]="{ days: current(), pick: p.score > 0 && !begun() }" />
     </section>
 
     <ng-template #table let-days="days" let-pick="pick">
@@ -184,6 +186,8 @@ export class OrganizerProgramPage {
   protected readonly message = signal('');
   protected readonly result = linkedSignal<ProgramData, OptimizedData | null>({ source: this.program, computation: () => null });
   protected readonly fixed = linkedSignal<ReadonlySet<string>>(() => new Set([...closers(this.program().sets), ...this.program().started]));
+  /** Toate seturile au început sau s-au terminat: nu mai e nimic de mutat. */
+  protected readonly begun = computed(() => this.program().sets.length > 0 && this.program().started.length === this.program().sets.length);
   protected readonly current = computed(() => byDay(this.program().sets));
   protected readonly proposed = computed(() => byDay(this.result()?.sets ?? []));
   private readonly byId = computed(() => new Map(this.program().sets.map((set) => [set.id, set])));
