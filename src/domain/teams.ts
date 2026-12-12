@@ -1,7 +1,11 @@
 /**
- * Echipele din Superliga, sezonul 2026–2027, în ordinea numelui. Siglele cluburilor sunt mărci protejate,
- * deci desenăm un scut propriu, în culorile fiecăruia. Numele stau în catalog (src/data/artists.ts).
+ * Echipele din Superliga, sezonul 2026–2027, în ordinea numelui. Numele stau în catalog (src/data/artists.ts).
+ *
+ * Pentru demo arătăm siglele reale (public/teams, luate de pe Wikipedia la 192 px). Sunt mărci ale cluburilor:
+ * doar Dinamo, FCSB și UTA sunt libere pe Wikimedia Commons, restul sunt acolo „fair use”. Înainte de lansare
+ * e nevoie de acordul cluburilor; cu REAL_CRESTS pe false revin scuturile desenate de noi, în culorile fiecăruia.
  */
+export const REAL_CRESTS = true;
 export type BadgePattern = 'stripes' | 'halves' | 'sash' | 'band' | 'plain';
 
 export interface TeamBadge {

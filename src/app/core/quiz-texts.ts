@@ -21,7 +21,7 @@ const ro = {
   teamTitle: 'Cu ce echipă ții?',
   teamLead: 'Toate echipele din Superligă. Meciurile echipei tale urcă în listă.',
   noTeam: 'Nu țin cu nicio echipă',
-  badgeNote: 'Scuturile sunt desenate de noi în culorile cluburilor, nu sunt siglele oficiale.',
+  badgeNote: 'Siglele aparțin cluburilor și apar aici doar ca să-ți recunoști echipa. Aplicația e un demo, fără legătură cu ele.',
   yes: 'Da',
   no: 'Nu',
   ask: {
@@ -75,7 +75,7 @@ const en: QuizTexts = {
   teamTitle: 'Which team do you support?',
   teamLead: 'All the Romanian Superliga teams. Your team’s matches move up your list.',
   noTeam: 'I do not support a team',
-  badgeNote: 'We drew these shields in the clubs’ colours. They are not the official crests.',
+  badgeNote: 'The crests belong to the clubs and appear here only so you can spot your team. This app is a demo and is not affiliated with them.',
   yes: 'Yes',
   no: 'No',
   ask: {
