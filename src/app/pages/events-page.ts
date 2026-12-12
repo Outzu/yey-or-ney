@@ -22,7 +22,7 @@ import { ViewTabs } from '../ui/view-tabs';
   template: `
     <h1>{{ i18n.t().search.title }}</h1>
     <app-search-box [query]="q() ?? ''" />
-    <app-event-filters [filter]="filter()" [past]="trecute() === '1'" [options]="found()" />
+    <app-event-filters [filter]="filter()" [options]="found()" />
     @if (!filtered() && !asMap() && found().trending.length) {
       <section aria-labelledby="tendinte">
         <h2 id="tendinte"><svg lucideFlame [size]="22" aria-hidden="true"></svg> {{ t().trending }}</h2>

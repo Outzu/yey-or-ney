@@ -41,7 +41,6 @@ import { searchTexts } from '../core/search-texts';
           @for (city of options().cities; track city) { <option [value]="city" [selected]="f.oras === city">{{ city }}</option> }
         </select>
       </label>
-      <label class="switch"><input form="cautare" type="checkbox" name="trecute" value="1" [checked]="past()" /><b aria-hidden="true"></b> {{ t().past }}</label>
       <button form="cautare" class="apply">{{ t().apply }}</button>
     </div>
   `,
@@ -75,13 +74,6 @@ import { searchTexts } from '../core/search-texts';
     }
     select { flex: 1; cursor: pointer; }
     option { background: var(--color-surface); }
-    .switch { display: flex; align-items: center; gap: 8px; min-height: 2.75rem; padding-inline: 4px; font-size: var(--text-sm); cursor: pointer; }
-    .switch input { position: absolute; opacity: 0; width: 2.5rem; height: 1.5rem; margin: 0; cursor: pointer; }
-    .switch b { flex: none; position: relative; width: 2.5rem; height: 1.5rem; background: var(--color-surface-raised); border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); transition: background var(--ease); }
-    .switch b::after { content: ""; position: absolute; top: 2px; left: 2px; width: 1.125rem; height: 1.125rem; background: var(--color-text-muted); border-radius: 50%; transition: translate var(--ease), background var(--ease); }
-    .switch input:checked + b { background: var(--color-no); border-color: var(--color-no); }
-    .switch input:checked + b::after { translate: 1rem 0; background: var(--color-on-light); }
-    .switch input:focus-visible + b { outline: 2px solid var(--color-text); outline-offset: 2px; }
     .apply {
       margin-left: auto; min-height: 2.75rem; padding-inline: 18px; background: transparent; color: var(--color-go);
       border: 1px solid var(--color-go); border-radius: var(--radius-pill); font-weight: 700;
@@ -91,7 +83,7 @@ import { searchTexts } from '../core/search-texts';
       :host { padding: 14px; }
       .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
       .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .dates, .switch, .apply { grid-column: 1 / -1; }
+      .dates, .apply { grid-column: 1 / -1; }
       .dates { flex-wrap: wrap; padding-block: 4px; border-radius: 18px; }
       .dates i { display: none; }
       .dates label { flex: 1; }
@@ -101,7 +93,6 @@ import { searchTexts } from '../core/search-texts';
 })
 export class EventFilters {
   readonly filter = input.required<EventFilter>();
-  readonly past = input(false);
   readonly options = input.required<EventSearchData>();
   protected readonly t = searchTexts();
   private readonly i18n = inject(I18n);
