@@ -19,24 +19,26 @@ const posting = (action: (feed: Feed, user: UserRecord, req: Request, res: Respo
 export const feedRoutes = Router();
 
 feedRoutes.post('/feed/posts', json, posting(async (feed, user, req, res) => {
-  const slug = typeof req.body?.slug === 'string' ? req.body.slug : '';
+  const slug = req.body?.slug ?? null;
   const text = parseText(req.body?.text, MAX_POST);
   const stars = parseStars(req.body?.stars);
-  if (!slug || !text || stars === undefined) return void res.sendStatus(400);
+  if ((slug !== null && typeof slug !== 'string') || !text || stars === undefined) return void res.sendStatus(400);
   const result = await feed.create(user, slug, text, stars);
-  // Biletul se verifică pe server, din comenzile plătite; fără el, 403.
-  if (result === 'no-ticket') res.status(403).json({ error: result });
+  if (result === 'too-many') res.status(429).json({ error: result });
   else if (result === 'no-event' || result === 'not-started') res.status(400).json({ error: result });
   else res.status(201).json({ id: result });
 }));
 
-feedRoutes.put('/feed/posts/:id/photo', express.raw({ type: 'image/jpeg', limit: '400kb' }), posting(async (feed, user, req, res) => {
+/** Câte o poză pe cerere, până la limită. */
+feedRoutes.post('/feed/posts/:id/photos', express.raw({ type: 'image/jpeg', limit: '400kb' }), posting(async (feed, user, req, res) => {
   if (!Buffer.isBuffer(req.body) || req.body.length === 0) return void res.sendStatus(400);
-  res.sendStatus((await feed.setPhoto(user, id(req), req.body)) ? 204 : 404);
+  res.sendStatus((await feed.addPhoto(user, id(req), req.body)) ? 204 : 404);
 }));
 
 feedRoutes.get('/feed/posts/:id/photo', async (req, res) => {
-  const photo = await feed()?.photo(id(req));
+  const version = String(req.query['v']);
+  if (!/^[0-9a-f]{8}$/.test(version)) return void res.sendStatus(404);
+  const photo = await feed()?.photo(id(req), version);
   if (!photo) return void res.sendStatus(404);
   // Adresa conține versiunea, deci poza se poate păstra mult.
   res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
@@ -58,8 +60,8 @@ feedRoutes.post('/feed/posts/:id/comments', json, posting(async (feed, user, req
   if (!text) return void res.sendStatus(400);
   const result = await feed.comment(user, id(req), text);
   if (result === 'no-post') res.sendStatus(404);
-  else if (result === 'no-ticket') res.status(403).json({ error: result });
-  else res.sendStatus(201);
+  else if (result === 'too-many') res.status(429).json({ error: result });
+  else res.status(201).json({});
 }));
 
 feedRoutes.post('/notifications/read', posting(async (feed, user, _req, res) => {

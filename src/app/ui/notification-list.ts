@@ -35,7 +35,7 @@ import { I18n } from '../core/i18n';
             <p class="muted small">
               <time [attr.datetime]="n.createdAt">{{ ago(n.createdAt, locale) }}</time>
               @if (n.kind === 'points') { · <a routerLink="/puncte">{{ t.points_link }}</a> }
-              @else if (n.slug) { · <a routerLink="/feed" [queryParams]="{ eveniment: n.slug }">{{ t.open }}</a> }
+              @else { · <a routerLink="/feed" [queryParams]="n.slug ? { eveniment: n.slug } : {}">{{ t.open }}</a> }
             </p>
           </div>
         </li>

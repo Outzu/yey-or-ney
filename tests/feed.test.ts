@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEMO_POSTS } from '@/data/feed';
-import { EARN, parseStars, parseText, REWARDS } from '@/domain/feed';
+import { EARN, MAX_PHOTOS, momentOf, parseStars, parseText, REWARDS, WRITE_LIMIT } from '@/domain/feed';
 import type { UserRecord } from '@/server/accounts/types';
 import { MemoryFeedStore } from '@/server/feed/memory';
 import { Feed } from '@/server/feed/service';
@@ -26,6 +26,12 @@ describe('validare', () => {
     expect(parseText('   ', 10)).toBeUndefined();
     expect(parseText('x'.repeat(11), 10)).toBeUndefined();
   });
+});
+
+it('spune dacă postarea e de dinainte, din timpul sau de după eveniment', () => {
+  const event = { startDate: '2026-12-10', endDate: '2026-12-12' };
+  expect(['2026-12-09', '2026-12-10', '2026-12-12', '2026-12-13'].map((day) => momentOf(day, event)))
+    .toEqual(['before', 'live', 'live', 'after']);
 });
 
 describe('Feed', () => {
@@ -55,30 +61,51 @@ describe('Feed', () => {
     expect(craciun.reviews).toBe(3);
     expect(craciun.average).toBe(4);
     expect(craciun.posts[0]!.author.demo).toBe(true);
-    expect(view.canPostAt).toEqual([]);
+    expect(view.postable).toEqual([]);
   });
 
-  it('lasă să posteze și să comenteze doar cu bilet la eveniment', async () => {
-    expect(await feed.create(user('fara-bilet'), 'manele-la-subsol', 'Hai!', null)).toBe('no-ticket');
-    expect(await feed.create(bogdan, 'neon-pe-bega', 'Hai!', null)).toBe('no-ticket');
+  it('lasă pe oricine are cont să posteze și să comenteze, cu sau fără eveniment', async () => {
     expect(await feed.create(bogdan, 'nu-exista', 'Hai!', null)).toBe('no-event');
-    expect(await feed.comment(bogdan, 'demo-craciun-1', 'Și eu!')).toBe('no-ticket');
+    const loose = (await feed.create(bogdan, null, 'Ce ascultați azi?', null)) as string;
+    const other = (await feed.create(bogdan, 'neon-pe-bega', 'Hai!', null)) as string;
+    const own = (await feed.create(bogdan, 'manele-la-subsol', 'Ne vedem acolo', null)) as string;
+    expect(await feed.comment(ana, loose, 'Manele')).toBe(true);
+    expect((await feed.notifications(bogdan))[0]).toMatchObject({ kind: 'comment', slug: null });
 
-    const id = await feed.create(bogdan, 'manele-la-subsol', 'Ne vedem acolo', null);
-    expect(id).toMatch(/^[\w-]+$/);
-    expect(await feed.comment(ana, id, 'Vin și eu')).toBe(true);
-    const view = await feed.view(ana, 'manele-la-subsol');
-    const post = view.events[0]!.posts.find((p) => p.id === id)!;
-    expect(post.comments.map((c) => [c.author.name, c.text])).toEqual([['ANA', 'Vin și eu']]);
-    expect(post.canComment).toBe(true);
-    expect(view.canPostAt.map((e) => e.slug).sort()).toEqual(['craciun-la-subsol', 'manele-la-subsol']);
+    const view = await feed.view(ana);
+    const find = (id: string) => view.events.flatMap((e) => e.posts).find((p) => p.id === id)!;
+    expect(find(loose)).toMatchObject({ slug: null, verified: false, moment: null });
+    expect(find(loose).comments.map((c) => [c.author.name, c.text])).toEqual([['ANA', 'Manele']]);
+    expect(find(other)).toMatchObject({ verified: false, moment: 'before' });
+    expect(find(own)).toMatchObject({ verified: true });
+    // Cele cu bilet sunt primele în listă.
+    expect(view.postable.slice(0, 2).map((e) => e.slug).sort()).toEqual(['craciun-la-subsol', 'manele-la-subsol']);
+    expect(view.postable.find((e) => e.slug === 'manele-la-subsol')!.reviewable).toBe(false);
   });
 
-  it('dă stele doar după ce a început evenimentul și puncte o singură dată pe eveniment', async () => {
+  it('recenzia cere un eveniment început; punctele, și bilet, o singură dată', async () => {
+    expect(await feed.create(ana, null, 'Super', 5)).toBe('no-event');
     expect(await feed.create(ana, 'manele-la-subsol', 'Abia aștept', 5)).toBe('not-started');
     await feed.create(ana, 'craciun-la-subsol', 'A fost super', 5);
     await feed.create(ana, 'craciun-la-subsol', 'Încă o dată', 4);
     expect((await feed.rewards(ana)).points).toBe(EARN.review);
+
+    expect(await feed.create(bogdan, 'craciun-la-subsol', 'Slab', 1)).toMatch(/^[\w-]+$/);
+    expect((await feed.rewards(bogdan)).points).toBe(0);
+  });
+
+  it('numără o singură recenzie de om în medie', async () => {
+    for (let i = 0; i < 5; i++) await feed.create(bogdan, 'craciun-la-subsol', 'Slab', 1);
+    const [event] = (await feed.view(undefined, 'craciun-la-subsol')).events;
+    expect(event!.reviews).toBe(4);
+    expect(event!.average).toBe(3.3);
+  });
+
+  it('oprește șirurile lungi de postări', async () => {
+    for (let i = 0; i < WRITE_LIMIT.count; i++) await feed.create(bogdan, null, 'spam', null);
+    expect(await feed.create(bogdan, null, 'spam', null)).toBe('too-many');
+    expect(await feed.comment(bogdan, 'demo-craciun-1', 'spam')).toBe('too-many');
+    expect(await feed.create(ana, null, 'Eu pot', null)).not.toBe('too-many');
   });
 
   it('notifică autorul la aprecieri și comentarii, dar nu pe sine', async () => {
@@ -103,12 +130,15 @@ describe('Feed', () => {
 
   it('doar autorul șterge postarea sau îi pune poză', async () => {
     const id = (await feed.create(bogdan, 'manele-la-subsol', 'Poza vine', null)) as string;
-    expect(await feed.setPhoto(ana, id, Buffer.from('x'))).toBe(false);
-    expect(await feed.setPhoto(bogdan, id, Buffer.from('jpeg'))).toBe(true);
-    expect((await feed.photo(id))?.toString()).toBe('jpeg');
+    expect(await feed.addPhoto(ana, id, Buffer.from('x'))).toBe(false);
+    for (let i = 0; i < MAX_PHOTOS; i++) expect(await feed.addPhoto(bogdan, id, Buffer.from(`jpeg${i}`))).toBe(true);
+    expect(await feed.addPhoto(bogdan, id, Buffer.from('în plus'))).toBe(false);
+    const shown = (await feed.view(undefined, 'manele-la-subsol')).events[0]!.posts.find((p) => p.id === id)!;
+    const versions = shown.photos.map((url) => url.split('v=')[1]!);
+    expect((await feed.photo(id, versions[1]!))?.toString()).toBe('jpeg1');
     expect(await feed.delete(ana, id)).toBe(false);
     expect(await feed.delete(bogdan, id)).toBe(true);
-    expect(await feed.photo(id)).toBeUndefined();
+    expect(await feed.photo(id, versions[0]!)).toBeUndefined();
   });
 
   it('acordă puncte pentru profil și le transformă într-un cod de reducere', async () => {

@@ -2,12 +2,17 @@ import type { NotificationKind } from '@/domain/api';
 
 export interface PostRecord {
   id: string;
-  slug: string;
+  /** null pentru o postare care nu e despre un eveniment. */
+  slug: string | null;
   /** Id-ul contului sau „demo:<fan>” pentru postările inventate. */
   authorId: string;
   text: string;
   stars: number | null;
-  /** Versiunea fotografiei; imaginea stă separat. */
+  /** Lipsește la postările vechi, când biletul era obligatoriu. */
+  verified?: boolean;
+  /** Versiunile fotografiilor; imaginile stau separat. */
+  photos?: string[];
+  /** Postările vechi au o singură poză, ținută sub id-ul postării. */
   photo?: string;
   likes: string[];
   createdAt: string;
@@ -58,8 +63,9 @@ export interface FeedStore {
   /** Creează postarea dacă nu există; folosit pentru cele demo. */
   ensurePost(post: PostRecord): Promise<void>;
   createPost(post: PostRecord): Promise<void>;
-  setPhoto(id: string, jpeg: Buffer, version: string): Promise<void>;
-  photo(id: string): Promise<Buffer | undefined>;
+  /** Întoarce false dacă postarea are deja numărul maxim de poze sau a dispărut. */
+  addPhoto(id: string, jpeg: Buffer, version: string): Promise<boolean>;
+  photo(id: string, version: string): Promise<Buffer | undefined>;
   deletePost(id: string): Promise<void>;
   /** Întoarce noua stare: true dacă acum e apreciată. */
   toggleLike(id: string, userId: string): Promise<{ liked: boolean; likes: number } | undefined>;

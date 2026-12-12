@@ -191,7 +191,7 @@ export const en: Messages = {
       },
       {
         title: 'Feed, notifications and points',
-        text: 'Your posts, photos, stars, comments and likes are visible to anyone who opens the feed, together with your name and profile photo. You can post only with a ticket, which we check on the server against your orders. We keep your notifications, points and the discount codes you took with them. Photos are redrawn in your browser before upload, so they lose their metadata, including location. All of it is deleted with your account.',
+        text: 'Your posts, photos, stars, comments and likes are visible to anyone who opens the feed, together with your name and profile photo. If you have a ticket for the event you write about, your post shows “verified ticket”. We keep your notifications, points and the discount codes you took with them. Photos are redrawn in your browser before upload, so they lose their metadata, including location. All of it is deleted with your account.',
       },
       {
         title: 'Cookies and map',
@@ -335,7 +335,7 @@ export const en: Messages = {
     beforeEvent: 'before',
     likes: (count) => (count === 1 ? '1 like' : `${count} likes`),
     comments: (count) => (count === 1 ? '1 comment' : `${count} comments`),
-    postsNote: 'Simulated posts, likes and comments. You will be able to write your own once we build the feed.',
+    postsNote: 'Simulated posts, likes and comments. You write your own in the Feed.',
     listensTitle: 'What members listen to',
     membersTitle: 'Members',
     you: 'you',

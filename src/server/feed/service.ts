@@ -3,11 +3,13 @@ import { DEMO_COMMENTS, DEMO_POSTS } from '@/data/feed';
 import type {
   FeedAuthor, FeedData, FeedEventGroup, FeedPost, NotificationData, RewardsData,
 } from '@/domain/api';
-import { EARN, PROFILE_STEPS, REWARD_PREFIX, REWARDS, rewardFor, type EarnKind } from '@/domain/feed';
+import {
+  EARN, momentOf, PROFILE_STEPS, REWARD_PREFIX, REWARDS, rewardFor, WRITE_LIMIT, type EarnKind,
+} from '@/domain/feed';
 import { CODE_ALPHABET } from '@/domain/group';
 import type { Promo } from '@/domain/sales';
 import type { UserRecord } from '../accounts/types';
-import { findEvent } from '../catalog';
+import { findEvent, listAllEvents } from '../catalog';
 import { fanPhoto, userPhoto } from '../photos';
 import { listFans } from '../preferences';
 import type { FeedStore, PostRecord } from './types';
@@ -16,7 +18,7 @@ import type { FeedStore, PostRecord } from './types';
 const SHOWN = 100;
 const DEMO = 'demo:';
 
-export type FeedError = 'no-event' | 'no-ticket' | 'not-started';
+export type FeedError = 'no-event' | 'not-started' | 'too-many';
 
 const newId = () => randomBytes(9).toString('base64url');
 const today = (now: number) =>
@@ -31,6 +33,7 @@ const STEP_DONE: Record<(typeof PROFILE_STEPS)[number], (user: UserRecord) => bo
 
 export class Feed {
   private seeded?: Promise<void>;
+  private readonly writes = new Map<string, number[]>();
 
   constructor(
     private readonly store: FeedStore,
@@ -48,8 +51,13 @@ export class Feed {
     const authors = await this.authors([...posts, ...comments].map((item) => item.authorId));
     const tickets = new Set(viewer ? await this.ticketsOf(viewer.id) : []);
 
-    const groups = new Map<string, FeedPost[]>();
+    const all = await listAllEvents();
+    const bySlug = new Map(all.map((event) => [event.slug, event]));
+
+    const events: FeedEventGroup[] = [];
     for (const post of posts) {
+      const event = post.slug === null ? undefined : bySlug.get(post.slug);
+      if (post.slug !== null && !event) continue;
       const shown: FeedPost = {
         id: post.id,
         slug: post.slug,
@@ -57,7 +65,9 @@ export class Feed {
         isMine: post.authorId === viewer?.id,
         text: post.text,
         stars: post.stars,
-        photo: post.photo ? `/api/feed/posts/${post.id}/photo?v=${post.photo}` : null,
+        verified: !!event && !post.authorId.startsWith(DEMO) && (post.verified ?? true),
+        moment: event ? momentOf(today(Date.parse(post.createdAt)), event) : null,
+        photos: (post.photos ?? (post.photo ? [post.photo] : [])).map((v) => `/api/feed/posts/${post.id}/photo?v=${v}`),
         likes: post.likes.length,
         liked: !!viewer && post.likes.includes(viewer.id),
         comments: comments
@@ -66,58 +76,71 @@ export class Feed {
           .map((comment) => ({
             id: comment.id, author: authors(comment.authorId), text: comment.text, createdAt: comment.createdAt,
           })),
-        canComment: tickets.has(post.slug),
         createdAt: post.createdAt,
       };
-      groups.set(post.slug, [...(groups.get(post.slug) ?? []), shown]);
+      // Evenimentele stau fiecare la un loc; postările fără eveniment rămân la rândul lor, după dată.
+      const last = events.at(-1);
+      const group = event ? events.find((other) => other.slug === event.slug) : last?.slug === null ? last : undefined;
+      if (group) group.posts.push(shown);
+      else {
+        // Câte o recenzie de om: postările vin de la cea mai nouă, deci contează ultima părere.
+        const latest = new Map<string, number>();
+        for (const other of event ? posts : []) {
+          if (other.slug === event!.slug && other.stars && !latest.has(other.authorId)) latest.set(other.authorId, other.stars);
+        }
+        const stars = [...latest.values()];
+        events.push({
+          slug: event?.slug ?? null,
+          title: event?.title ?? '',
+          startDate: event?.startDate ?? '',
+          endDate: event?.endDate ?? '',
+          average: stars.length ? Math.round((10 * stars.reduce((a, b) => a + b, 0)) / stars.length) / 10 : null,
+          reviews: stars.length,
+          posts: [shown],
+        });
+      }
     }
 
-    const events: FeedEventGroup[] = [];
-    for (const [eventSlug, eventPosts] of groups) {
-      const event = await findEvent(eventSlug);
-      if (!event) continue;
-      const stars = eventPosts.flatMap((post) => (post.stars ? [post.stars] : []));
-      events.push({
-        slug: event.slug,
-        title: event.title,
-        startDate: event.startDate,
-        endDate: event.endDate,
-        average: stars.length ? Math.round((10 * stars.reduce((a, b) => a + b, 0)) / stars.length) / 10 : null,
-        reviews: stars.length,
-        posts: eventPosts,
-      });
-    }
-
-    const canPostAt = [];
-    for (const ticketSlug of tickets) {
-      const event = await findEvent(ticketSlug);
-      if (event) canPostAt.push({ slug: event.slug, title: event.title });
-    }
-    return { slug: slug ?? null, events, canPostAt, signedIn: !!viewer };
+    const day = today(this.now());
+    const rank = (event: { slug: string; endDate: string }) => (tickets.has(event.slug) ? 0 : event.endDate >= day ? 1 : 2);
+    const filtered = slug ? bySlug.get(slug) : undefined;
+    return {
+      event: filtered ? { slug: filtered.slug, title: filtered.title } : null,
+      events,
+      postable: viewer
+        ? [...all]
+            .sort((a, b) => rank(a) - rank(b) || a.startDate.localeCompare(b.startDate))
+            .map((event) => ({ slug: event.slug, title: event.title, reviewable: event.startDate <= day }))
+        : [],
+      signedIn: !!viewer,
+    };
   }
 
-  /** Doar cu bilet; stelele, doar după ce a început evenimentul. */
-  async create(user: UserRecord, slug: string, text: string, stars: number | null): Promise<string | FeedError> {
-    const event = await findEvent(slug);
-    if (!event) return 'no-event';
-    if (!(await this.ticketsOf(user.id)).includes(slug)) return 'no-ticket';
-    if (stars !== null && event.startDate > today(this.now())) return 'not-started';
+  /**
+   * Oricine are cont poate scrie, cu sau fără eveniment. O recenzie cere un eveniment care a început;
+   * punctele pentru ea și semnul „bilet verificat” rămân doar ale celor cu bilet.
+   */
+  async create(user: UserRecord, slug: string | null, text: string, stars: number | null): Promise<string | FeedError> {
+    const event = slug === null ? undefined : await findEvent(slug);
+    if (!event && (slug !== null || stars !== null)) return 'no-event';
+    if (event && stars !== null && event.startDate > today(this.now())) return 'not-started';
+    if (!this.allowWrite(user.id)) return 'too-many';
+    const verified = !!event && (await this.ticketsOf(user.id)).includes(event.slug);
     const id = newId();
     await this.store.createPost({
-      id, slug, authorId: user.id, text, stars, likes: [], createdAt: new Date(this.now()).toISOString(),
+      id, slug, authorId: user.id, text, stars, verified, likes: [], createdAt: new Date(this.now()).toISOString(),
     });
-    if (stars !== null) await this.award(user.id, `review:${slug}`, 'review');
+    if (stars !== null && verified) await this.award(user.id, `review:${slug}`, 'review');
     return id;
   }
 
-  async setPhoto(user: UserRecord, id: string, jpeg: Buffer): Promise<boolean> {
+  async addPhoto(user: UserRecord, id: string, jpeg: Buffer): Promise<boolean> {
     if ((await this.store.post(id))?.authorId !== user.id) return false;
-    await this.store.setPhoto(id, jpeg, randomBytes(4).toString('hex'));
-    return true;
+    return this.store.addPhoto(id, jpeg, randomBytes(4).toString('hex'));
   }
 
-  photo(id: string) {
-    return this.store.photo(id);
+  photo(id: string, version: string) {
+    return this.store.photo(id, version);
   }
 
   async delete(user: UserRecord, id: string): Promise<boolean> {
@@ -134,11 +157,11 @@ export class Feed {
     return result;
   }
 
-  async comment(user: UserRecord, id: string, text: string): Promise<true | 'no-post' | 'no-ticket'> {
+  async comment(user: UserRecord, id: string, text: string): Promise<true | 'no-post' | 'too-many'> {
     await this.seed();
     const post = await this.store.post(id);
     if (!post) return 'no-post';
-    if (!(await this.ticketsOf(user.id)).includes(post.slug)) return 'no-ticket';
+    if (!this.allowWrite(user.id)) return 'too-many';
     await this.store.addComment({
       id: newId(), postId: id, authorId: user.id, text, createdAt: new Date(this.now()).toISOString(),
     });
@@ -218,6 +241,14 @@ export class Feed {
     return this.store.removeUser(userId);
   }
 
+  private allowWrite(userId: string): boolean {
+    const since = this.now() - WRITE_LIMIT.minutes * 60_000;
+    const recent = (this.writes.get(userId) ?? []).filter((time) => time > since);
+    if (recent.length >= WRITE_LIMIT.count) return false;
+    this.writes.set(userId, [...recent, this.now()]);
+    return true;
+  }
+
   private async award(userId: string, key: string, kind: EarnKind) {
     if (!(await this.store.award(userId, key, EARN[kind]))) return;
     await this.store.notify({
@@ -230,7 +261,8 @@ export class Feed {
   private async notifyAuthor(post: PostRecord, actor: UserRecord, kind: 'like' | 'comment') {
     if (post.authorId.startsWith(DEMO) || post.authorId === actor.id) return;
     await this.store.notify({
-      id: newId(), userId: post.authorId, kind, actorId: actor.id, postId: post.id, slug: post.slug,
+      id: newId(), userId: post.authorId, kind, actorId: actor.id, postId: post.id,
+      ...(post.slug && { slug: post.slug }),
       read: false, createdAt: new Date(this.now()).toISOString(),
     });
   }

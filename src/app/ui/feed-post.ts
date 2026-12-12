@@ -27,8 +27,19 @@ import { I18n } from '../core/i18n';
         <p class="who">
           <strong>{{ p.author.name }}</strong>
           @if (p.author.demo) { <span class="tag">{{ t.demo }}</span> }
-          <span class="tag ticket"><svg lucideTicket [size]="12" aria-hidden="true"></svg> {{ t.verified }}</span>
-          <span class="muted">{{ p.stars ? t.reviewed : t.posted }} · <time [attr.datetime]="p.createdAt">{{ ago(p.createdAt, locale) }}</time></span>
+          @if (p.verified) { <span class="tag ticket"><svg lucideTicket [size]="12" aria-hidden="true"></svg> {{ t.verified }}</span> }
+          <span class="meta">
+            @if (p.moment === 'live') { <b class="badge live">{{ t.live }}</b> }
+            @if (p.moment === 'before') { <b class="badge">{{ t.before }}</b> }
+            @if (p.stars; as stars) {
+              {{ t.gave }}
+              <span class="stars" role="img" [attr.aria-label]="t.star(stars)">
+                @for (n of five; track n) { <svg lucideStar [size]="15" [attr.data-on]="n <= stars || null" aria-hidden="true"></svg> }
+              </span>
+              <b class="verdict">{{ t.verdicts[stars - 1] }}</b>
+            }
+            <time [attr.datetime]="p.createdAt">{{ ago(p.createdAt, locale) }}</time>
+          </span>
         </p>
         @if (p.isMine) {
           <button class="icon-button" type="button" [attr.aria-label]="t.delete" [disabled]="busy()" (click)="remove()">
@@ -37,13 +48,12 @@ import { I18n } from '../core/i18n';
         }
       </header>
 
-      @if (p.stars; as stars) {
-        <p class="stars" role="img" [attr.aria-label]="t.star(stars)">
-          @for (n of five; track n) { <svg lucideStar [size]="18" [class.on]="n <= stars" aria-hidden="true"></svg> }
-        </p>
-      }
       <p class="text">{{ p.text }}</p>
-      @if (p.photo) { <img class="photo" [src]="p.photo" [alt]="t.photoAlt(p.author.name)" loading="lazy" /> }
+      @if (p.photos.length) {
+        <div class="photos" [class]="'photos n' + p.photos.length">
+          @for (src of p.photos; track src) { <img [src]="src" [alt]="t.photoAlt(p.author.name)" loading="lazy" /> }
+        </div>
+      }
 
       <div class="actions">
         @if (signedIn()) {
@@ -74,8 +84,6 @@ import { I18n } from '../core/i18n';
 
       @if (!signedIn()) {
         <p class="muted small"><a routerLink="/cont">{{ t.commentSignIn }}</a></p>
-      } @else if (!p.canComment) {
-        <p class="muted small">{{ t.commentNoTicket }}</p>
       } @else {
         <form (submit)="$event.preventDefault(); send(field)">
           <label class="visually-hidden" [attr.for]="'c-' + p.id">{{ t.comment }}</label>
@@ -128,10 +136,18 @@ import { I18n } from '../core/i18n';
     .icon-button { display: grid; place-items: center; width: var(--tap); height: var(--tap); background: none; border: 0; color: var(--color-text-muted); border-radius: 50%; }
     .icon-button:hover { color: var(--color-no); background: var(--color-surface-raised); }
     .stars { display: flex; gap: 2px; color: var(--color-line-strong); }
-    .stars .on { color: var(--color-maybe); fill: currentColor; }
+    .stars [data-on] { color: var(--color-maybe); fill: currentColor; }
+    .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; flex-basis: 100%; color: var(--color-text-muted); }
+    .verdict { color: var(--color-text); }
+    .badge { padding: 4px 8px; border-radius: var(--radius-pill); background: var(--color-surface-raised); font-size: 10.5px; line-height: 1; letter-spacing: 0.06em; text-transform: uppercase; }
+    .badge.live { background: #d81b4e; color: #fff; }
     .text { white-space: pre-line; overflow-wrap: anywhere; }
-    .photo { width: 100%; max-height: 32rem; object-fit: cover; border-radius: var(--radius-md); border: 1px solid var(--color-line); }
-    .photo { aspect-ratio: 16 / 9; border: 0; border-radius: 14px; }
+    .photos { display: grid; gap: 6px; overflow: hidden; border-radius: 14px; }
+    .photos img { width: 100%; height: 100%; aspect-ratio: 1; object-fit: cover; }
+    .photos.n1 img { aspect-ratio: 16 / 9; }
+    .photos.n2, .photos.n4 { grid-template-columns: 1fr 1fr; }
+    .photos.n3 { grid-template-columns: 2fr 1fr 1fr; }
+    .photos.n3 img { aspect-ratio: auto; min-height: 0; height: 14rem; }
     .actions { display: flex; align-items: center; gap: 4px; margin-inline: -8px; padding-top: 8px; border-top: 1px solid var(--color-line); }
     .like, .count {
       display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px 0 10px; color: var(--color-text-muted);

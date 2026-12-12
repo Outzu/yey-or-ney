@@ -6,6 +6,14 @@ export const MAX_POST = 1000;
 export const MAX_COMMENT = 400;
 export const MIN_STARS = 1;
 export const MAX_STARS = 5;
+export const MAX_PHOTOS = 4;
+/** Oricine are cont poate scrie, deci limităm câte postări și comentarii trimite la rând. */
+export const WRITE_LIMIT = { count: 20, minutes: 10 } as const;
+
+/** Când s-a scris postarea față de zilele evenimentului (toate datele în ora României). */
+export function momentOf(day: string, event: { startDate: string; endDate: string }): 'before' | 'live' | 'after' {
+  return day < event.startDate ? 'before' : day > event.endDate ? 'after' : 'live';
+}
 
 /** Stelele sunt opționale: fără ele e o postare, cu ele e o recenzie. */
 export function parseStars(value: unknown): number | null | undefined {
@@ -22,7 +30,7 @@ export function parseText(value: unknown, max: number): string | undefined {
 }
 
 /**
- * Pentru ce primești puncte. Fiecare cheie se acordă o singură dată; recenzia, o dată pe eveniment,
+ * Pentru ce primești puncte. Fiecare cheie se acordă o singură dată; recenzia, o dată pe eveniment și doar cu bilet,
  * deci punctele nu se pot strânge postând și ștergând.
  */
 export const EARN = {

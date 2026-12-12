@@ -195,7 +195,7 @@ export const ro = {
       },
       {
         title: 'Feed, notificări și puncte',
-        text: 'Postările, pozele, stelele, comentariile și aprecierile tale se văd de oricine deschide feed-ul, împreună cu numele și poza ta de profil. Poți posta doar dacă ai bilet, iar biletul îl verificăm pe server, din comenzile tale. Păstrăm notificările, punctele și codurile de reducere luate pe ele. Pozele sunt redesenate în browser înainte de trimitere, deci pierd metadatele, inclusiv locația. Toate se șterg odată cu contul.',
+        text: 'Postările, pozele, stelele, comentariile și aprecierile tale se văd de oricine deschide feed-ul, împreună cu numele și poza ta de profil. Dacă ai bilet la evenimentul despre care scrii, lângă postare apare „bilet verificat”. Păstrăm notificările, punctele și codurile de reducere luate pe ele. Pozele sunt redesenate în browser înainte de trimitere, deci pierd metadatele, inclusiv locația. Toate se șterg odată cu contul.',
       },
       {
         title: 'Cookie-uri și hartă',
@@ -340,7 +340,7 @@ export const ro = {
     beforeEvent: 'înainte',
     likes: (count: number) => (count === 1 ? 'o apreciere' : `${count} ${plural.select(count) === 'few' ? '' : 'de '}aprecieri`),
     comments: (count: number) => (count === 1 ? 'un comentariu' : `${count} ${plural.select(count) === 'few' ? '' : 'de '}comentarii`),
-    postsNote: 'Postări, aprecieri și comentarii simulate. Pe ale tale le vei putea scrie după ce construim feed-ul.',
+    postsNote: 'Postări, aprecieri și comentarii simulate. Pe ale tale le scrii în Feed.',
     listensTitle: 'Ce ascultă membrii',
     membersTitle: 'Membri',
     you: 'tu',

@@ -1,4 +1,5 @@
 import { FieldPath, FieldValue } from 'firebase-admin/firestore';
+import { MAX_PHOTOS } from '@/domain/feed';
 import { firestore } from '../accounts/firebase';
 import type {
   CommentRecord, FeedStore, NotificationRecord, PointsRecord, PostRecord, RewardCode,
@@ -38,19 +39,25 @@ export class FirestoreFeedStore implements FeedStore {
   async createPost(post: PostRecord) {
     await this.postCol.doc(post.id).create(post);
   }
-  async setPhoto(id: string, jpeg: Buffer, version: string) {
-    // update eșuează dacă postarea a fost ștearsă între timp, deci nu rămâne o poză orfană.
-    await this.db.batch()
-      .update(this.postCol.doc(id), { photo: version })
-      .set(this.photoCol.doc(id), { jpeg })
-      .commit();
+  async addPhoto(id: string, jpeg: Buffer, version: string) {
+    const ref = this.postCol.doc(id);
+    return this.db.runTransaction(async (tx) => {
+      const post = (await tx.get(ref)).data() as PostRecord | undefined;
+      if (!post || (post.photos?.length ?? 0) >= MAX_PHOTOS) return false;
+      tx.update(ref, { photos: [...(post.photos ?? []), version] });
+      tx.create(this.photoCol.doc(`${id}-${version}`), { jpeg });
+      return true;
+    });
   }
-  async photo(id: string) {
-    return (await this.photoCol.doc(id).get()).data()?.['jpeg'] as Buffer | undefined;
+  async photo(id: string, version: string) {
+    const [current, old] = await this.db.getAll(this.photoCol.doc(`${id}-${version}`), this.photoCol.doc(id));
+    return (current!.data() ?? old!.data())?.['jpeg'] as Buffer | undefined;
   }
   async deletePost(id: string) {
+    const post = await this.post(id);
     const comments = await this.commentCol.where('postId', '==', id).get();
     const batch = this.db.batch().delete(this.postCol.doc(id)).delete(this.photoCol.doc(id));
+    for (const version of post?.photos ?? []) batch.delete(this.photoCol.doc(`${id}-${version}`));
     for (const doc of comments.docs) batch.delete(doc.ref);
     await batch.commit();
   }

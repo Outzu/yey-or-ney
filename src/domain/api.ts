@@ -331,23 +331,26 @@ export interface FeedComment {
 
 export interface FeedPost {
   id: string;
-  slug: string;
+  /** null când postarea nu e despre un eveniment. */
+  slug: string | null;
   author: FeedAuthor;
   isMine: boolean;
   text: string;
   /** null pentru o postare simplă, 1–5 pentru o recenzie. */
   stars: number | null;
-  photo: string | null;
+  /** Autorul avea bilet plătit la eveniment când a scris; îl verifică serverul. */
+  verified: boolean;
+  moment: 'before' | 'live' | 'after' | null;
+  photos: string[];
   likes: number;
   liked: boolean;
   comments: FeedComment[];
-  /** Comentariile cer bilet la eveniment, verificat pe server. */
-  canComment: boolean;
   createdAt: string;
 }
 
+/** Postările unui eveniment sau, cu slug null, postări la rând fără eveniment. */
 export interface FeedEventGroup {
-  slug: string;
+  slug: string | null;
   title: string;
   startDate: string;
   endDate: string;
@@ -359,10 +362,10 @@ export interface FeedEventGroup {
 
 export interface FeedData {
   /** Evenimentul filtrat din URL, dacă există. */
-  slug: string | null;
+  event: { slug: string; title: string } | null;
   events: FeedEventGroup[];
-  /** Evenimentele la care utilizatorul are bilet, deci poate posta. */
-  canPostAt: { slug: string; title: string }[];
+  /** Evenimentele despre care poți scrie, cele cu bilet primele; recenzii, doar după ce au început. Gol fără cont. */
+  postable: { slug: string; title: string; reviewable: boolean }[];
   signedIn: boolean;
 }
 

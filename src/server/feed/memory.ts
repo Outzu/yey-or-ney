@@ -1,3 +1,4 @@
+import { MAX_PHOTOS } from '@/domain/feed';
 import type {
   CommentRecord, FeedStore, NotificationRecord, PointsRecord, PostRecord, RewardCode,
 } from './types';
@@ -26,18 +27,19 @@ export class MemoryFeedStore implements FeedStore {
   async createPost(post: PostRecord) {
     this.postMap.set(post.id, copy(post));
   }
-  async setPhoto(id: string, jpeg: Buffer, version: string) {
+  async addPhoto(id: string, jpeg: Buffer, version: string) {
     const post = this.postMap.get(id);
-    if (!post) return;
-    this.photos.set(id, jpeg);
-    post.photo = version;
+    if (!post || (post.photos?.length ?? 0) >= MAX_PHOTOS) return false;
+    this.photos.set(`${id}-${version}`, jpeg);
+    post.photos = [...(post.photos ?? []), version];
+    return true;
   }
-  async photo(id: string) {
-    return this.photos.get(id);
+  async photo(id: string, version: string) {
+    return this.photos.get(`${id}-${version}`);
   }
   async deletePost(id: string) {
+    for (const version of this.postMap.get(id)?.photos ?? []) this.photos.delete(`${id}-${version}`);
     this.postMap.delete(id);
-    this.photos.delete(id);
     for (let i = this.commentList.length - 1; i >= 0; i--) {
       if (this.commentList[i]!.postId === id) this.commentList.splice(i, 1);
     }
