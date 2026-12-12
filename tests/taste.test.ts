@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ARTISTS } from '@/data/artists';
-import { countTakeoutPlays, mergeTaste, tasteFromInterview, tasteFromPlays } from '@/domain/taste';
+import { ARTIST_PHOTOS } from '@/data/artist-photos';
+import { existsSync } from 'node:fs';
+import { countTakeoutPlays, genreShares, mergeTaste, tasteFromInterview, tasteFromPlays } from '@/domain/taste';
 
 describe('tasteFromInterview', () => {
   const known = new Set(['a', 'b', 'c', 'd', 'e']);
@@ -33,4 +35,20 @@ describe('Google Takeout', () => {
 
 it('mergeTaste păstrează semnalul mai puternic', () => {
   expect(mergeTaste({ a: 0.45, b: 1 }, { a: 0.9, b: 0.2, c: 0.3 })).toEqual({ a: 0.9, b: 1, c: 0.3 });
+});
+
+it('genreShares ordonează genurile după cât sunt ascultate', () => {
+  const catalog = new Map(ARTISTS.map((a) => [a.id, a]));
+  expect(genreShares({ metallica: 1, korn: 1, 'florin-salam': 0.5 }, catalog)).toEqual([
+    { genre: 'metal', share: 1 }, { genre: 'rock', share: 1 }, { genre: 'manele', share: 0.25 },
+  ]);
+  expect(genreShares({}, catalog)).toEqual([]);
+});
+
+it('fiecare poză există, aparține unui artist și are autor, licență și sursă', () => {
+  for (const [id, credit] of Object.entries(ARTIST_PHOTOS)) {
+    expect(ARTISTS.some((a) => a.id === id), id).toBe(true);
+    expect(existsSync(`public/artists/${id}.webp`), id).toBe(true);
+    expect(credit.author && credit.licence && credit.source, id).toBeTruthy();
+  }
 });

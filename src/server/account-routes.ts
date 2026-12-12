@@ -1,11 +1,15 @@
 import express, { Router, type CookieOptions, type Request, type Response } from 'express';
+import { MUSIC_SOURCES, type MusicSource } from '@/domain/api';
+import { MAX_ARTISTS } from '@/domain/taste';
+import { CITIES } from '@/domain/types';
 import { accounts, signInOptions } from './accounts';
-import { finishOAuth, finishYouTube, providerOf, startOAuth, type OAuthService, type PendingOAuth } from './accounts/oauth';
+import { finishOAuth, finishMusic, providerOf, startOAuth, type OAuthService, type PendingOAuth } from './accounts/oauth';
 import { SESSION_MS } from './accounts/service';
 import { PROVIDERS, type UserChanges, type UserRecord } from './accounts/types';
-import { currentUser } from './api';
+import { currentUser, readFound } from './api';
 import { env } from './env';
 import { COOKIES, readCookie } from './preferences';
+import { readSpotifyArtists } from './spotify';
 import { readYouTubeArtists } from './youtube';
 
 const cookie: CookieOptions = {
@@ -16,6 +20,11 @@ const cookie: CookieOptions = {
 };
 
 const TEN_MINUTES = 10 * 60 * 1000;
+
+const READERS: Record<MusicSource, (accessToken: string) => Promise<string[]>> = {
+  spotify: readSpotifyArtists,
+  youtube: readYouTubeArtists,
+};
 
 const cookiesOf = (req: Request) => req.headers.cookie ?? '';
 const parseProvider = (value: unknown) => PROVIDERS.find((provider) => provider === value);
@@ -66,6 +75,11 @@ function parseChanges(body: Record<string, unknown>): UserChanges | undefined {
     if (!name || name.length > 40) return undefined;
     changes.displayName = name;
   }
+  if (body['city'] !== undefined) {
+    const city = ['', ...CITIES].find((known) => known === body['city']);
+    if (city === undefined) return undefined;
+    changes.city = city;
+  }
   return Object.keys(changes).length ? changes : undefined;
 }
 
@@ -80,9 +94,10 @@ function parseCounts(value: unknown): Record<string, number> | undefined {
 export const accountRoutes = Router();
 const json = express.json({ limit: '64kb' });
 
-accountRoutes.get('/auth/youtube/start', async (req, res) => {
-  if (!env.google) res.sendStatus(404);
-  else if (await currentUser(cookiesOf(req))) beginOAuth('youtube', req, res);
+accountRoutes.get('/music/:source/start', async (req, res) => {
+  const source = MUSIC_SOURCES.find((known) => known === req.params.source);
+  if (!source || !env[providerOf(`${source}-music`)]) res.sendStatus(404);
+  else if (await currentUser(cookiesOf(req))) beginOAuth(`${source}-music`, req, res);
   else res.redirect('/cont');
 });
 
@@ -96,36 +111,42 @@ accountRoutes.get('/auth/:provider/start', (req, res) => {
 });
 
 accountRoutes.get('/auth/:provider/callback', async (req, res) => {
-  const fail = (reason: string) => res.redirect(`/cont?eroare=${reason}`);
+  const fail = async (reason: string) =>
+    res.redirect(`${(await currentUser(cookiesOf(req))) ? '/setari' : '/cont'}?eroare=${reason}`);
   const provider = parseProvider(req.params.provider);
   const saved = readCookie(cookiesOf(req), COOKIES.oauth);
   res.clearCookie(COOKIES.oauth, cookie);
   if (!provider || !accounts()) return void res.sendStatus(404);
 
   const { code, state } = req.query;
-  if (!saved || typeof code !== 'string' || typeof state !== 'string') return fail('anulat');
+  if (!saved || typeof code !== 'string' || typeof state !== 'string') return await fail('anulat');
   let service: OAuthService = provider;
   try {
     const pending = JSON.parse(Buffer.from(saved, 'base64url').toString()) as PendingOAuth;
-    if (providerOf(pending.service) !== provider || pending.state !== state) return fail('anulat');
+    if (providerOf(pending.service) !== provider || pending.state !== state) return await fail('anulat');
     service = pending.service;
-    if (service === 'youtube') {
+    const source = MUSIC_SOURCES.find((known) => `${known}-music` === service);
+    if (source) {
       if (!(await currentUser(cookiesOf(req)))) return res.redirect('/cont');
-      const found = await readYouTubeArtists(await finishYouTube(code, pending.verifier));
-      // Tokenul se aruncă aici. Artiștii așteaptă confirmarea în chestionar; punctul ține lista goală vizibilă.
-      res.cookie(COOKIES.youtube, `.${found.join('.')}`, { ...cookie, maxAge: TEN_MINUTES });
+      const artists = await READERS[source](await finishMusic(source, code, pending.verifier));
+      // Tokenul se aruncă aici. Artiștii așteaptă confirmarea în chestionar, împreună cu cei din celălalt serviciu.
+      const before = readFound(cookiesOf(req));
+      const sources = new Set([...(before?.sources ?? []), source]);
+      const all = [...new Set([...(before?.artists ?? []), ...artists])].slice(0, MAX_ARTISTS);
+      res.cookie(COOKIES.found, [[...sources].join('_'), ...all].join('.'), { ...cookie, maxAge: TEN_MINUTES });
       return res.redirect('/?gusturi=artisti');
     }
     const identity = await finishOAuth(provider, code, pending.verifier);
     const user = await currentUser(cookiesOf(req));
     const result = await accounts()!.signIn(identity, user);
-    if ('error' in result) return fail('alt-cont');
-    if (!user) await startSession(res, result.userId);
-    const ask = !user && (await accounts()!.needsTaste(result.userId));
+    if ('error' in result) return await fail('alt-cont');
+    if (user) return res.redirect('/setari');
+    await startSession(res, result.userId);
+    const ask = await accounts()!.needsTaste(result.userId);
     res.redirect(ask ? '/?gusturi=1' : '/cont');
   } catch (error) {
     console.error(`Conectarea ${service} a eșuat:`, error instanceof Error ? error.message : error);
-    fail(service === 'youtube' ? 'youtube' : 'esuat');
+    await fail(service.endsWith('-music') ? service : 'esuat');
   }
 });
 
@@ -137,14 +158,14 @@ accountRoutes.post('/auth/local', async (_req, res) => {
 
 accountRoutes.post('/auth/logout', withUser(async (user, _req, res) => {
   await accounts()!.endSessions(user.id);
-  res.clearCookie(COOKIES.youtube, cookie).clearCookie(COOKIES.session, cookie).sendStatus(204);
+  res.clearCookie(COOKIES.found, cookie).clearCookie(COOKIES.session, cookie).sendStatus(204);
 }));
 
 accountRoutes.put('/account/taste', json, withUser(async (user, req, res) => {
   const picked = strings(req.body?.picked);
   const favourites = strings(req.body?.favourites);
   const saved = picked && favourites && (await accounts()!.saveInterview(user, picked, favourites));
-  if (saved) res.clearCookie(COOKIES.youtube, cookie);
+  if (saved) res.clearCookie(COOKIES.found, cookie);
   res.sendStatus(saved ? 204 : 400);
 }));
 
@@ -160,6 +181,30 @@ accountRoutes.patch('/account', json, withUser(async (user, req, res) => {
   res.sendStatus(changes ? 204 : 400);
 }));
 
+const isJpeg = (data: unknown): data is Buffer =>
+  Buffer.isBuffer(data) && data.length > 100 && data.readUIntBE(0, 3) === 0xffd8ff;
+
+// Browserul o micșorează înainte, ceea ce îi scoate și locația din EXIF.
+accountRoutes.put('/account/photo', express.raw({ type: 'image/jpeg', limit: '100kb' }), withUser(async (user, req, res) => {
+  if (!isJpeg(req.body)) return void res.sendStatus(400);
+  await accounts()!.setPhoto(user, req.body);
+  res.sendStatus(204);
+}));
+
+accountRoutes.delete('/account/photo', withUser(async (user, _req, res) => {
+  await accounts()!.setPhoto(user, null);
+  res.sendStatus(204);
+}));
+
+accountRoutes.get('/photos/:handle', async (req, res) => {
+  const user = await accounts()?.profile(req.params.handle, await currentUser(cookiesOf(req)));
+  const photo = user?.photo && (await accounts()!.photo(user));
+  if (!photo) return void res.sendStatus(404);
+  // URL-ul conține versiunea; „private” pentru că profilul poate fi ascuns oricând.
+  res.set({ 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+  res.type('image/jpeg').send(photo);
+});
+
 accountRoutes.delete('/account/links/:provider', withUser(async (user, req, res) => {
   const provider = parseProvider(req.params['provider']);
   if (!provider) return void res.sendStatus(404);
@@ -169,5 +214,5 @@ accountRoutes.delete('/account/links/:provider', withUser(async (user, req, res)
 accountRoutes.delete('/account', json, withUser(async (user, req, res) => {
   if (req.body?.confirm !== user.handle) return void res.sendStatus(400);
   await accounts()!.delete(user);
-  res.clearCookie(COOKIES.youtube, cookie).clearCookie(COOKIES.session, cookie).sendStatus(204);
+  res.clearCookie(COOKIES.found, cookie).clearCookie(COOKIES.session, cookie).sendStatus(204);
 }));

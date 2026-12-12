@@ -1,20 +1,17 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
-import type { ResolveFn, Routes } from '@angular/router';
-import { catchError, of, throwError } from 'rxjs';
+import { RedirectCommand, type ResolveFn, Router, type Routes } from '@angular/router';
+import { catchError, map, of, throwError } from 'rxjs';
 import type {
   AccountData,
   EventCardData,
   EventDetailsData,
+  PhotoCreditData,
   ProfileData,
 } from '@/domain/api';
-import { AccountPage } from './pages/account-page';
-import { EventPage } from './pages/event-page';
 import { EventsPage } from './pages/events-page';
 import { ForYouPage } from './pages/for-you-page';
 import { NotFound } from './pages/not-found';
-import { PrivacyPage } from './pages/privacy-page';
-import { ProfilePage } from './pages/profile-page';
 
 /** null când resursa lipsește; restul erorilor rămân erori. */
 const getOrNull = <T>(url: string) =>
@@ -34,8 +31,19 @@ const allEvents: ResolveFn<EventCardData[]> = (route) =>
     params: { q: route.queryParams['q'] ?? '' },
   });
 
-const account: ResolveFn<AccountData | null> = () =>
-  inject(HttpClient).get<AccountData | null>('/api/account');
+/** Setările cer un cont; vizitatorii ajung la autentificare. */
+const account: ResolveFn<AccountData> = () => {
+  const router = inject(Router);
+  return inject(HttpClient)
+    .get<AccountData | null>('/api/account')
+    .pipe(map((data) => data ?? new RedirectCommand(router.parseUrl('/cont'))));
+};
+
+const ownProfile: ResolveFn<ProfileData | null> = () =>
+  inject(HttpClient).get<ProfileData | null>('/api/profile');
+
+const photoCredits: ResolveFn<PhotoCreditData[]> = () =>
+  inject(HttpClient).get<PhotoCreditData[]>('/api/photo-credits');
 
 const eventDetails: ResolveFn<EventDetailsData | null> = (route) =>
   getOrNull<EventDetailsData>(`/api/events/${encodeURIComponent(route.params['slug'])}`);
@@ -43,6 +51,7 @@ const eventDetails: ResolveFn<EventDetailsData | null> = (route) =>
 const profile: ResolveFn<ProfileData | null> = (route) =>
   getOrNull<ProfileData>(`/api/profiles/${encodeURIComponent(route.params['handle'])}`);
 
+// Paginile deschise mai rar se descarcă la cerere.
 export const routes: Routes = [
   { path: '', component: ForYouPage, resolve: { events: forYou }, runGuardsAndResolvers: 'always' },
   {
@@ -53,12 +62,36 @@ export const routes: Routes = [
   },
   {
     path: 'evenimente/:slug',
-    component: EventPage,
+    loadComponent: () => import('./pages/event-page').then((m) => m.EventPage),
     resolve: { event: eventDetails },
     runGuardsAndResolvers: 'always',
   },
-  { path: 'cont', component: AccountPage, resolve: { account }, runGuardsAndResolvers: 'always' },
-  { path: 'confidentialitate', component: PrivacyPage },
-  { path: 'u/:handle', component: ProfilePage, resolve: { profile } },
+  {
+    path: 'cont',
+    loadComponent: () => import('./pages/account-page').then((m) => m.AccountPage),
+    resolve: { profile: ownProfile },
+    runGuardsAndResolvers: 'always',
+  },
+  {
+    path: 'setari',
+    loadComponent: () => import('./pages/settings-page').then((m) => m.SettingsPage),
+    resolve: { account },
+    runGuardsAndResolvers: 'always',
+  },
+  {
+    path: 'credite-foto',
+    loadComponent: () => import('./pages/photo-credits-page').then((m) => m.PhotoCreditsPage),
+    resolve: { credits: photoCredits },
+  },
+  {
+    path: 'confidentialitate',
+    loadComponent: () => import('./pages/privacy-page').then((m) => m.PrivacyPage),
+  },
+  {
+    path: 'u/:handle',
+    loadComponent: () => import('./pages/profile-page').then((m) => m.ProfilePage),
+    resolve: { profile },
+    runGuardsAndResolvers: 'always',
+  },
   { path: '**', component: NotFound },
 ];

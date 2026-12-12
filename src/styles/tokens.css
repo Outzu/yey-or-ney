@@ -33,6 +33,10 @@
     /* Butoanele serviciilor, în culorile lor */
     --color-google: #fff;
     --color-spotify: #1db954;
+    --color-youtube: #ff0033;
+
+    /* Acțiuni fără întoarcere */
+    --color-danger: #ff6b81;
 
     /* Afișe generate, separate de culorile de verdict */
     --poster-1: #ff5fa8;

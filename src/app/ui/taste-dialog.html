@@ -18,13 +18,7 @@
               @case (0) {
                 <h2 id="gusturi-titlu" tabindex="-1">{{ t.title }}</h2>
                 <p class="lead">{{ t.lead }}</p>
-                @if (a.canConnectYouTube) {
-                  <div class="service">
-                    <span class="play"><svg lucidePlay [size]="22" aria-hidden="true"></svg></span>
-                    <strong>YouTube</strong>
-                    <app-youtube-connect />
-                  </div>
-                }
+                <app-music-connect [account]="a" />
               }
               @case (1) {
                 <h2 id="gusturi-titlu" tabindex="-1">{{ t.genresTitle }}</h2>
@@ -37,12 +31,12 @@
               }
               @case (2) {
                 <h2 id="gusturi-titlu" tabindex="-1">{{ t.artistsTitle }}</h2>
-                @if (a.youtubeArtists; as found) { <p class="lead" role="status">{{ i18n.t().youtube.found(found.length) }}</p> }
+                @if (a.found; as found) { <p class="lead" role="status">{{ i18n.t().musicSources.found(found.artists.length) }}</p> }
                 <input #search class="field" type="search" [value]="query()" [attr.aria-label]="t.search" [placeholder]="t.search" (input)="query.set(search.value)" />
                 <div class="tiles">
                   @for (artist of visible(); track artist.id) {
                     <button type="button" [attr.aria-pressed]="picked().has(artist.id)" (click)="togglePicked(artist.id)">
-                      <span class="face" aria-hidden="true">{{ artist.name.charAt(0) }}
+                      <span class="face" aria-hidden="true"><app-artist-face [artist]="artist" />
                         @if (picked().has(artist.id)) { <em><svg lucideCheck [size]="15" [strokeWidth]="3"></svg></em> }
                       </span>
                       {{ artist.name }}
@@ -57,7 +51,7 @@
                   @for (artist of pickedArtists(); track artist.id) {
                     <button type="button" [attr.aria-pressed]="favourites().has(artist.id)" (click)="toggleFavourite(artist.id)"
                       [disabled]="!favourites().has(artist.id) && favourites().size >= max">
-                      <span class="face" aria-hidden="true">{{ artist.name.charAt(0) }}
+                      <span class="face" aria-hidden="true"><app-artist-face [artist]="artist" />
                         @if (favourites().has(artist.id)) { <em><svg lucideCheck [size]="15" [strokeWidth]="3"></svg></em> }
                       </span>
                       {{ artist.name }}

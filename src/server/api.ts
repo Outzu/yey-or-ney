@@ -1,4 +1,12 @@
-import type { AccountData, ArtistOption, ProfileData, SessionData } from '@/domain/api';
+import { ARTIST_PHOTOS } from '@/data/artist-photos';
+import {
+  MUSIC_SOURCES,
+  type AccountData,
+  type ArtistOption,
+  type ProfileData,
+  type SessionData,
+} from '@/domain/api';
+import { genreShares } from '@/domain/taste';
 import type { Taste } from '@/domain/types';
 import { accounts, signInOptions } from './accounts';
 import type { UserRecord } from './accounts/types';
@@ -23,37 +31,74 @@ async function sortedArtists(taste: Taste) {
     .map(([id, weight]) => ({ id, weight, name: catalog.get(id)?.name ?? id }));
 }
 
+const artistPhoto = (id: string) => (id in ARTIST_PHOTOS ? `/artists/${id}.webp` : null);
+const userPhoto = (user: UserRecord) =>
+  user.photo ? `/api/photos/${user.handle}?v=${user.photo}` : null;
+
+/** Artiștii găsiți în conturile muzicale, păstrați în cookie până la confirmare. */
+export function readFound(cookieHeader: string): AccountData['found'] {
+  const [sources, ...artists] = readCookie(cookieHeader, COOKIES.found)?.split('.') ?? [];
+  if (!sources) return null;
+  return { sources: MUSIC_SOURCES.filter((source) => sources.split('_').includes(source)), artists };
+}
+
 async function toAccount(user: UserRecord, cookieHeader: string): Promise<AccountData> {
   const catalog = await getArtists();
-  const found = readCookie(cookieHeader, COOKIES.youtube);
+  const found = readFound(cookieHeader);
   return {
     name: user.displayName,
     handle: user.handle,
+    city: user.city ?? '',
+    photo: userPhoto(user),
     isPublic: user.isPublic,
     showArtists: user.showArtists,
     showEvents: user.showEvents,
     links: (['google', 'spotify'] as const).filter((provider) => user.links[provider]),
     artists: await sortedArtists(user.taste),
-    canConnectYouTube: !!env.google,
-    youtubeArtists: found?.split('.').filter((id) => catalog.has(id)) ?? null,
+    musicSources: MUSIC_SOURCES.filter((source) => env[source === 'youtube' ? 'google' : 'spotify']),
+    found: found && { ...found, artists: found.artists.filter((id) => catalog.has(id)) },
   };
 }
 
-async function toProfile(user: UserRecord): Promise<ProfileData> {
+async function toProfile(user: UserRecord, isOwner: boolean): Promise<ProfileData> {
+  const catalog = await getArtists();
   const events = await Promise.all(user.attended.map(findEvent));
   return {
     name: user.displayName,
-    artists: user.showArtists ? (await sortedArtists(user.taste)).slice(0, 12).map((a) => a.name) : null,
-    events: user.showEvents
-      ? events.flatMap((event) => (event ? [{ slug: event.slug, title: event.title }] : []))
-      : null,
+    handle: user.handle,
+    city: user.city ?? '',
+    photo: userPhoto(user),
+    since: user.createdAt,
+    isPublic: user.isPublic,
+    isOwner,
+    music:
+      isOwner || user.showArtists
+        ? {
+            artists: (await sortedArtists(user.taste)).map(({ id, name }) => ({
+              id, name, genre: catalog.get(id)?.genres[0] ?? null, photo: artistPhoto(id),
+            })),
+            genres: genreShares(user.taste, catalog).slice(0, 6),
+          }
+        : null,
+    events:
+      isOwner || user.showEvents
+        ? events.flatMap((event) =>
+            event
+              ? [{ slug: event.slug, title: event.title, city: event.city, startDate: event.startDate }]
+              : [],
+          )
+        : null,
+    matches:
+      isOwner && Object.keys(user.taste).length > 0
+        ? (await getForYou(user.taste)).filter((event) => event.verdict !== 'no').slice(0, 4)
+        : [],
   };
 }
 
 async function listArtistOptions(): Promise<ArtistOption[]> {
   return [...(await getArtists()).values()]
     .filter((artist) => !artist.fictional)
-    .map(({ id, name, genres }) => ({ id, name, genres }));
+    .map(({ id, name, genres }) => ({ id, name, genres, photo: artistPhoto(id) }));
 }
 
 /**
@@ -65,13 +110,12 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
   if (pathname === '/api/artists') return ok(await listArtistOptions());
 
   const handle = /^\/api\/profiles\/([a-z0-9-]+)$/.exec(pathname)?.[1];
-  if (handle) {
-    const profile = await accounts()?.publicProfile(handle);
-    return profile ? ok(await toProfile(profile)) : NOT_FOUND;
-  }
-
   const { locale, fan } = readPreferences(cookieHeader);
   const user = await currentUser(cookieHeader);
+  if (handle) {
+    const profile = await accounts()?.profile(handle, user);
+    return profile ? ok(await toProfile(profile, profile.id === user?.id)) : NOT_FOUND;
+  }
   const taste = user?.taste ?? fan.taste;
 
   if (pathname === '/api/session') {
@@ -86,12 +130,20 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
         })),
       ),
       user: user
-        ? { name: user.displayName, hasTaste: Object.keys(user.taste).length > 0 }
+        ? { name: user.displayName, photo: userPhoto(user), hasTaste: Object.keys(user.taste).length > 0 }
         : null,
       signInOptions: signInOptions(),
     } satisfies SessionData);
   }
   if (pathname === '/api/account') return ok(user ? await toAccount(user, cookieHeader) : null);
+  if (pathname === '/api/profile') return ok(user ? await toProfile(user, true) : null);
+  if (pathname === '/api/photo-credits') {
+    return ok(
+      (await listArtistOptions())
+        .filter((artist) => artist.photo)
+        .map(({ id, name }) => ({ name, ...ARTIST_PHOTOS[id] })),
+    );
+  }
   if (pathname === '/api/for-you') return ok(await getForYou(taste));
   if (pathname === '/api/events') {
     return ok(await searchEvents(taste, searchParams.get('q') ?? ''));

@@ -3,6 +3,7 @@ import type { AuthGateway, Provider, UserRecord, UserStore } from './types';
 
 export class MemoryUserStore implements UserStore {
   private readonly users = new Map<string, UserRecord>();
+  private readonly photos = new Map<string, Buffer>();
 
   async get(id: string) {
     const user = this.users.get(id);
@@ -32,7 +33,15 @@ export class MemoryUserStore implements UserStore {
   async unlink(id: string, provider: Provider) {
     delete this.users.get(id)?.links[provider];
   }
+  async photo(id: string) {
+    return this.photos.get(id);
+  }
+  async setPhoto(id: string, data: Buffer | null) {
+    if (data) this.photos.set(id, data);
+    else this.photos.delete(id);
+  }
   async delete(id: string) {
+    this.photos.delete(id);
     this.users.delete(id);
   }
 }

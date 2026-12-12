@@ -4,6 +4,11 @@ export const GENRES = [
 ] as const;
 export type Genre = (typeof GENRES)[number];
 
+/** Orașele din setări; afișate doar pe profil. */
+export const CITIES = [
+  'București', 'Cluj-Napoca', 'Timișoara', 'Iași', 'Constanța', 'Brașov', 'Sibiu', 'Craiova', 'Oradea',
+] as const;
+
 export interface Artist {
   id: string;
   name: string;

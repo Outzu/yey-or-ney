@@ -24,6 +24,8 @@ export class FirestoreUserStore implements UserStore {
   private readonly db: Firestore = initializeFirestore(app(), { preferRest: true });
   private readonly users = this.db.collection('users');
 
+  private readonly photos = this.db.collection('photos');
+
   private identity(provider: Provider, externalId: string) {
     return this.db.collection('identities').doc(`${provider}_${encodeURIComponent(externalId)}`);
   }
@@ -72,12 +74,20 @@ export class FirestoreUserStore implements UserStore {
       tx.update(ref, { [`links.${provider}`]: FieldValue.delete() });
     });
   }
+  async photo(id: string) {
+    return (await this.photos.doc(id).get()).data()?.['jpeg'] as Buffer | undefined;
+  }
+  async setPhoto(id: string, data: Buffer | null) {
+    if (data) await this.photos.doc(id).set({ jpeg: data });
+    else await this.photos.doc(id).delete();
+  }
   async delete(id: string) {
     const user = await this.get(id);
     const batch = this.db.batch();
     for (const [provider, externalId] of Object.entries(user?.links ?? {})) {
       batch.delete(this.identity(provider as Provider, externalId));
     }
+    batch.delete(this.photos.doc(id));
     batch.delete(this.users.doc(id));
     await batch.commit();
   }

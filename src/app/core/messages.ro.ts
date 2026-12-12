@@ -105,7 +105,6 @@ export const ro = {
     licence: 'Open source, licență MIT.',
   },
   account: {
-    title: 'Contul tău',
     signInTitle: 'Intră în cont',
     signInNote: 'Scorurile vor fi calculate după muzica ta, nu după un fan demo.',
     google: 'Continuă cu Google',
@@ -116,7 +115,8 @@ export const ro = {
       anulat: 'Autentificarea a fost anulată sau a expirat. Încearcă din nou.',
       'alt-cont': 'Serviciul acesta este deja legat de alt cont.',
       esuat: 'Autentificarea nu a reușit. Încearcă din nou.',
-      youtube: 'Nu am putut citi contul YouTube. Verifică dacă ai bifat permisiunea și încearcă din nou.',
+      'youtube-music': 'Nu am putut citi contul YouTube. Verifică dacă ai bifat permisiunea și încearcă din nou.',
+      'spotify-music': 'Nu am putut citi contul Spotify. Cât timp aplicația e un prototip, Spotify acceptă doar conturile adăugate de noi pe lista de testeri.',
     } as Record<string, string>,
     music: 'Muzica ta',
     noMusic: 'Nu ai ales încă niciun artist.',
@@ -130,16 +130,12 @@ export const ro = {
           ? 'Am găsit un artist din catalog.'
           : `Am găsit ${artistCount(count)} din catalog.`,
     takeoutBad: 'Fișierul nu pare să fie watch-history.json în format JSON.',
-    services: 'Conturi conectate',
-    link: (service: string) => `Conectează ${service}`,
     unlink: (service: string) => `Deconectează ${service}`,
     lastLink: 'Conectează alt serviciu înainte să îl deconectezi pe acesta.',
-    spotifyNote: 'Spotify e folosit doar pentru autentificare. Nu citim ce asculți acolo.',
     privacy: 'Confidențialitate',
     name: 'Nume afișat',
     save: 'Salvează',
     isPublic: 'Profil public',
-    isPublicNote: 'Oricine are linkul îți vede numele și ce alegi mai jos.',
     showArtists: 'Arată artiștii preferați',
     showEvents: 'Arată evenimentele la care am participat',
     viewProfile: 'Vezi profilul public',
@@ -151,23 +147,29 @@ export const ro = {
     saved: 'Salvat.',
     failed: 'Nu a mers. Încearcă din nou.',
   },
-  youtube: {
-    connect: 'Conectează YouTube',
-    note: 'Citim o singură dată, prin YouTube API Services, canalele la care ești abonat și clipurile apreciate, ca să bifăm artiștii. Tu confirmi lista, iar restul nu se salvează. Conectându-te, accepți',
+  musicSources: {
+    connect: (service: string) => `Conectează ${service}`,
+    reads: {
+      spotify: 'Artiștii tăi de top din ultima lună, ultimele șase luni și ultimul an.',
+      youtube: 'Canalele la care ești abonat și clipurile apreciate.',
+    },
+    done: 'Conectat',
+    note: 'Citim o singură dată și bifăm artiștii pentru tine. Tu confirmi lista, iar restul nu se salvează.',
+    youtubeNote: 'YouTube este citit prin YouTube API Services; conectându-l, accepți',
     terms: 'Termenii YouTube',
     found: (count: number) =>
       count === 0
-        ? 'Nu am găsit pe YouTube artiști din catalogul nostru. Alege-i manual mai jos.'
+        ? 'Nu am găsit în contul tău artiști din catalogul nostru. Alege-i manual mai jos.'
         : count === 1
-          ? 'Am găsit pe YouTube un artist și l-am bifat. Verifică lista, apoi salvează.'
-          : `Am găsit pe YouTube ${artistCount(count)} și i-am bifat. Scoate-i pe cei care nu ți se potrivesc, apoi salvează.`,
+          ? 'Am găsit un artist și l-am bifat. Verifică lista, apoi salvează.'
+          : `Am găsit ${artistCount(count)} și i-am bifat. Scoate-i pe cei care nu ți se potrivesc, apoi salvează.`,
   },
   privacy: {
     title: 'Confidențialitate',
     sections: [
       {
         title: 'Ce păstrăm',
-        text: 'Numele afișat, artiștii pe care îi alegi, setările profilului și identificatorul contului Google sau Spotify cu care intri. Datele stau în Firebase, iar baza de date este în Uniunea Europeană. Nu le vindem și nu le dăm rețelelor de publicitate.',
+        text: 'Numele afișat, orașul și fotografia dacă le adaugi, artiștii pe care îi alegi, setările profilului și identificatorul contului Google sau Spotify cu care intri. Datele stau în Firebase, iar baza de date este în Uniunea Europeană. Nu le vindem și nu le dăm rețelelor de publicitate.',
       },
       {
         title: 'YouTube',
@@ -179,8 +181,13 @@ export const ro = {
         ],
       },
       {
-        title: 'Google Takeout și Spotify',
-        text: 'Istoricul din Google Takeout este citit în browserul tău. La server ajung doar numele artiștilor și numărul de redări. Din Spotify folosim doar identitatea, nu și ce asculți.',
+        title: 'Spotify',
+        text: 'Când intri cu Spotify folosim doar identitatea. Dacă apeși „Conectează Spotify”, citim o singură dată topul artiștilor tăi, îi bifăm în chestionar și păstrăm doar ce confirmi. Artiștii propuși stau cel mult zece minute într-un cookie, iar accesul la contul tău nu se salvează.',
+        links: [{ label: 'Retrage accesul din contul Spotify', href: 'https://www.spotify.com/account/apps/' }],
+      },
+      {
+        title: 'Google Takeout',
+        text: 'Istoricul din Google Takeout este citit în browserul tău. La server ajung doar numele artiștilor și numărul de redări.',
       },
       {
         title: 'Cookie-uri și hartă',
@@ -188,7 +195,7 @@ export const ro = {
       },
       {
         title: 'Cum îți ștergi datele',
-        text: 'Din „Contul tău” poți șterge definitiv contul și tot ce ține de el. Profilul rămâne privat până când îl publici. Pentru întrebări, scrie-ne pe GitHub, fără date personale, pentru că mesajele de acolo sunt publice.',
+        text: 'Din „Setări” poți șterge definitiv contul și tot ce ține de el. Profilul rămâne privat până când îl publici. Pentru întrebări, scrie-ne pe GitHub, fără date personale, pentru că mesajele de acolo sunt publice.',
         links: [{ label: 'Scrie-ne pe GitHub', href: 'https://github.com/Outzu/yey-or-ney/issues' }],
       },
     ] as { title: string; text: string; links?: { label: string; href: string }[] }[],
@@ -213,10 +220,54 @@ export const ro = {
     save: 'Vezi scorurile mele',
   },
   profile: {
-    artists: 'Artiști preferați',
+    mine: 'Profilul tău',
+    kicker: 'Profil de fan',
+    since: (date: string) => `pe Yey or Ney din ${date}`,
+    public: 'Public',
+    private: 'Privat',
+    changePhoto: 'Schimbă fotografia de profil',
+    photoFailed: 'Nu am putut salva fotografia. Încearcă o imagine JPG sau PNG.',
+    editMusic: 'Schimbă artiștii',
+    settings: 'Setări',
+    link: 'Linkul profilului',
+    copy: 'Copiază linkul',
+    copied: 'Copiat',
+    privateNote: 'Doar tu îți vezi profilul.',
+    makePublic: 'Fă-l public din setări',
+    artists: 'Artiști de top',
     noArtists: 'Niciun artist ales încă.',
+    more: (count: number) => `Vezi toți cei ${artistCount(count)}`,
+    less: 'Vezi mai puțini',
+    genres: 'Genuri',
     events: 'Evenimente la care a participat',
     noEvents: 'Niciun eveniment încă.',
+    matches: 'Ți se potrivesc',
+    noMatches: 'Alege câțiva artiști și îți arătăm evenimentele potrivite.',
+    findEvents: 'Caută evenimente',
+    statEvents: 'Evenimente',
+    statArtists: 'Artiști',
+    statGenre: 'Genul principal',
+  },
+  settings: {
+    title: 'Setări',
+    back: 'Înapoi la profil',
+    profile: 'Profil',
+    city: 'Oraș',
+    noCity: 'Nu îl afișa',
+    photoNote: 'Fotografia se schimbă din profil, cu butonul verde de lângă ea.',
+    removePhoto: 'Șterge fotografia',
+    signIn: 'Autentificare',
+    signInNote: 'Conturile cu care poți intra în aplicație.',
+    add: (service: string) => `Adaugă ${service}`,
+    notes: {
+      isPublic: 'Oricine are linkul îți vede numele, fotografia, orașul și ce alegi mai jos.',
+      showArtists: 'Artiștii și genurile tale, vizibile celorlalți.',
+      showEvents: 'Evenimentele confirmate cu bilet, vizibile celorlalți.',
+    },
+  },
+  photoCredits: {
+    title: 'Credite foto',
+    note: 'Fotografiile artiștilor vin din Wikimedia Commons, sub licențe libere. Le-am micșorat și decupat.',
   },
   reason: {
     frequent: (artist: string) => `Asculți frecvent ${artist}`,

@@ -13,9 +13,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import {
-  LucideArrowLeft, LucideArrowRight, LucideCheck, LucidePlay, LucideX,
-} from '@lucide/angular';
+import { LucideArrowLeft, LucideArrowRight, LucideCheck, LucideX } from '@lucide/angular';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import type { AccountData, ArtistOption } from '@/domain/api';
 import { MAX_FAVOURITES, MIN_ARTISTS } from '@/domain/taste';
@@ -23,7 +21,8 @@ import { fold } from '@/domain/text';
 import { GENRES, type Genre } from '@/domain/types';
 import { I18n } from '../core/i18n';
 import { Session } from '../core/session';
-import { YouTubeConnect } from './youtube-connect';
+import { ArtistFace } from './artist-face';
+import { MusicConnect } from './music-connect';
 
 const ARTISTS_STEP = 2;
 
@@ -34,7 +33,7 @@ const ARTISTS_STEP = 2;
 @Component({
   selector: 'app-taste-dialog',
   imports: [
-    LucideArrowLeft, LucideArrowRight, LucideCheck, LucidePlay, LucideX, YouTubeConnect,
+    ArtistFace, LucideArrowLeft, LucideArrowRight, LucideCheck, LucideX, MusicConnect,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './taste-dialog.css',
@@ -113,7 +112,7 @@ export class TasteDialog {
     const { account, artists } = data;
     // Între timp utilizatorul a putut închide sau ieși din cont.
     if (!account || this.wanted() === undefined) return;
-    const picked = new Set([...account.artists.map((a) => a.id), ...(account.youtubeArtists ?? [])]);
+    const picked = new Set([...account.artists.map((a) => a.id), ...(account.found?.artists ?? [])]);
     // Cei deja bifați stau primii, ca să poată fi verificați; ordinea nu se mai schimbă la clic.
     this.artists.set(artists.sort((a, b) => +picked.has(b.id) - +picked.has(a.id)));
     this.account.set(account);

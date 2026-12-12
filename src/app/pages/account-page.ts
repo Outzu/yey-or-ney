@@ -9,30 +9,54 @@ import {
   signal,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
-import { Router, RouterLink } from '@angular/router';
-import { type Observable, firstValueFrom } from 'rxjs';
-import type { AccountData, LinkedService } from '@/domain/api';
-import { countTakeoutPlays } from '@/domain/taste';
+import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import type { ProfileData } from '@/domain/api';
 import { I18n } from '../core/i18n';
 import { Session } from '../core/session';
-import { YouTubeConnect } from '../ui/youtube-connect';
+import { BrandLogo } from '../ui/brand-logo';
+import { FanProfile } from '../ui/fan-profile';
 
-const SERVICES: { id: LinkedService; name: string }[] = [
-  { id: 'google', name: 'Google' },
-  { id: 'spotify', name: 'Spotify' },
-];
-
-type Changes = Partial<Pick<AccountData, 'name' | 'isPublic' | 'showArtists' | 'showEvents'>>;
-
+/** Profilul propriu sau, pentru vizitatori, biletul de autentificare. */
 @Component({
   selector: 'app-account-page',
-  imports: [RouterLink, YouTubeConnect],
+  imports: [BrandLogo, FanProfile],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './account-page.css',
-  templateUrl: './account-page.html',
+  template: `
+    @let t = i18n.t().account;
+    @if (profile(); as p) {
+      <app-fan-profile [profile]="p" />
+    } @else {
+      <div class="login ticket-shadow">
+        <div class="ticket">
+          <div class="head">
+            <h1>{{ t.signInTitle }}</h1>
+            <p class="muted">{{ t.signInNote }}</p>
+          </div>
+          @if (status(); as status) { <p class="status" role="status">{{ status }}</p> }
+          @for (option of session.current().signInOptions; track option) {
+            @if (option === 'local') {
+              <button class="button primary" type="button" [disabled]="busy()" (click)="signInLocally()">{{ t.local }}</button>
+            } @else {
+              <a class="button" [class]="option" [href]="'/api/auth/' + option + '/start'"><app-brand-logo [name]="option" /> {{ t[option] }}</a>
+            }
+          } @empty { <p>{{ t.unavailable }}</p> }
+        </div>
+      </div>
+    }
+  `,
+  styles: `
+    .login { display: grid; place-items: center; }
+    .login .ticket { display: grid; gap: 14px; width: min(100%, 28.75rem); padding: 30px 28px 32px; }
+    .head { padding-bottom: 18px; text-align: center; border-bottom: 2px dashed var(--color-perforation); }
+    .head p { margin-top: 6px; }
+    .status { font-weight: 600; }
+    .google { background: var(--color-google); color: var(--color-on-light); border-color: transparent; }
+    .spotify { background: var(--color-spotify); color: var(--color-on-light); border-color: transparent; }
+  `,
 })
 export class AccountPage {
-  readonly account = input.required<AccountData | null>();
+  readonly profile = input.required<ProfileData | null>();
   /** Motivul eșecului, pus în URL de server după autentificare. */
   readonly eroare = input<string>();
 
@@ -42,84 +66,29 @@ export class AccountPage {
   private readonly router = inject(Router);
 
   protected readonly busy = signal(false);
-  protected readonly message = signal('');
-  protected readonly status = computed(
-    () => this.message() || (this.i18n.t().account.errors[this.eroare() ?? ''] ?? ''),
-  );
-  protected readonly artistNames = computed(() =>
-    this.account()?.artists.map((artist) => artist.name).join(', '),
-  );
-  protected readonly services = computed(() =>
-    SERVICES.filter(
-      ({ id }) =>
-        this.account()?.links.includes(id) || this.session.current().signInOptions.includes(id),
-    ),
-  );
+  private readonly failed = signal(false);
+  protected readonly status = computed(() => {
+    const t = this.i18n.t().account;
+    return this.failed() ? t.failed : t.errors[this.eroare() ?? ''];
+  });
 
   constructor() {
     const title = inject(Title);
-    effect(() => title.setTitle(`${this.i18n.t().account.title} · Yey or Ney`));
+    effect(() => {
+      const t = this.i18n.t();
+      title.setTitle(`${this.profile() ? t.profile.mine : t.account.signInTitle} · Yey or Ney`);
+    });
   }
 
   protected async signInLocally() {
-    if (await this.run(() => this.http.post('/api/auth/local', {}))) {
-      await this.router.navigateByUrl('/?gusturi=1');
-    }
-  }
-
-  protected change(changes: Changes) {
-    return this.run(() => this.http.patch('/api/account', changes), this.i18n.t().account.saved);
-  }
-
-  protected unlink(service: LinkedService) {
-    return this.run(() => this.http.delete(`/api/account/links/${service}`));
-  }
-
-  protected signOut() {
-    return this.run(() => this.http.post('/api/auth/logout', {}));
-  }
-
-  protected async deleteAccount(confirm: string) {
-    if (await this.run(() => this.http.delete('/api/account', { body: { confirm } }))) {
-      await this.router.navigateByUrl('/');
-    }
-  }
-
-  protected async importTakeout(field: HTMLInputElement) {
-    const file = field.files?.[0];
-    if (!file) return;
-    const t = this.i18n.t().account;
-    let counts: Record<string, number>;
-    try {
-      counts = countTakeoutPlays(JSON.parse(await file.text()));
-    } catch {
-      this.message.set(t.takeoutBad);
-      return;
-    } finally {
-      field.value = '';
-    }
-    const result = await this.run(() =>
-      this.http.post<{ found: number }>('/api/account/takeout', { counts }),
-    );
-    if (result) this.message.set(t.takeoutFound(result.value.found));
-  }
-
-  /** Trimite schimbarea, apoi reîncarcă sesiunea și pagina. undefined înseamnă eșec. */
-  private async run<T>(
-    request: () => Observable<T>,
-    success = '',
-  ): Promise<{ value: T } | undefined> {
     this.busy.set(true);
-    this.message.set('');
+    this.failed.set(false);
     try {
-      const value = await firstValueFrom(request());
+      await firstValueFrom(this.http.post('/api/auth/local', {}));
       await this.session.load();
-      await this.router.navigateByUrl('/cont', { onSameUrlNavigation: 'reload' });
-      this.message.set(success);
-      return { value };
+      await this.router.navigateByUrl('/?gusturi=1');
     } catch {
-      this.message.set(this.i18n.t().account.failed);
-      return undefined;
+      this.failed.set(true);
     } finally {
       this.busy.set(false);
     }
