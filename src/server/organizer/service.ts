@@ -290,7 +290,9 @@ export class Organizers {
       drafts: drafts
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
         .map(({ id, content }) => ({
-          id, title: content.title, city: content.city, startDate: content.startDate, sets: content.sets.length,
+          id, title: content.title, city: content.city, venue: content.venue, startDate: content.startDate, sets: content.sets.length,
+          price: content.tickets?.length ? Math.min(...content.tickets.map((ticket) => ticket.price)) : content.price,
+          ...(content.photo && { photo: draftPhotoUrl(id, content.photo) }),
           ...(slugs.has(id) && { published: slugs.get(id)! }),
         })),
     };

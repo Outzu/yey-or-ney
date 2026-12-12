@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, DOCUMENT, effect, inject,
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
-import { LucideArrowUp, LucideCalendar, LucideCheck, LucideImagePlus, LucideMapPin, LucideRotateCcw, LucideTicketPlus, LucideUsers, LucideWandSparkles } from '@lucide/angular';
+import { LucideArrowUp, LucideCalendar, LucideCheck, LucideExternalLink, LucideImagePlus, LucideListOrdered, LucideMapPin, LucideMusic, LucidePencil, LucideRotateCcw, LucideSend, LucideTicket, LucideTicketPlus, LucideTrash2, LucideUsers, LucideWandSparkles } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import type { ArtistOption } from '@/domain/api';
 import {
@@ -26,7 +26,7 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
 /** Asistentul propune, organizatorul corectează, apoi planul se salvează ca ciornă. */
 @Component({
   selector: 'app-organizer-builder-page',
-  imports: [NgTemplateOutlet, LucideArrowUp, LucideCalendar, LucideCheck, LucideImagePlus, LucideMapPin, LucideRotateCcw, LucideTicketPlus, LucideUsers, LucideWandSparkles, RouterLink, SiteEditor],
+  imports: [NgTemplateOutlet, LucideArrowUp, LucideCalendar, LucideCheck, LucideExternalLink, LucideImagePlus, LucideListOrdered, LucideMapPin, LucideMusic, LucidePencil, LucideRotateCcw, LucideSend, LucideTicket, LucideTicketPlus, LucideTrash2, LucideUsers, LucideWandSparkles, RouterLink, SiteEditor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./organizer-builder-page.css', './organizer-builder-plan.css', './organizer-builder-edit.css'],
   template: `
@@ -48,22 +48,32 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
         <p class="status" role="status">{{ message() }}</p>
         <ul>
           @for (one of saved(); track one.id) {
-            <li>
-              <a class="eb-plan-link" routerLink="/organizator/constructor" [queryParams]="{ ciorna: one.id }">
-                <strong>{{ one.title }}</strong>
-                <span class="muted small">{{ i18n.fullDate(one.startDate) }}@if (one.city) { · {{ one.city }} } · {{ texts().panel.sets(one.sets) }}</span>
+            <li class="eb-draft">
+                <span class="eb-draft-icons">
+                  @if (one.sets > 1) { <a class="eb-icon" [routerLink]="['/organizator/program', one.id]" [attr.aria-label]="t.optimize" [title]="t.optimize"><svg lucideListOrdered aria-hidden="true"></svg></a> }
+                  @if (one.sets) { <a class="eb-icon" [routerLink]="['/organizator/public', one.id]" [attr.aria-label]="b.plansAudience" [title]="b.plansAudience"><svg lucideUsers aria-hidden="true"></svg></a> }
+                  <button class="eb-icon danger" type="button" [disabled]="busy()" [attr.aria-label]="b.deletePlan" [title]="b.deletePlan" (click)="removeDraft(one)"><svg lucideTrash2 aria-hidden="true"></svg></button>
+                </span>
+              <a class="eb-cover" routerLink="/organizator/constructor" [queryParams]="{ ciorna: one.id }" [attr.aria-label]="one.title">
+                @if (one.photo) { <img [src]="one.photo" alt="" loading="lazy" /> } @else { <span aria-hidden="true">{{ one.title.slice(0, 1) || '?' }}</span> }
+                <em [class.live]="one.published">{{ one.published ? pub().publish.published : pub().audience.draft }}</em>
               </a>
-              @if (one.published) { <em>{{ pub().publish.published }}</em> }
-              <div class="eb-plan-actions">
-                <a class="button primary" routerLink="/organizator/constructor" [queryParams]="{ ciorna: one.id }">{{ b.openPlan }}</a>
-                @if (one.sets > 1) { <a class="button" [routerLink]="['/organizator/program', one.id]">{{ t.optimize }}</a> }
-                @if (one.sets) { <a class="button" [routerLink]="['/organizator/public', one.id]">{{ b.plansAudience }}</a> }
+              <div class="eb-draft-body">
+                <a class="eb-draft-title" routerLink="/organizator/constructor" [queryParams]="{ ciorna: one.id }">{{ one.title || b.noName }}</a>
+                <ul class="eb-draft-meta">
+                  <li><svg lucideCalendar aria-hidden="true"></svg> {{ i18n.fullDate(one.startDate) }}</li>
+                  <li><svg lucideMapPin aria-hidden="true"></svg> {{ one.city || b.noCity }}@if (one.venue) { · {{ one.venue }} }</li>
+                  <li><svg lucideMusic aria-hidden="true"></svg> {{ texts().panel.sets(one.sets) }}</li>
+                  <li><svg lucideTicket aria-hidden="true"></svg> {{ b.fromPrice(i18n.count(one.price)) }}</li>
+                </ul>
+              </div>
+              <div class="eb-draft-foot">
+                <a class="button primary" routerLink="/organizator/constructor" [queryParams]="{ ciorna: one.id }"><svg lucidePencil aria-hidden="true"></svg> {{ b.openPlan }}</a>
                 @if (one.published) {
-                  <a class="button" [routerLink]="['/evenimente', one.published]">{{ pub().publish.page }}</a>
+                  <a class="button" [routerLink]="['/evenimente', one.published]"><svg lucideExternalLink aria-hidden="true"></svg> {{ b.viewPage }}</a>
                 } @else if (one.sets) {
-                  <button class="button" type="button" [disabled]="busy()" (click)="publishOne(one.id, one.title)">{{ pub().publish.publish }}</button>
+                  <button class="button ai" type="button" [disabled]="busy()" (click)="publishOne(one.id, one.title)"><svg lucideSend aria-hidden="true"></svg> {{ b.publishShort }}</button>
                 }
-                <button class="button danger" type="button" [disabled]="busy()" (click)="removeDraft(one)">{{ b.deletePlan }}</button>
               </div>
             </li>
           } @empty { <li class="eb-none muted">{{ b.plansEmpty }}</li> }
@@ -757,9 +767,13 @@ export class OrganizerBuilderPage {
       }
       this.dirty.set(false);
       this.message.set(t.builder.saved);
-      const { title, city, startDate, sets } = this.plan()!;
+      const { title, city, venue, startDate, sets, price } = this.plan()!;
+      const photo = this.photoUrl();
       const now = this.savedId()!;
-      this.saved.update((list) => [{ id: now, title, city, startDate, sets: sets.length }, ...list.filter((one) => one.id !== now)]);
+      this.saved.update((list) => [{
+        id: now, title, city, venue, startDate, sets: sets.length, price, ...(photo && { photo }),
+        ...(this.publishedSlug() && { published: this.publishedSlug()! }),
+      }, ...list.filter((one) => one.id !== now)]);
       // La reîncărcarea paginii se deschide ciorna, nu un plan gol.
       if (!id) void this.router.navigate([], { queryParams: { ciorna: this.savedId() }, replaceUrl: true });
     } catch (error) {

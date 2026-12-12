@@ -260,7 +260,7 @@ export interface OrganizerData {
   demo: boolean;
   events: OrganizerEvent[];
   /** published: adresa evenimentului public făcut din această ciornă. */
-  drafts: { id: string; title: string; city: string; startDate: string; sets: number; published?: string }[];
+  drafts: { id: string; title: string; city: string; venue: string; startDate: string; sets: number; price: number; photo?: string; published?: string }[];
 }
 
 /** Publicul potrivit pentru line-up-ul unei ciorne sau al unui eveniment. Numele artiștilor sunt deja puse. */

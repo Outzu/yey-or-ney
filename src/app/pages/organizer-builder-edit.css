@@ -21,15 +21,28 @@
 .eb-new { justify-self: start; margin-top: 14px; }
 .eb-plans h2 { margin: 0 0 12px; font-size: var(--text-lg); }
 .eb-plans h2 span { margin-left: 6px; padding: 2px 9px; border-radius: 999px; background: rgb(255 255 255 / 0.08); font-size: 13px; }
-.eb-plans ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
-.eb-plans li { display: grid; align-content: start; gap: 10px; min-width: 0; padding: 18px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 18px; }
-.eb-plans li.eb-none { grid-column: 1 / -1; }
-.eb-plan-link { display: grid; gap: 4px; min-width: 0; color: inherit; text-decoration: none; }
-.eb-plan-link strong { font-size: 18px; overflow-wrap: anywhere; }
-.eb-plans em { justify-self: start; padding: 2px 10px; border-radius: 999px; background: color-mix(in srgb, var(--color-go) 14%, transparent); color: var(--color-go); font-size: 12px; font-style: normal; font-weight: 700; }
-.eb-plan-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-.eb-plan-actions .button { padding: 7px 13px; font-size: 13px; }
-.button.danger { margin-left: auto; color: var(--color-danger); }
+.eb-plans > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
+.eb-none { grid-column: 1 / -1; padding: 28px; border: 1px dashed var(--color-line-strong); border-radius: 20px; text-align: center; }
+.eb-draft { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 22px; transition: border-color 0.15s, transform 0.15s; }
+.eb-draft:hover { border-color: var(--color-line-strong); transform: translateY(-2px); }
+.eb-cover { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; background: linear-gradient(135deg, color-mix(in srgb, var(--color-no) 38%, #101014), color-mix(in srgb, var(--color-go) 26%, #101014)); color: rgb(255 255 255 / 0.85); text-decoration: none; }
+.eb-cover img { width: 100%; height: 100%; object-fit: cover; }
+.eb-cover span { font: 800 56px / 1 var(--font-display); text-transform: uppercase; }
+.eb-cover em { position: absolute; top: 12px; left: 12px; padding: 4px 11px; border-radius: 999px; background: rgb(0 0 0 / 0.62); color: #fff; font-size: 12px; font-style: normal; font-weight: 700; backdrop-filter: blur(6px); }
+.eb-cover em.live { background: var(--color-go); color: #04140a; }
+.eb-draft-body { display: grid; gap: 12px; padding: 16px 18px 4px; }
+.eb-draft-title { color: inherit; font: 800 20px / 1.2 var(--font-display); letter-spacing: -0.01em; text-decoration: none; overflow-wrap: anywhere; }
+.eb-draft-meta { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; color: var(--color-text-muted); font-size: 14px; }
+.eb-draft-meta li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.eb-draft-meta svg { flex: none; width: 15px; height: 15px; }
+.eb-draft-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding: 14px 18px 18px; }
+.eb-draft-foot .button { flex: 1 1 auto; justify-content: center; display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; font-size: 13px; }
+.eb-draft-foot .button svg { width: 15px; height: 15px; }
+.eb-draft-icons { position: absolute; top: 8px; right: 8px; z-index: 1; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgb(0 0 0 / 0.62); backdrop-filter: blur(6px); }
+.eb-icon { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: none; color: rgb(255 255 255 / 0.85); cursor: pointer; }
+.eb-icon:hover { background: rgb(255 255 255 / 0.16); color: #fff; }
+.eb-icon.danger:hover { background: color-mix(in srgb, var(--color-danger) 26%, transparent); color: var(--color-danger); }
+.eb-icon svg { width: 17px; height: 17px; }
 .eb-modal { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; background: var(--color-bg); }
 .eb-top { flex: none; display: flex; align-items: center; gap: 14px; padding: 12px 20px; border-bottom: 1px solid var(--color-line); }
 .eb-top strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
