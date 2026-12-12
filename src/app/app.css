@@ -1,0 +1,28 @@
+header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  max-width: var(--page); margin-inline: auto; padding: var(--space-4);
+}
+main { display: block; max-width: var(--page); margin-inline: auto; padding: var(--space-4) var(--space-4) var(--space-8); }
+main:focus { outline: none; }
+.logo { font-family: var(--font-display); font-weight: 700; font-size: var(--text-lg); text-decoration: none; white-space: nowrap; }
+.yey { color: var(--color-go); }
+.ney { color: var(--color-no); }
+.controls { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); transition: opacity var(--ease); }
+.controls[aria-busy="true"] { opacity: 0.6; }
+label { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--color-text-muted); }
+select {
+  min-height: var(--tap); padding-inline: var(--space-3);
+  background: var(--color-surface-raised); color: var(--color-text);
+  border: 1px solid var(--color-line); border-radius: var(--radius-sm);
+}
+.skip { position: absolute; left: -999rem; }
+.skip:focus {
+  left: var(--space-4); top: var(--space-2); z-index: 1000;
+  padding: var(--space-2) var(--space-4); background: var(--color-text); color: var(--color-bg);
+}
+/* Pe telefon etichetele rămân doar pentru cititoarele de ecran. */
+@media (max-width: 40rem) {
+  .controls { flex-wrap: nowrap; gap: var(--space-2); }
+  label span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

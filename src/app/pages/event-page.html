@@ -1,0 +1,90 @@
+@let t = i18n.t().event;
+@if (event(); as e) {
+  <a class="back" routerLink="/"><svg lucideArrowLeft [size]="18" aria-hidden="true"></svg> {{ t.back }}</a>
+
+  <section class="hero">
+    <app-poster [slug]="e.slug" [title]="e.title" [city]="e.city" />
+    <div class="summary">
+      <h1>{{ e.title }}</h1>
+      <div class="score">
+        <app-score-ring [score]="e.score" [verdict]="e.verdict" [large]="true" />
+        <div>
+          <app-verdict-badge [verdict]="e.verdict" />
+          <p>{{ i18n.reason(e.reason) }}</p>
+        </div>
+      </div>
+      <ul class="facts">
+        <li><svg lucideCalendarDays [size]="20" aria-hidden="true"></svg> {{ i18n.dates(e.startDate, e.endDate) }}</li>
+        <li><svg lucideMapPin [size]="20" aria-hidden="true"></svg> {{ e.venue }}, {{ e.city }}</li>
+        <li><svg lucideTicket [size]="20" aria-hidden="true"></svg> {{ i18n.price(e.price) }}</li>
+      </ul>
+      <div class="actions">
+        <a class="primary" [href]="'/api/events/' + e.slug + '/calendar.ics'" download>
+          <svg lucideCalendarPlus [size]="20" aria-hidden="true"></svg> {{ t.addToCalendar }}
+        </a>
+        @if (e.website) {
+          <a class="secondary" [href]="e.website" target="_blank" rel="noopener noreferrer">
+            <svg lucideExternalLink [size]="20" aria-hidden="true"></svg> {{ t.officialSite }}
+          </a>
+        }
+      </div>
+      <p class="note">
+        @if (e.fictional) { {{ t.fictionalNote }} } @else if (e.checkedAt) { {{ t.partial(i18n.fullDate(e.checkedAt)) }} }
+      </p>
+    </div>
+  </section>
+
+  <div class="columns">
+    <section aria-labelledby="program">
+      <h2 id="program">{{ t.planTitle }}</h2>
+      <p class="hint">{{ e.schedule.length === 0 ? t.noTimes : e.plan.length === 0 ? t.planEmpty : t.planNote }}</p>
+      @for (day of e.plan; track day.day) {
+        <h3>{{ i18n.day(day.day) }}</h3>
+        <ol>
+          @for (set of day.sets; track set.key) {
+            <li appSetRow [artist]="set.artist" [score]="set.score" [verdict]="set.verdict" [time]="time(set)">{{ set.stage }}</li>
+          }
+        </ol>
+      }
+      @if (e.missed.length > 0) {
+        <h3>{{ t.missed }}</h3>
+        <ul>
+          @for (set of e.missed; track set.key) {
+            <li appSetRow [artist]="set.artist" [score]="set.score" [verdict]="set.verdict" [time]="time(set)">{{ t.clash(set.clashesWith ?? '') }}</li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section aria-labelledby="artisti">
+      @if (e.schedule.length > 0) {
+        <h2 id="artisti">{{ t.fullSchedule }}</h2>
+        @for (day of e.schedule; track day.day) {
+          <h3>{{ i18n.day(day.day) }}</h3>
+          <ol>
+            @for (set of day.sets; track set.key) {
+              <li appSetRow [artist]="set.artist" [score]="set.score" [verdict]="set.verdict" [time]="time(set)">
+                <span>{{ set.stage }}</span>
+                @if (set.inPlan) {
+                  <span class="in-plan"><svg lucideCheck [size]="14" aria-hidden="true"></svg> {{ t.inPlan }}</span>
+                }
+              </li>
+            }
+          </ol>
+        }
+      } @else {
+        <h2 id="artisti">{{ t.lineup }}</h2>
+        <ul class="lineup">
+          @for (artist of e.artists; track artist.name) {
+            <li appSetRow [artist]="artist.name" [score]="artist.score" [verdict]="artist.verdict">
+              <span>{{ i18n.reason(artist.reason) }}</span>
+              @if (artist.day) { <span>{{ i18n.day(artist.day) }}</span> }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+} @else {
+  <app-not-found />
+}

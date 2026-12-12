@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import type { EventCardData, EventDetailsData, SessionData } from '@/domain/api';
+import { handleGet } from '@/server/api';
+
+const get = async <T>(path: string, cookies = '') => {
+  const result = await handleGet(path, cookies);
+  return (result.status === 200 ? result.body : undefined) as T;
+};
+
+describe('/api', () => {
+  it('pornește în română și acceptă doar valori cunoscute din cookie', async () => {
+    expect((await get<SessionData>('/api/session')).locale).toBe('ro');
+    expect((await get<SessionData>('/api/session', 'demo-fan=denis; locale=en'))).toMatchObject({
+      locale: 'en', fan: { id: 'denis' },
+    });
+    expect((await get<SessionData>('/api/session', 'locale=xx; demo-fan=__proto__'))).toMatchObject({
+      locale: 'ro', fan: { id: 'ilinca' },
+    });
+  });
+
+  it('nu trimite browserului gusturile brute ale fanilor', async () => {
+    expect(JSON.stringify(await get('/api/session'))).not.toContain('taste');
+  });
+
+  it('ordonează evenimentele după scor', async () => {
+    const scores = (await get<EventCardData[]>('/api/for-you', 'demo-fan=denis')).map((e) => e.score);
+    expect(scores).toEqual([...scores].sort((a, b) => b - a));
+  });
+
+  it('dă detaliile unui eveniment și 404 pentru unul necunoscut', async () => {
+    const event = await get<EventDetailsData>('/api/events/neon-pe-bega', 'demo-fan=denis');
+    expect(event.schedule).toHaveLength(2);
+    expect(event.plan.flatMap((d) => d.sets).every((s) => s.inPlan)).toBe(true);
+    expect(await handleGet('/api/events/nu-exista', '')).toEqual({ status: 404 });
+    expect(await handleGet('/api/altceva', '')).toEqual({ status: 404 });
+  });
+});

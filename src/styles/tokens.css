@@ -1,0 +1,61 @@
+/*
+ * Singura sursă pentru culori, spații, fonturi și raze.
+ * Componentele folosesc doar var(--…), niciodată culori brute.
+ */
+@layer tokens {
+  :root {
+    color-scheme: dark;
+
+    /* Suprafețe */
+    --color-bg: #000;
+    --color-surface: #0e0d12;
+    --color-surface-raised: #1a1822;
+    --color-line: #2d2a38;
+
+    /* Text */
+    --color-text: #f5f3fa;
+    --color-text-muted: #a9a4b8;
+    --color-on-neon: #050308;
+
+    /* Verdict: verde = GO, galben-ambră = MAYBE, mov = NO. Doar pentru verdict. */
+    --color-go: #2bff88;
+    --color-maybe: #ffb81f;
+    --color-no: #b678ff;
+
+    /* Afișe generate, separate de culorile de verdict */
+    --poster-1: #ff3d7f;
+    --poster-2: #26d9ff;
+    --poster-3: #ff6a3d;
+    --poster-4: #5a7bff;
+    --poster-shade: linear-gradient(to bottom, rgb(0 0 0 / 0.75), rgb(0 0 0 / 0.1) 75%);
+
+    /* Spații */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.5rem;
+    --space-6: 2rem;
+    --space-7: 3rem;
+    --space-8: 4.5rem;
+
+    /* Tipografie (fonturile sunt găzduite de noi, din @fontsource) */
+    --font-display: "Unbounded Variable", system-ui, sans-serif;
+    --font-body: "Figtree Variable", system-ui, sans-serif;
+    --text-sm: 0.875rem;
+    --text-md: 1rem;
+    --text-lg: 1.25rem;
+    --text-xl: 1.625rem;
+    --text-hero: clamp(2rem, 1.2rem + 3.6vw, 4rem);
+
+    /* Forme */
+    --radius-sm: 0.5rem;
+    --radius-md: 1rem;
+    --radius-pill: 999px;
+    --tap: 2.75rem;
+    --page: 75rem;
+
+    /* Mișcare */
+    --ease: 160ms ease-out;
+  }
+}
