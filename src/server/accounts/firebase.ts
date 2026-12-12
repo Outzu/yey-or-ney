@@ -1,6 +1,7 @@
-import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
+import { applicationDefault, cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, initializeFirestore, type Firestore } from 'firebase-admin/firestore';
+import { env } from '../env';
 import { SESSION_MS } from './service';
 import type { AuthGateway, Provider, UserChanges, UserRecord, UserStore } from './types';
 
@@ -10,7 +11,14 @@ const SIGNED_OUT = new Set([
   'auth/argument-error', 'auth/user-not-found', 'auth/user-disabled',
 ]);
 
-const app = () => getApps()[0] ?? initializeApp({ credential: applicationDefault() });
+/**
+ * Cu cheia din fișier, sesiunile se semnează local. Fără fișier (App Hosting), semnarea trece prin
+ * IAM Service Account Credentials API, care trebuie activat în proiect.
+ */
+const credential = () =>
+  env.serviceAccountFile ? cert(env.serviceAccountFile) : applicationDefault();
+
+const app = () => getApps()[0] ?? initializeApp({ credential: credential() });
 
 export class FirestoreUserStore implements UserStore {
   private readonly db: Firestore = initializeFirestore(app(), { preferRest: true });

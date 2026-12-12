@@ -22,6 +22,10 @@ describe('/api', () => {
     expect(JSON.stringify(await get('/api/session'))).not.toContain('taste');
   });
 
+  it('răspunde null, nu eroare, când un vizitator cere contul', async () => {
+    expect(await handleGet('/api/account', '')).toEqual({ status: 200, body: null });
+  });
+
   it('ordonează evenimentele după scor', async () => {
     const scores = (await get<EventCardData[]>('/api/for-you', 'demo-fan=denis')).map((e) => e.score);
     expect(scores).toEqual([...scores].sort((a, b) => b - a));

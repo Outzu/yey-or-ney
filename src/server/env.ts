@@ -14,6 +14,7 @@ export const env = {
   /** Originea publică. Spotify nu acceptă „localhost”, doar 127.0.0.1. */
   publicUrl: new URL(read('PUBLIC_URL') ?? 'http://127.0.0.1:4000'),
   firebaseWebApiKey: read('FIREBASE_WEB_API_KEY'),
+  serviceAccountFile: read('GOOGLE_APPLICATION_CREDENTIALS'),
   google: pair(read('GOOGLE_CLIENT_ID'), read('GOOGLE_CLIENT_SECRET')),
   spotify: pair(read('SPOTIFY_CLIENT_ID'), read('SPOTIFY_CLIENT_SECRET')),
   /** Conturi în memorie, fără parolă, ca proiectul să poată fi încercat fără Firebase. */

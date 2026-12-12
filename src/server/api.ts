@@ -7,9 +7,9 @@ import { env } from './env';
 import { getEventDetails, getForYou, searchEvents } from './events';
 import { COOKIES, listFans, readCookie, readPreferences } from './preferences';
 
-export type ApiResult = { status: 200; body: object } | { status: 401 | 404 };
+export type ApiResult = { status: 200; body: object | null } | { status: 404 };
 
-const ok = (body: object): ApiResult => ({ status: 200, body });
+const ok = (body: object | null): ApiResult => ({ status: 200, body });
 const NOT_FOUND: ApiResult = { status: 404 };
 
 export async function currentUser(cookieHeader: string): Promise<UserRecord | undefined> {
@@ -91,7 +91,7 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
       signInOptions: signInOptions(),
     } satisfies SessionData);
   }
-  if (pathname === '/api/account') return user ? ok(await toAccount(user, cookieHeader)) : { status: 401 };
+  if (pathname === '/api/account') return ok(user ? await toAccount(user, cookieHeader) : null);
   if (pathname === '/api/for-you') return ok(await getForYou(taste));
   if (pathname === '/api/events') {
     return ok(await searchEvents(taste, searchParams.get('q') ?? ''));

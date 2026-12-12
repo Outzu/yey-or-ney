@@ -18,13 +18,13 @@ import { NotFound } from './pages/not-found';
 import { PrivacyPage } from './pages/privacy-page';
 import { ProfilePage } from './pages/profile-page';
 
-/** null când resursa lipsește sau cere autentificare; restul erorilor rămân erori. */
+/** null când resursa lipsește; restul erorilor rămân erori. */
 const getOrNull = <T>(url: string) =>
   inject(HttpClient)
     .get<T>(url)
     .pipe(
       catchError((error: HttpErrorResponse) =>
-        error.status === 404 || error.status === 401 ? of(null) : throwError(() => error),
+        error.status === 404 ? of(null) : throwError(() => error),
       ),
     );
 
@@ -39,7 +39,8 @@ const allEvents: ResolveFn<EventCardData[]> = (route) =>
 const artists: ResolveFn<ArtistOption[]> = () =>
   inject(HttpClient).get<ArtistOption[]>('/api/artists');
 
-const account: ResolveFn<AccountData | null> = () => getOrNull<AccountData>('/api/account');
+const account: ResolveFn<AccountData | null> = () =>
+  inject(HttpClient).get<AccountData | null>('/api/account');
 
 const eventDetails: ResolveFn<EventDetailsData | null> = (route) =>
   getOrNull<EventDetailsData>(`/api/events/${encodeURIComponent(route.params['slug'])}`);
