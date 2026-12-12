@@ -61,13 +61,14 @@ import { PublicGroupCard } from '../ui/public-group-card';
                   <span class="icon">@if (group.photo; as photo) { <img [src]="photo" alt="" /> } @else { <svg lucideUsers [size]="28" aria-hidden="true"></svg> }</span>
                   <span class="text">
                     <strong>{{ group.name }}</strong>
-                    <small>{{ t.members(group.members) }}@if (group.isOwner) { · <svg lucideCrown [size]="13" aria-hidden="true"></svg> {{ t.owner }} }</small>
-                    <span class="faces">
-                      @for (face of group.faces; track $index) { <app-artist-face [artist]="face" /> }
-                      <em [class.open]="group.isPublic">{{ group.isPublic ? t.public : t.private }}</em>
-                    </span>
+                    <small>{{ t.members(group.members) }}</small>
                   </span>
-                  <svg class="chevron" lucideChevronRight [size]="18" aria-hidden="true"></svg>
+                  <em class="kind" [class.open]="group.isPublic">{{ group.isPublic ? t.public : t.private }}</em>
+                  <span class="foot">
+                    <span class="faces">@for (face of group.faces; track $index) { <app-artist-face [artist]="face" /> }</span>
+                    @if (group.isOwner) { <span class="mine"><svg lucideCrown [size]="13" aria-hidden="true"></svg> {{ t.owner }}</span> }
+                    <svg class="chevron" lucideChevronRight [size]="18" aria-hidden="true"></svg>
+                  </span>
                 </a>
               </li>
             }
@@ -121,23 +122,27 @@ import { PublicGroupCard } from '../ui/public-group-card';
     .join .field { flex-basis: 6rem; }
     .code { text-transform: uppercase; letter-spacing: 0.15em; font-family: var(--font-display); }
     .groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--space-3); }
-    .groups a { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); text-decoration: none; transition: border-color var(--ease); }
+    /* Toate cardurile au aceleași trei zone: poza cu numele, eticheta în colț și rândul de jos cu membrii. */
+    .groups li { display: grid; }
+    .groups a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto 1fr; align-items: center; gap: var(--space-3) var(--space-3); padding: var(--space-4); text-decoration: none; transition: border-color var(--ease); }
     .groups a:hover { border-color: var(--color-go); }
     .icon { display: grid; place-items: center; width: 4rem; height: 4rem; flex: none; border-radius: 50%; background: color-mix(in srgb, var(--color-go) 14%, transparent); color: var(--color-go); }
     .icon img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
     .text { display: grid; gap: 2px; min-width: 0; flex: 1; }
-    .text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .text strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.2; overflow-wrap: anywhere; }
     .text small { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; color: var(--color-text-muted); }
     fieldset { display: flex; margin: 0; padding: 3px; border: 1px solid var(--color-line); border-radius: var(--radius-md); }
     fieldset label { position: relative; display: flex; align-items: center; gap: 6px; padding: 0 var(--space-3); border-radius: var(--radius-sm); font-size: var(--text-sm); font-weight: 600; color: var(--color-text-muted); cursor: pointer; }
     fieldset input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
     fieldset label:has(:checked) { background: var(--color-surface-active); color: var(--color-go); }
     fieldset label:has(:focus-visible) { outline: 2px solid var(--color-go); outline-offset: 2px; }
-    .faces { display: flex; align-items: center; margin-top: 6px; }
+    .foot { grid-column: 1 / -1; align-self: end; display: flex; align-items: center; gap: var(--space-3); min-height: 2rem; padding-top: var(--space-3); border-top: 1px dashed var(--color-line); }
+    .faces { display: flex; align-items: center; padding-right: 8px; }
+    .mine { display: inline-flex; align-items: center; gap: 5px; font-size: var(--text-xs); color: var(--color-text-muted); }
+    .kind { align-self: start; padding: 3px 10px; border-radius: var(--radius-pill); background: rgb(255 255 255 / 0.06); font-size: var(--text-xs); color: var(--color-text-muted); }
+    .kind.open { background: color-mix(in srgb, var(--color-go) 14%, transparent); color: var(--color-go); }
     .faces app-artist-face { width: 1.75rem; margin-right: -8px; border: 2px solid var(--color-surface); border-radius: 50%; font-size: var(--text-xs); }
     em { font-style: normal; font-weight: 650; color: var(--color-no); }
-    .faces em { margin-left: 18px; font-size: var(--text-xs); color: var(--color-text-muted); }
-    .faces em.open { color: var(--color-go); }
     .with-icon { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-1); }
     .with-icon svg { color: var(--color-go); }
     .public { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); margin-top: var(--space-4); }
@@ -150,7 +155,7 @@ import { PublicGroupCard } from '../ui/public-group-card';
       form:not(.join) .button { flex: 1; }
       fieldset { min-height: var(--tap); }
     }
-    .chevron { color: var(--color-text-muted); }
+    .chevron { margin-left: auto; color: var(--color-text-muted); }
     .visitor { display: grid; justify-items: start; gap: var(--space-4); }
     .visitor h2 { margin-bottom: var(--space-1); }
   `,
