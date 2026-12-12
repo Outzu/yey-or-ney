@@ -175,7 +175,7 @@ export const ro = {
       },
       {
         title: 'Bilete',
-        text: 'La o comandă păstrăm numele, e-mailul, telefonul dacă îl dai, biletele și acordurile. Dacă plătești cu cardul, datele cardului ajung direct la Stripe, nu la noi. Datele de contact ale comenzilor neplătite se șterg la expirare, iar cele ale comenzilor plătite când îți ștergi contul.',
+        text: 'La o comandă păstrăm numele, e-mailul, telefonul, țara, orașul și județul, biletele și acordurile. Dacă accepți termenii de vânzare, datele de contact pot ajunge la organizator. Fără cont, un cookie leagă comenzile de acest browser timp de 30 de zile. Dacă plătești cu cardul, datele cardului ajung direct la Stripe, nu la noi. Datele de contact ale comenzilor neplătite se șterg la expirare, iar cele ale comenzilor plătite când îți ștergi contul. Comenzile plătite fără cont nu au încă o ștergere automată.',
         links: [{ label: 'Politica de confidențialitate Stripe', href: 'https://stripe.com/privacy' }],
       },
       {

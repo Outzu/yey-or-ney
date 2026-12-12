@@ -1,14 +1,9 @@
+import type { Contact } from '@/domain/contact';
 import type { Items, SaleState, Totals } from '@/domain/sales';
-
-export interface Contact {
-  name: string;
-  email: string;
-  phone: string;
-}
 
 export interface Order extends Totals {
   id: string;
-  /** Gol după ce cumpărătorul și-a șters contul. */
+  /** Contul sau, la cumpărătorii fără cont, codul vizitatorului. Gol după ce cumpărătorul și-a șters contul. */
   userId: string;
   slug: string;
   items: Items;
@@ -20,7 +15,7 @@ export interface Order extends Totals {
   until: number;
   contact?: Contact;
   /** Când au fost acceptate condițiile și dacă vrea noutăți de la organizator. */
-  consents?: { terms: number; news: boolean };
+  consents?: { terms: number; noRefund: number; news: boolean };
   payment?: { kind: 'demo' } | { kind: 'stripe'; session: string; url: string };
   paidAt?: number;
   tickets?: { type: string; code: string }[];

@@ -41,6 +41,8 @@ export interface PendingOAuth {
   verifier: string;
   /** Codul grupului din invitație, ca după autentificare să ajungă înapoi la ea. */
   invite?: string;
+  /** Comanda la care revine după autentificare. */
+  order?: string;
 }
 
 export const callbackUrl = (provider: Provider) =>

@@ -62,6 +62,8 @@ export class AccountPage {
   readonly eroare = input<string>();
   /** Codul grupului din invitație; după autentificare, utilizatorul revine la ea. */
   readonly cod = input<string>();
+  /** Comanda începută fără cont, la care revine după autentificare. */
+  readonly comanda = input<string>();
 
   protected readonly i18n = inject(I18n);
   protected readonly session = inject(Session);
@@ -87,7 +89,9 @@ export class AccountPage {
 
   protected startUrl(option: SignInOption) {
     const code = this.invite();
-    return `/api/auth/${option}/start${code ? `?cod=${code}` : ''}`;
+    const order = this.comanda();
+    const back = order ? `?comanda=${encodeURIComponent(order)}` : code ? `?cod=${code}` : '';
+    return `/api/auth/${option}/start${back}`;
   }
 
   protected async signInLocally() {
@@ -96,6 +100,8 @@ export class AccountPage {
     try {
       await firstValueFrom(this.http.post('/api/auth/local', {}));
       await this.session.load();
+      const order = this.comanda();
+      if (order) return void (await this.router.navigate(['/comanda', order]));
       const code = this.invite();
       await this.router.navigateByUrl(code ? `/grupuri/intra/${code}?gusturi=1` : '/?gusturi=1');
     } catch {

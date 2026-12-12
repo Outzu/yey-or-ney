@@ -19,7 +19,6 @@ import type { SaleData } from '@/domain/api';
 import type { Admission } from '@/domain/sales';
 import { I18n } from '../core/i18n';
 import { shopTexts } from '../core/shop-texts';
-import { Session } from '../core/session';
 import { NotFound } from './not-found';
 
 const ASK_EVERY = 2500;
@@ -93,13 +92,8 @@ const ASK_EVERY = 2500;
                 <p class="sum"><span>{{ t.tickets }}</span> <b>{{ i18n.money(subtotal()) }}</b></p>
               </div>
               @if (error(); as code) { <p class="error" role="alert">{{ t.errors[code] ?? t.errors['failed'] }}</p> }
-              @if (session.current().user) {
                 <button class="button primary" type="button" [disabled]="busy() || !ready() || quantity() === 0" (click)="reserve()">{{ t.reserve }}</button>
                 <p class="muted small">{{ t.holdNote }}</p>
-              } @else {
-                <a class="button primary" routerLink="/cont">{{ i18n.t().nav.signIn }}</a>
-                <p class="muted small">{{ t.signIn }}</p>
-              }
             </aside>
           </div>
         </section>
@@ -115,7 +109,6 @@ export class ShopPage {
 
   protected readonly i18n = inject(I18n);
   protected readonly texts = shopTexts();
-  protected readonly session = inject(Session);
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
 
@@ -153,7 +146,7 @@ export class ShopPage {
       if (sale) title.setTitle(`${this.texts().shop.title}: ${sale.event.title} · Yey or Ney`);
     });
     afterNextRender(() => {
-      if (this.sale()?.waitingRoom && this.session.current().user) void this.ask();
+      if (this.sale()?.waitingRoom) void this.ask();
     });
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
   }

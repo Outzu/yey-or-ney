@@ -1,3 +1,4 @@
+import type { Contact } from './contact';
 import type { Reason, Verdict } from './matching';
 import type { Genre, Price } from './types';
 
@@ -164,14 +165,16 @@ export interface OrderData {
   status: 'open' | 'paying' | 'paid' | 'closed';
   /** Milisecunde până se eliberează locurile. */
   remaining: number;
-  lines: { name: Translated; price: number; quantity: number }[];
+  lines: { type: string; name: Translated; price: number; quantity: number }[];
   promo: string;
   subtotal: number;
   discount: number;
+  /** Comisionul platformei. */
+  fee: number;
   total: number;
-  methods: ('stripe' | 'demo')[];
+  payWith: 'stripe' | 'demo';
   method: 'stripe' | 'demo' | null;
-  contact: { name: string; email: string; phone: string } | null;
+  contact: Contact | null;
   payUrl: string | null;
   tickets: { name: Translated; code: string; qr: { size: number; path: string } }[];
 }

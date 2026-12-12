@@ -53,6 +53,8 @@ export interface SaleState {
 
 export const HOLD_MS = 10 * 60 * 1000;
 export const MAX_TICKETS = 6;
+/** Comisionul platformei, o dată pe comandă. Reducerile nu îl ating, iar organizatorul nu îl primește. */
+export const SERVICE_FEE = 100;
 /** Cine închide pagina își pierde locul la rând după un minut. */
 const WAITING_MS = 60 * 1000;
 const DEMO = 'demo-';
@@ -147,6 +149,17 @@ export function reserve(
   return hold;
 }
 
+/** Scoate un bilet dintr-o rezervare neplătită. Ultimul nu se scoate așa: comanda se anulează. */
+export function removeTicket(state: SaleState, orderId: string, typeId: string): void {
+  const hold = state.holds[orderId];
+  if (!hold || hold.locked) throw new SaleError('expired');
+  const count = Object.hasOwn(hold.items, typeId) ? hold.items[typeId]! : 0;
+  const total = Object.values(hold.items).reduce((sum, quantity) => sum + quantity, 0);
+  if (count < 1 || total < 2) throw new SaleError('bad-items');
+  hold.items = { ...hold.items, [typeId]: count - 1 };
+  if (count === 1) delete hold.items[typeId];
+}
+
 export const cleanPromo = (code: string) => code.trim().toUpperCase();
 
 /** Codul se rezervă odată cu locurile, deci nu poate fi folosit de mai multe ori decât permite. */
@@ -179,6 +192,7 @@ export function settle(state: SaleState, orderId: string): boolean {
 export interface Totals {
   subtotal: number;
   discount: number;
+  fee: number;
   total: number;
 }
 
@@ -187,5 +201,6 @@ export function totals(sale: Sale, items: Items, promoCode?: string): Totals {
   const promo = promoCode ? sale.promos[promoCode] : undefined;
   const wanted = (promo?.amount ?? 0) + Math.round((subtotal * (promo?.percent ?? 0)) / 100);
   const discount = Math.min(subtotal, wanted);
-  return { subtotal, discount, total: subtotal - discount };
+  const fee = subtotal > 0 ? SERVICE_FEE : 0;
+  return { subtotal, discount, fee, total: subtotal - discount + fee };
 }

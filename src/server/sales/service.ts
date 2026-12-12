@@ -6,12 +6,14 @@ import {
   type Items,
   applyPromo,
   enter,
+  removeTicket,
   reserve,
   settle,
   sweep,
   totals,
 } from '@/domain/sales';
-import type { Contact, Order, PaymentGateway, SalesStore } from './types';
+import type { Contact } from '@/domain/contact';
+import type { Order, PaymentGateway, SalesStore } from './types';
 
 export type PaymentMethod = 'stripe' | 'demo';
 
@@ -83,6 +85,32 @@ export class Sales {
     });
   }
 
+  /** Scoate un bilet; fără niciun bilet rămas, comanda se închide. */
+  async remove(id: string, userId: string, type: string): Promise<void> {
+    const known = await this.store.order(id);
+    const count = Object.values(known?.items ?? {}).reduce((sum, quantity) => sum + quantity, 0);
+    if (known && count === 1 && known.items[type]) return this.cancel(id, userId);
+    await this.change(id, userId, (state, order) => {
+      removeTicket(state, id, type);
+      const { items } = state.holds[id]!;
+      return { ...order, items, ...totals(saleOf(order.slug), items, order.promo) };
+    });
+  }
+
+  /** Mută comenzile vizitatorului în contul cu care tocmai s-a autentificat. */
+  async adopt(guestId: string, userId: string, orderId?: string): Promise<void> {
+    const one = orderId ? await this.store.order(orderId) : undefined;
+    for (const { id, slug } of orderId ? (one ? [one] : []) : await this.store.byUser(guestId)) {
+      if (one && one.userId !== guestId) continue;
+      await this.store.transact(slug, id, (state, order) => {
+        if (order?.userId !== guestId) return { result: undefined };
+        const hold = state.holds[id];
+        if (hold) hold.userId = userId;
+        return { result: undefined, order: { ...order, userId } };
+      });
+    }
+  }
+
   /** Pornește plata și întoarce adresa la care continuă cumpărătorul. */
   async pay(
     id: string,
@@ -96,7 +124,7 @@ export class Sales {
     const ready = await this.change(id, userId, (_state, order) => ({
       ...order,
       contact,
-      consents: { terms: this.now(), news },
+      consents: { terms: this.now(), noRefund: this.now(), news },
       ...(method === 'demo' && { payment: { kind: 'demo' as const } }),
     }));
     if (method === 'demo') return `/comanda/${id}/plata`;

@@ -7,6 +7,8 @@ export const COOKIES = {
   fan: 'demo-fan',
   session: 'session',
   oauth: 'oauth',
+  /** Cumpărătorul fără cont. */
+  guest: 'guest',
   /** „spotify_youtube.korn.metallica”: sursele, apoi artiștii găsiți. */
   found: 'found',
 } as const;

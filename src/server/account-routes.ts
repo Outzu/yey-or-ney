@@ -16,7 +16,7 @@ import { sales } from './sales';
 import { readSpotifyArtists } from './spotify';
 import { readYouTubeArtists } from './youtube';
 
-const cookie: CookieOptions = {
+export const cookie: CookieOptions = {
   httpOnly: true,
   sameSite: 'lax',
   secure: env.production,
@@ -30,8 +30,11 @@ const READERS: Record<MusicSource, (accessToken: string) => Promise<string[]>> =
   youtube: readYouTubeArtists,
 };
 
-const cookiesOf = (req: Request) => req.headers.cookie ?? '';
+export const cookiesOf = (req: Request) => req.headers.cookie ?? '';
 const parseProvider = (value: unknown) => PROVIDERS.find((provider) => provider === value);
+
+const parseOrder = (value: unknown) =>
+  typeof value === 'string' && /^[a-f0-9]{24}$/.test(value) ? value : undefined;
 
 function beginOAuth(service: OAuthService, req: Request, res: Response) {
   // Cookie-urile țin de host, deci pornim mereu de pe adresa pe care revine serviciul.
@@ -42,6 +45,8 @@ function beginOAuth(service: OAuthService, req: Request, res: Response) {
   const { url, pending } = startOAuth(service);
   const invite = typeof req.query['cod'] === 'string' && normalizeCode(req.query['cod']);
   if (invite) pending.invite = invite;
+  const order = parseOrder(req.query['comanda']);
+  if (order) pending.order = order;
   res.cookie(COOKIES.oauth, Buffer.from(JSON.stringify(pending)).toString('base64url'), {
     ...cookie,
     maxAge: TEN_MINUTES,
@@ -148,6 +153,9 @@ accountRoutes.get('/auth/:provider/callback', async (req, res) => {
     if ('error' in result) return await fail('alt-cont');
     if (user) return res.redirect('/setari');
     await startSession(res, result.userId);
+    // Comanda are cronometru, deci chestionarul așteaptă.
+    const order = parseOrder(pending.order);
+    if (order) return res.redirect(`/comanda/${order}`);
     const ask = await accounts()!.needsTaste(result.userId);
     // Cu invitație, revine la ea (chestionarul se deschide peste); intră în grup abia când apasă butonul.
     const invite = pending.invite && normalizeCode(pending.invite);

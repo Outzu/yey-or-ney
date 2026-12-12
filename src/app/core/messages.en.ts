@@ -171,7 +171,7 @@ export const en: Messages = {
       },
       {
         title: 'Tickets',
-        text: 'For an order we keep your name, email, phone if you give it, your tickets and consents. If you pay by card, the card details go straight to Stripe, not to us. Contact details of unpaid orders are deleted when they expire, and those of paid orders when you delete your account.',
+        text: 'For an order we keep your name, email, phone, country, city and county, your tickets and consents. If you accept the terms of sale, your contact details may be passed on to the organiser. Without an account, a cookie links your orders to this browser for 30 days. If you pay by card, the card details go straight to Stripe, not to us. Contact details of unpaid orders are deleted when they expire, and those of paid orders when you delete your account. Orders paid without an account are not deleted automatically yet.',
         links: [{ label: 'Stripe Privacy Policy', href: 'https://stripe.com/privacy' }],
       },
       {

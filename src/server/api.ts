@@ -19,6 +19,7 @@ import { findEvent, getArtists } from './catalog';
 import { env } from './env';
 import { getEventDetails, getForYou, searchEvents } from './events';
 import { sales } from './sales';
+import { buyerOf } from './sales/buyer';
 import { orderData, saleData, salesReports } from './sales/views';
 import { groups } from './groups';
 import { influencerSummary, influencerView } from './groups/public';
@@ -185,13 +186,17 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
     return data ? ok(data) : NOT_FOUND;
   }
   if (pathname === '/api/tickets') {
-    if (!user || !shop) return ok(null);
-    const orders = await shop.tickets(user.id);
+    const buyer = shop && (await buyerOf(shop, user, cookieHeader));
+    if (!shop || !buyer) return ok(null);
+    const orders = await shop.tickets(buyer);
+    // Fără cont și fără bilete: pagina propune autentificarea.
+    if (!user && orders.length === 0) return ok(null);
     return ok(await Promise.all(orders.map((order) => orderData(shop, order))));
   }
   const orderId = /^\/api\/orders\/([a-f0-9]+)$/.exec(pathname)?.[1];
   if (orderId) {
-    const order = user && (await shop?.order(orderId, user.id));
+    const buyer = shop && (await buyerOf(shop, user, cookieHeader, orderId));
+    const order = buyer && (await shop.order(orderId, buyer));
     return order ? ok(await orderData(shop!, order)) : NOT_FOUND;
   }
   // Conturile de organizator vin la Pasul 7; până atunci se văd doar totaluri de la evenimente inventate.

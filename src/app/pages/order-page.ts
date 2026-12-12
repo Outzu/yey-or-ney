@@ -14,10 +14,12 @@ import {
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
-import { LucideClock } from '@lucide/angular';
+import { LucideArrowLeft, LucideArrowRight, LucideClock, LucideLock, LucideX } from '@lucide/angular';
 import { type Observable, firstValueFrom } from 'rxjs';
 import type { OrderData } from '@/domain/api';
+import { COUNTIES, COUNTRIES } from '@/domain/contact';
 import { I18n } from '../core/i18n';
+import { Session } from '../core/session';
 import { shopTexts } from '../core/shop-texts';
 import { TicketStub } from '../ui/ticket-stub';
 import { NotFound } from './not-found';
@@ -25,7 +27,7 @@ import { NotFound } from './not-found';
 /** Comanda: rezervarea cu cronometru, datele de contact și plata, apoi biletele. */
 @Component({
   selector: 'app-order-page',
-  imports: [LucideClock, NotFound, RouterLink, TicketStub],
+  imports: [LucideArrowLeft, LucideArrowRight, LucideClock, LucideLock, LucideX, NotFound, RouterLink, TicketStub],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './order-page.css',
   templateUrl: './order-page.html',
@@ -38,6 +40,17 @@ export class OrderPage {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
+
+  private readonly session = inject(Session);
+  protected readonly user = computed(() => this.session.current().user);
+
+  protected readonly countries = COUNTRIES;
+  protected readonly counties = COUNTIES;
+  protected readonly countryNames = computed(() => new Intl.DisplayNames(this.i18n.locale(), { type: 'region' }));
+  /** Câte un rând pentru fiecare bilet, ca să poată fi scos separat. */
+  protected readonly tickets = computed(() =>
+    (this.order()?.lines ?? []).flatMap((line) => Array.from({ length: line.quantity }, () => line)),
+  );
 
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -70,14 +83,13 @@ export class OrderPage {
 
   protected async pay(form: HTMLFormElement) {
     const data = new FormData(form);
-    const text = (name: string) => String(data.get(name) ?? '');
+    const consents = ['terms', 'noRefund', 'news'];
+    const contact = Object.fromEntries([...data].filter(([name]) => !consents.includes(name)));
     const paid = await this.run(
       () =>
         this.http.post<{ url: string }>(`${this.url()}/pay`, {
-          contact: { name: text('name'), email: text('email'), phone: text('phone') },
-          terms: data.has('terms'),
-          news: data.has('news'),
-          method: text('method'),
+          contact,
+          ...Object.fromEntries(consents.map((name) => [name, data.has(name)])),
         }),
       this.error,
       false,
@@ -85,6 +97,10 @@ export class OrderPage {
     if (!paid) return;
     if (paid.url.startsWith('/')) await this.router.navigateByUrl(paid.url);
     else this.document.location.href = paid.url;
+  }
+
+  protected remove(type: string) {
+    return this.run(() => this.http.post(`${this.url()}/remove`, { type }), this.error);
   }
 
   protected cancel() {

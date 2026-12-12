@@ -6,8 +6,8 @@ import type { Order } from '@/server/sales/types';
 const SECRET = 'whsec_test';
 const order: Order = {
   id: 'abc', userId: 'u1', slug: 'cartier-live', items: { general: 2 }, currency: 'RON', status: 'open',
-  createdAt: 0, until: 1_800_000_000_000, subtotal: 10000, discount: 1000, total: 9000,
-  contact: { name: 'Ana', email: 'ana@example.com', phone: '' },
+  createdAt: 0, until: 1_800_000_000_000, subtotal: 10000, discount: 1000, fee: 0, total: 9000,
+  contact: { email: 'ana@example.com', firstName: 'Ana', lastName: 'Pop', phoneCode: '+40', phone: '712 345 678', country: 'RO', city: 'Cluj-Napoca', region: 'Cluj' },
 };
 
 /** Stripe fals: ține minte cererile și răspunde pe rând cu ce i se dă. */

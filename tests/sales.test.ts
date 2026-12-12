@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { EVENTS } from '@/data/events';
 import { SALES } from '@/data/sales';
+import { parseContact } from '@/domain/contact';
 import {
-  HOLD_MS, type Sale, SaleError, applyPromo, available, emptyState, enter, isSaleError, reserve, settle, sweep, totals,
+  HOLD_MS, SERVICE_FEE, type Sale, SaleError, applyPromo, available, emptyState, enter, isSaleError, reserve, settle, sweep, totals,
 } from '@/domain/sales';
+import { guestOf, newGuest } from '@/server/sales/buyer';
 import { Sales } from '@/server/sales/service';
 import { MemorySalesStore } from '@/server/sales/stores';
 import type { Order, PaymentGateway, PaymentSession } from '@/server/sales/types';
@@ -27,11 +29,11 @@ const code = (run: () => unknown) => {
 
 describe('bani', () => {
   it('adună în bani și rotunjește reducerea o singură dată', () => {
-    expect(totals(sale, { a: 1, b: 1 })).toEqual({ subtotal: 13333, discount: 0, total: 13333 });
-    expect(totals(sale, { a: 1 }, 'ZECE')).toEqual({ subtotal: 3333, discount: 333, total: 3000 });
+    expect(totals(sale, { a: 1, b: 1 })).toEqual({ subtotal: 13333, discount: 0, fee: 100, total: 13433 });
+    expect(totals(sale, { a: 1 }, 'ZECE')).toEqual({ subtotal: 3333, discount: 333, fee: 100, total: 3100 });
   });
   it('reducerea nu trece de preț', () => {
-    expect(totals(sale, { a: 1 }, 'MARE')).toEqual({ subtotal: 3333, discount: 3333, total: 0 });
+    expect(totals(sale, { a: 1 }, 'MARE')).toEqual({ subtotal: 3333, discount: 3333, fee: 100, total: 100 });
   });
 });
 
@@ -122,6 +124,29 @@ describe('sala de așteptare', () => {
   });
 });
 
+describe('datele de contact', () => {
+  const good = { email: 'ana@example.com', firstName: 'Ana', lastName: 'Pop', phoneCode: '+40', phone: '712 345 678', country: 'RO', city: 'Cluj-Napoca', region: 'Cluj' };
+  it('le curăță și le acceptă pe cele complete', () => {
+    expect(parseContact({ ...good, city: '  Cluj-Napoca ', extra: 1 })).toEqual(good);
+    expect(parseContact({ ...good, country: 'XX' })).toBeDefined();
+  });
+  it('respinge orice câmp lipsă sau greșit', () => {
+    for (const key of Object.keys(good)) expect(parseContact({ ...good, [key]: ' ' }), key).toBeUndefined();
+    for (const wrong of [{ email: 'ana@' }, { phone: '12' }, { phone: '07a2345678' }, { phoneCode: '+999' }, { country: 'ZZ' }, { city: 'x'.repeat(81) }]) {
+      expect(parseContact({ ...good, ...wrong })).toBeUndefined();
+    }
+    expect(parseContact(null)).toBeUndefined();
+  });
+});
+
+describe('cumpărătorul fără cont', () => {
+  it('e recunoscut doar după codul întreg din cookie', () => {
+    const guest = newGuest();
+    expect(guestOf(`guest=${guest}`)).toBe(`guest-${guest}`);
+    for (const header of ['', 'guest=', 'guest=scurt', `guest=${guest}x`]) expect(guestOf(header)).toBeUndefined();
+  });
+});
+
 describe('datele vânzărilor', () => {
   it('vindem doar la evenimente inventate, de la prețul afișat și peste minimul Stripe', () => {
     for (const [slug, data] of Object.entries(SALES)) {
@@ -162,7 +187,7 @@ describe('comenzi', () => {
       return session;
     },
   };
-  const contact = { name: 'Ana', email: 'ana@example.com', phone: '' };
+  const contact = { email: 'ana@example.com', firstName: 'Ana', lastName: 'Pop', phoneCode: '+40', phone: '712 345 678', country: 'RO', city: 'Cluj-Napoca', region: 'Cluj' };
   const pay = (id: string, user: string, method: 'stripe' | 'demo') =>
     sales.pay(id, user, { contact, news: false, method }, 'Bilete', 'ro');
   const left = async () => {
@@ -203,7 +228,7 @@ describe('comenzi', () => {
     sessions.get(`cs_${id}`)!.status = 'paid';
     await Promise.all([sales.syncPayment(id), sales.order(id, 'u1'), sales.syncPayment(id)]);
     const order = await sales.order(id, 'u1');
-    expect(order).toMatchObject({ status: 'paid', total: 10000 });
+    expect(order).toMatchObject({ status: 'paid', total: 10100 });
     expect(new Set(order!.tickets!.map((t) => t.code)).size).toBe(2);
     expect((await store.state(SLUG)).sold).toEqual({ general: 2 });
   });
@@ -247,6 +272,36 @@ describe('comenzi', () => {
     expect(await pay(id, 'u1', 'stripe')).toBe(`https://pay/cs_${id}`);
   });
 
+  it('scoate câte un bilet, păstrează reducerea, iar ultimul închide comanda', async () => {
+    const id = await sales.reserve(SLUG, 'u1', { general: 2 });
+    await sales.promo(id, 'u1', 'YEY10');
+    expect(await rejects(sales.remove(id, 'altcineva', 'general'))).toBe('expired');
+    await sales.remove(id, 'u1', 'general');
+    expect(await sales.order(id, 'u1')).toMatchObject({ subtotal: 5000, discount: 500, total: 4500 + SERVICE_FEE });
+    expect(await left()).toBe(7);
+    await sales.remove(id, 'u1', 'general');
+    expect((await sales.order(id, 'u1'))!.status).toBe('closed');
+    expect(await left()).toBe(8);
+  });
+
+  it('nu mai scoate bilete după ce plata a început', async () => {
+    const id = await sales.reserve(SLUG, 'u1', { general: 2 });
+    await pay(id, 'u1', 'stripe');
+    expect(await rejects(sales.remove(id, 'u1', 'general'))).toBe('payment-open');
+  });
+
+  it('comanda fără cont trece în contul celui care o are, nu și a altcuiva', async () => {
+    const id = await sales.reserve(SLUG, 'guest-a', { general: 2 });
+    await sales.adopt('guest-b', 'u1', id);
+    expect(await sales.order(id, 'u1')).toBeUndefined();
+    await sales.adopt('guest-a', 'u1', id);
+    expect(await sales.order(id, 'guest-a')).toBeUndefined();
+    await pay(id, 'u1', 'demo');
+    await sales.payDemo(id, 'u1', true);
+    expect(await sales.tickets('u1')).toHaveLength(1);
+    expect((await store.state(SLUG)).sold).toEqual({ general: 2 });
+  });
+
   it('refuză o plată cu altă sumă', async () => {
     const id = await sales.reserve(SLUG, 'u1', { general: 1 });
     await pay(id, 'u1', 'stripe');
@@ -258,11 +313,11 @@ describe('comenzi', () => {
   it('nu schimbă totalul după ce plata a început', async () => {
     const id = await sales.reserve(SLUG, 'u1', { general: 1 });
     await sales.promo(id, 'u1', 'yey10');
-    expect((await sales.order(id, 'u1'))!.total).toBe(4500);
+    expect((await sales.order(id, 'u1'))!.total).toBe(4600);
     await pay(id, 'u1', 'stripe');
     expect(await rejects(sales.promo(id, 'u1', ''))).toBe('payment-open');
     expect(await rejects(sales.reserve(SLUG, 'u1', { general: 1 }))).toBe('payment-open');
-    expect(sessions.get(`cs_${id}`)!.amount).toBe(4500);
+    expect(sessions.get(`cs_${id}`)!.amount).toBe(4600);
   });
 
   it('comanda altcuiva nu se vede și nu se plătește', async () => {

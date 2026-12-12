@@ -53,14 +53,16 @@ export async function orderData(sales: Sales, order: Order): Promise<OrderData> 
     remaining: Math.max(0, order.until - Date.now()),
     lines: types
       .filter((type) => order.items[type.id])
-      .map((type) => ({ name: type.name, price: type.price, quantity: order.items[type.id]! })),
+      .map((type) => ({ type: type.id, name: type.name, price: type.price, quantity: order.items[type.id]! })),
     promo: order.promo ?? '',
     subtotal: order.subtotal,
     discount: order.discount,
+    fee: order.fee ?? 0,
     total: order.total,
-    methods: sales.gateway ? ['stripe', 'demo'] : ['demo'],
+    payWith: sales.gateway ? 'stripe' : 'demo',
     method: order.payment?.kind ?? null,
-    contact: order.contact ?? null,
+    // Comenzile dinaintea formularului complet nu au toate câmpurile.
+    contact: order.contact?.firstName ? order.contact : null,
     payUrl: order.payment?.kind === 'stripe' ? order.payment.url : null,
     tickets: (order.tickets ?? []).map(({ type, code }) => ({
       name: name(type), code, qr: qr(`yey:${code}`),
@@ -73,18 +75,20 @@ export async function salesReports(sales: Sales): Promise<SalesReport[]> {
   return Promise.all(
     Object.entries(SALES).map(async ([slug, sale]) => {
       const [state, orders] = await Promise.all([freshState(sales, slug), sales.store.paidFor(slug)]);
+      // Comisionul rămâne la platformă.
+      const net = (order: Order) => order.total - (order.fee ?? 0);
       const sum = (pick: (order: Order) => number) => orders.reduce((total, o) => total + pick(o), 0);
       const days = new Map<string, number>();
       for (const order of orders) {
         const day = DAY.format(order.paidAt);
-        days.set(day, (days.get(day) ?? 0) + order.total);
+        days.set(day, (days.get(day) ?? 0) + net(order));
       }
       return {
         event: await saleEvent(slug),
         orders: orders.length,
         gross: sum((order) => order.subtotal),
         discount: sum((order) => order.discount),
-        net: sum((order) => order.total),
+        net: sum(net),
         waiting: state.waiting.filter((entry) => !entry.id.startsWith('demo-')).length,
         types: sale.types.map((type) => {
           const sold = state.sold[type.id] ?? 0;
