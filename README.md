@@ -2,6 +2,8 @@
 
 Îți spune dacă un concert sau un festival din România merită, în funcție de muzica pe care o asculți.
 
+**Demo live:** https://yey-or-ney--yeyney.europe-west4.hosted.app/
+
 ## Pornire
 
 Ai nevoie de Node.js 22.22.3, 24.15 sau 26, ori mai nou.
