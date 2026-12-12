@@ -32,6 +32,8 @@ export class StripeGateway implements PaymentGateway {
     const back = `${this.origin}/comanda/${order.id}`;
     const params: Stripe.Checkout.SessionCreateParams = {
       mode: 'payment',
+      // Managed Payments e pentru produse digitale; noi vindem acces la evenimente.
+      managed_payments: { enabled: false },
       // Doar plăți confirmate pe loc: locurile nu pot aștepta zile un transfer bancar.
       allowed_payment_method_types: ['card'],
       adaptive_pricing: { enabled: false },

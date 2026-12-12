@@ -101,7 +101,11 @@ export class Sales {
     }));
     if (method === 'demo') return `/comanda/${id}/plata`;
 
-    const session = await this.gateway!.create(ready, description, locale);
+    const session = await this.gateway!.create(ready, description, locale).catch((error: unknown) => {
+      // Detaliile rămân în jurnalul serverului; cumpărătorul păstrează rezervarea și poate încerca din nou.
+      console.error('Stripe nu a deschis plata:', error instanceof Error ? error.message : error);
+      throw new SaleError('payment-unavailable');
+    });
     try {
       await this.change(id, userId, (state, order) => {
         if (order.total !== session.amount) throw new SaleError('expired');

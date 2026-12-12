@@ -239,6 +239,14 @@ describe('comenzi', () => {
     expect(await left()).toBe(2);
   });
 
+  it('când Stripe refuză plata, rezervarea rămâne și se poate încerca din nou', async () => {
+    const id = await sales.reserve(SLUG, 'u1', { general: 1 });
+    const refusing = new Sales(store, { ...gateway, create: () => Promise.reject(new Error('refuzat')) }, () => now);
+    const details = { contact, news: false, method: 'stripe' as const };
+    expect(await rejects(refusing.pay(id, 'u1', details, 'Bilete', 'ro'))).toBe('payment-unavailable');
+    expect(await pay(id, 'u1', 'stripe')).toBe(`https://pay/cs_${id}`);
+  });
+
   it('refuză o plată cu altă sumă', async () => {
     const id = await sales.reserve(SLUG, 'u1', { general: 1 });
     await pay(id, 'u1', 'stripe');
