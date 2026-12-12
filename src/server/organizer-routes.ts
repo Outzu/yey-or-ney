@@ -9,8 +9,10 @@ import { organizers, VISITOR_COOKIE, visitorOf } from './organizer';
 import { addressKey } from './organizer/limiter';
 import type { Desk, Organizers } from './organizer/service';
 import { COOKIES, readCookie, readPreferences } from './preferences';
+import { draftPhoto } from './published';
 
-const json = express.json({ limit: '32kb' });
+// O ciornă duce cu ea și sfârșitul discuției cu asistentul, deci poate trece de câteva zeci de kB.
+const json = express.json({ limit: '160kb' });
 // req.ip ține cont de „trust proxy”, pus în server.ts după câte proxy-uri stau în fața aplicației.
 const address = (req: Request) => addressKey(req.ip);
 const VISITOR_MS = 30 * 24 * 60 * 60 * 1000;
@@ -128,6 +130,28 @@ organizerRoutes.put('/organizer/drafts/:id', json, writing(async (tools, organiz
   const draft = await readDraft(req.body, res);
   if (draft) res.sendStatus((await tools.updateDraft(organizer, id(req), draft)) ? 204 : 404);
 }));
+
+const isJpeg = (data: unknown): data is Buffer => Buffer.isBuffer(data) && data.length > 100 && data.readUIntBE(0, 3) === 0xffd8ff;
+
+// Browserul o micșorează înainte, ceea ce îi scoate și locația din EXIF.
+organizerRoutes.put('/organizer/drafts/:id/photo', express.raw({ type: 'image/jpeg', limit: '500kb' }), writing(async (tools, organizer, req, res) => {
+  if (!isJpeg(req.body)) return void res.sendStatus(400);
+  const result = await tools.setDraftPhoto(organizer, id(req), req.body);
+  if (result) res.json(result);
+  else res.sendStatus(404);
+}));
+
+organizerRoutes.delete('/organizer/drafts/:id/photo', writing(async (tools, organizer, req, res) => {
+  res.sendStatus((await tools.setDraftPhoto(organizer, id(req), null)) ? 204 : 404);
+}));
+
+/** Imaginea e publică pentru cine îi știe adresa: codul ciornei nu se poate ghici, iar după publicare e afișul evenimentului. */
+organizerRoutes.get('/organizer/draft-photos/:id', async (req, res) => {
+  const photo = /^[a-f0-9]{24}$/.test(id(req)) && /^[0-9a-f]{8}$/.test(String(req.query['v'])) ? await draftPhoto(id(req)) : undefined;
+  if (!photo) return void res.sendStatus(404);
+  res.set({ 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+  res.type('image/jpeg').send(photo);
+});
 
 organizerRoutes.post('/organizer/drafts/:id/publish', writing(async (tools, organizer, req, res) => {
   const result = await tools.publish(organizer, id(req));

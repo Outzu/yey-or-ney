@@ -2,7 +2,8 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, DOCUMENT, effect, inject, input, linkedSignal, signal, untracked, viewChild, type ElementRef } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
-import { LucideArrowUp, LucideCalendar, LucideCheck, LucideMapPin, LucideRotateCcw, LucideTicketPlus, LucideUsers, LucideWandSparkles } from '@lucide/angular';
+import { NgTemplateOutlet } from '@angular/common';
+import { LucideArrowUp, LucideCalendar, LucideCheck, LucideImagePlus, LucideMapPin, LucideRotateCcw, LucideTicketPlus, LucideUsers, LucideWandSparkles } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import type { ArtistOption } from '@/domain/api';
 import {
@@ -11,7 +12,9 @@ import {
 } from '@/domain/organizer';
 import { planReport, replyBlocks, type ReplyBlock } from '@/domain/plan-report';
 import { CHANGEOVER, toLocal, toMinutes, type ProgramSet } from '@/domain/program';
+import { placeOf, ticketsOf } from '@/domain/publish';
 import { builderTexts } from '../core/builder-texts';
+import { toJpeg } from '../core/photo';
 import { organizerPanelTexts } from '../core/organizer-panel-texts';
 import { I18n } from '../core/i18n';
 import { liveTexts } from '../core/live-texts';
@@ -23,7 +26,7 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
 /** Asistentul propune, organizatorul corectează, apoi planul se salvează ca ciornă. */
 @Component({
   selector: 'app-organizer-builder-page',
-  imports: [LucideArrowUp, LucideCalendar, LucideCheck, LucideMapPin, LucideRotateCcw, LucideTicketPlus, LucideUsers, LucideWandSparkles, RouterLink, SiteEditor],
+  imports: [NgTemplateOutlet, LucideArrowUp, LucideCalendar, LucideCheck, LucideImagePlus, LucideMapPin, LucideRotateCcw, LucideTicketPlus, LucideUsers, LucideWandSparkles, RouterLink, SiteEditor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./organizer-builder-page.css', './organizer-builder-plan.css', './organizer-builder-edit.css'],
   template: `
@@ -67,13 +70,93 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
         </ul>
       </section>
     } @else {
+    <ng-template #editor>
+      @if (plan(); as p) {
+            <p class="muted small">{{ t.estimates }}</p>
+            <div class="fields">
+              @for (field of fields; track field.key) {
+                <div [class.wide]="field.key === 'title'">
+                  <label [for]="'f-' + field.key">{{ t.fields[field.key] }}</label>
+                  <input
+                    [id]="'f-' + field.key" class="field" [type]="field.type" [value]="p[field.key]" min="0"
+                    [attr.maxlength]="field.type === 'text' ? field.max : null" [attr.max]="field.type === 'number' ? field.max : null"
+                    (change)="setField(field, $any($event.target))"
+                  />
+                </div>
+              }
+              <div class="wide">
+                <label for="f-description">{{ t.fields.description }}</label>
+                <textarea id="f-description" class="field" rows="4" [maxLength]="limits.description" [value]="p.description" (change)="patch({ description: $any($event.target).value })"></textarea>
+              </div>
+            </div>
+            <h4>{{ t.program }}</h4>
+            <ul class="sets">
+              @for (set of p.sets; track set.id) {
+                @let name = names()[set.artistId] ?? set.artistId;
+                <li>
+                  <strong>{{ name }}</strong>
+                  <label class="stage">{{ t.stage }} <input class="field" type="text" [value]="set.stage" [maxLength]="limits.stage" (change)="patchSet(set.id, { stage: $any($event.target).value })" /></label>
+                  <label>{{ t.start }} <input class="field" type="datetime-local" [value]="set.start" (change)="patchSet(set.id, { start: $any($event.target).value })" /></label>
+                  <label>{{ t.end }} <input class="field" type="datetime-local" [value]="set.end" (change)="patchSet(set.id, { end: $any($event.target).value })" /></label>
+                  <button class="button" type="button" [attr.aria-label]="t.removeSet(name)" (click)="removeSet(set.id)">×</button>
+                </li>
+              } @empty { <li class="muted">{{ t.noSets }}</li> }
+            </ul>
+            <div class="row">
+              <label class="visually-hidden" for="new-artist">{{ t.pick }}</label>
+              <select #artist id="new-artist" class="field">
+                <option value="">{{ t.pick }}</option>
+                @for (option of artists(); track option.id) { <option [value]="option.id">{{ option.name }}</option> }
+              </select>
+              <button class="button" type="button" [disabled]="p.sets.length >= limits.sets" (click)="addSet(artist.value); artist.value = ''">{{ t.addSet }}</button>
+            </div>
+            <h4>{{ live().editor }}</h4>
+            <app-site-editor [site]="p.site" [city]="p.city" (changed)="patch({ site: $event })" />
+            <h4>{{ b.tickets }}</h4>
+            <p class="small muted">{{ b.ticketsLead }}</p>
+            <ul class="tix">
+              @for (ticket of p.tickets ?? []; track ticket.id) {
+                <li>
+                  <input class="field" type="text" [attr.aria-label]="b.ticketName" [value]="ticket.name" [maxLength]="limits.ticket" (change)="patchTicket(ticket.id, { name: $any($event.target).value })" />
+                  <select class="field" [attr.aria-label]="b.ticketKind" [value]="ticket.kind" (change)="patchTicket(ticket.id, { kind: $any($event.target).value })">
+                    @for (kind of kinds; track kind) { <option [value]="kind" [selected]="kind === ticket.kind">{{ b.ticketKinds[kind] }}</option> }
+                  </select>
+                  <input class="field" type="number" min="0" [attr.aria-label]="b.ticketPrice" [title]="b.ticketPrice" [value]="ticket.price" (change)="patchTicket(ticket.id, { price: whole($any($event.target).value) })" />
+                  <input class="field" type="number" min="1" [attr.aria-label]="b.ticketLimit" [title]="b.ticketLimit" [value]="ticket.capacity" (change)="patchTicket(ticket.id, { capacity: whole($any($event.target).value) || 1 })" />
+                  <button class="button" type="button" [attr.aria-label]="b.removeTicket(ticket.name)" (click)="removeTicket(ticket.id)">×</button>
+                </li>
+              }
+            </ul>
+            @if (p.tickets?.length) { <p class="small muted">{{ b.ticketsTotal(i18n.count(ticketsTotal())) }}</p> }
+            <div class="row">
+              <button class="button" type="button" [disabled]="(p.tickets?.length ?? 0) >= limits.tickets" (click)="addTicket()">{{ b.addTicket }}</button>
+              @if (!p.tickets?.length && p.prices?.length) { <button class="button" type="button" (click)="ticketsFromTiers()">{{ b.fromTiers }}</button> }
+            </div>
+            <h4>{{ t.budget }}</h4>
+            <ul class="costs">
+              @for (cost of p.budget; track $index) {
+                <li>
+                  <input class="field" type="text" [attr.aria-label]="t.label" [value]="cost.label" [maxLength]="limits.label" (change)="patchCost($index, { label: $any($event.target).value })" />
+                  <input class="field" type="number" min="0" [attr.aria-label]="cost.label + ' (' + t.amount + ')'" [value]="cost.amount" (change)="patchCost($index, { amount: whole($any($event.target).value) })" />
+                  <button class="button" type="button" [attr.aria-label]="t.removeCost(cost.label)" (click)="removeCost($index)">×</button>
+                </li>
+              }
+            </ul>
+            <div class="row"><button class="button" type="button" [disabled]="p.budget.length >= limits.budget" (click)="addCost()">{{ t.addCost }}</button></div>
+      }
+    </ng-template>
     <div class="eb-modal" role="dialog" aria-modal="true" [attr.aria-label]="b.title">
       <header class="eb-top">
         <span class="kicker">{{ b.kicker }}</span>
         <strong>{{ p?.title || b.noName }}</strong>
-        <button class="button" type="button" (click)="close()">{{ b.close }} ×</button>
+        <div class="eb-mode" role="group" [attr.aria-label]="b.modeLabel">
+          <button type="button" [class.on]="!manual()" [attr.aria-pressed]="!manual()" (click)="manual.set(false)"><svg lucideWandSparkles aria-hidden="true"></svg> {{ b.modeAi }}</button>
+          <button type="button" [class.on]="manual()" [attr.aria-pressed]="manual()" (click)="toForm()">{{ b.modeForm }}</button>
+        </div>
+        <button class="button eb-x" type="button" [attr.aria-label]="b.close" [title]="b.close" (click)="close()">×</button>
       </header>
     <div class="eb">
+      @if (!manual()) {
       <section class="eb-chat" [attr.aria-label]="b.chat" [attr.aria-busy]="thinking()">
         <div #log class="eb-log" tabindex="0" role="log" [attr.aria-label]="b.chat">
           @if (!chat().length && !thinking()) {
@@ -141,6 +224,30 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
         </form>
         <p class="eb-demo">{{ b.demo }}</p>
       </section>
+      } @else {
+      <section class="eb-card eb-edit eb-form" [attr.aria-label]="b.formTitle">
+        <div class="eb-form-head">
+          <h2>{{ b.formTitle }}</h2>
+          <p class="muted">{{ b.formLead }}</p>
+        </div>
+        <h4>{{ b.photoTitle }}</h4>
+        <div class="eb-photo">
+          <div class="eb-photo-frame" [class.empty]="!photoUrl()">
+            @if (photoUrl(); as src) { <img [src]="src" [alt]="b.photoTitle" /> } @else { <svg lucideImagePlus aria-hidden="true"></svg> }
+          </div>
+          <div class="eb-photo-side">
+            <label class="button" [class.disabled]="busy()">
+              <input class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" [disabled]="busy()" (change)="upload($event)" />
+              <svg lucideImagePlus aria-hidden="true"></svg> {{ photoUrl() ? b.photoChange : b.photoAdd }}
+            </label>
+            @if (photoUrl()) { <button class="button" type="button" [disabled]="busy()" (click)="removePhoto()">{{ b.photoRemove }}</button> }
+            <p class="small muted">{{ b.photoHint }}</p>
+            <p class="status" role="status">{{ photoMessage() }}</p>
+          </div>
+        </div>
+        <ng-container [ngTemplateOutlet]="editor" />
+      </section>
+      }
 
       <aside class="eb-plan" [attr.aria-label]="b.plan">
         <div class="eb-plan-head">
@@ -236,80 +343,20 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
         }
 
         @if (p) {
-          <details class="eb-card eb-edit" [open]="manual()">
-            <summary>{{ b.edit }}</summary>
-            <p class="muted small">{{ t.estimates }}</p>
-            <div class="fields">
-              @for (field of fields; track field.key) {
-                <div [class.wide]="field.key === 'title'">
-                  <label [for]="'f-' + field.key">{{ t.fields[field.key] }}</label>
-                  <input
-                    [id]="'f-' + field.key" class="field" [type]="field.type" [value]="p[field.key]" min="0"
-                    [attr.maxlength]="field.type === 'text' ? field.max : null" [attr.max]="field.type === 'number' ? field.max : null"
-                    (change)="setField(field, $any($event.target))"
-                  />
-                </div>
-              }
-              <div class="wide">
-                <label for="f-description">{{ t.fields.description }}</label>
-                <textarea id="f-description" class="field" rows="4" [maxLength]="limits.description" [value]="p.description" (change)="patch({ description: $any($event.target).value })"></textarea>
-              </div>
-            </div>
-            <h4>{{ t.program }}</h4>
-            <ul class="sets">
-              @for (set of p.sets; track set.id) {
-                @let name = names()[set.artistId] ?? set.artistId;
-                <li>
-                  <strong>{{ name }}</strong>
-                  <label class="stage">{{ t.stage }} <input class="field" type="text" [value]="set.stage" [maxLength]="limits.stage" (change)="patchSet(set.id, { stage: $any($event.target).value })" /></label>
-                  <label>{{ t.start }} <input class="field" type="datetime-local" [value]="set.start" (change)="patchSet(set.id, { start: $any($event.target).value })" /></label>
-                  <label>{{ t.end }} <input class="field" type="datetime-local" [value]="set.end" (change)="patchSet(set.id, { end: $any($event.target).value })" /></label>
-                  <button class="button" type="button" [attr.aria-label]="t.removeSet(name)" (click)="removeSet(set.id)">×</button>
-                </li>
-              } @empty { <li class="muted">{{ t.noSets }}</li> }
-            </ul>
-            <div class="row">
-              <label class="visually-hidden" for="new-artist">{{ t.pick }}</label>
-              <select #artist id="new-artist" class="field">
-                <option value="">{{ t.pick }}</option>
-                @for (option of artists(); track option.id) { <option [value]="option.id">{{ option.name }}</option> }
-              </select>
-              <button class="button" type="button" [disabled]="p.sets.length >= limits.sets" (click)="addSet(artist.value); artist.value = ''">{{ t.addSet }}</button>
-            </div>
-            <h4>{{ live().editor }}</h4>
-            <app-site-editor [site]="p.site" [city]="p.city" (changed)="patch({ site: $event })" />
-            <h4>{{ b.tickets }}</h4>
-            <p class="small muted">{{ b.ticketsLead }}</p>
-            <ul class="tix">
-              @for (ticket of p.tickets ?? []; track ticket.id) {
-                <li>
-                  <input class="field" type="text" [attr.aria-label]="b.ticketName" [value]="ticket.name" [maxLength]="limits.ticket" (change)="patchTicket(ticket.id, { name: $any($event.target).value })" />
-                  <select class="field" [attr.aria-label]="b.ticketKind" [value]="ticket.kind" (change)="patchTicket(ticket.id, { kind: $any($event.target).value })">
-                    @for (kind of kinds; track kind) { <option [value]="kind" [selected]="kind === ticket.kind">{{ b.ticketKinds[kind] }}</option> }
-                  </select>
-                  <input class="field" type="number" min="0" [attr.aria-label]="b.ticketPrice" [title]="b.ticketPrice" [value]="ticket.price" (change)="patchTicket(ticket.id, { price: whole($any($event.target).value) })" />
-                  <input class="field" type="number" min="1" [attr.aria-label]="b.ticketLimit" [title]="b.ticketLimit" [value]="ticket.capacity" (change)="patchTicket(ticket.id, { capacity: whole($any($event.target).value) || 1 })" />
-                  <button class="button" type="button" [attr.aria-label]="b.removeTicket(ticket.name)" (click)="removeTicket(ticket.id)">×</button>
-                </li>
+          @if (!manual()) {
+            <details class="eb-card eb-edit"><summary>{{ b.edit }}</summary><ng-container [ngTemplateOutlet]="editor" /></details>
+          }
+        }
+
+        @if (p) {
+          <section class="eb-card eb-ready">
+            <h3>{{ b.readyTitle }}</h3>
+            <ul>
+              @for (item of checks(); track item.key) {
+                <li [class.ok]="item.ok" [class.opt]="item.key === 'photo'"><span aria-hidden="true">{{ item.ok ? '✓' : '○' }}</span> {{ b.checks[item.key] }}</li>
               }
             </ul>
-            @if (p.tickets?.length) { <p class="small muted">{{ b.ticketsTotal(i18n.count(ticketsTotal())) }}</p> }
-            <div class="row">
-              <button class="button" type="button" [disabled]="(p.tickets?.length ?? 0) >= limits.tickets" (click)="addTicket()">{{ b.addTicket }}</button>
-              @if (!p.tickets?.length && p.prices?.length) { <button class="button" type="button" (click)="ticketsFromTiers()">{{ b.fromTiers }}</button> }
-            </div>
-            <h4>{{ t.budget }}</h4>
-            <ul class="costs">
-              @for (cost of p.budget; track $index) {
-                <li>
-                  <input class="field" type="text" [attr.aria-label]="t.label" [value]="cost.label" [maxLength]="limits.label" (change)="patchCost($index, { label: $any($event.target).value })" />
-                  <input class="field" type="number" min="0" [attr.aria-label]="cost.label + ' (' + t.amount + ')'" [value]="cost.amount" (change)="patchCost($index, { amount: whole($any($event.target).value) })" />
-                  <button class="button" type="button" [attr.aria-label]="t.removeCost(cost.label)" (click)="removeCost($index)">×</button>
-                </li>
-              }
-            </ul>
-            <div class="row"><button class="button" type="button" [disabled]="p.budget.length >= limits.budget" (click)="addCost()">{{ t.addCost }}</button></div>
-          </details>
+          </section>
         }
 
         <div class="eb-create">
@@ -326,7 +373,7 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
             @if (publishedSlug(); as slug) {
               <a class="button" [routerLink]="['/evenimente', slug]">{{ pub().publish.page }}</a>
             } @else {
-              <button class="button ai" type="button" [disabled]="busy()" (click)="publish()">{{ pub().publish.publish }}</button>
+              <button class="button ai" type="button" [disabled]="busy() || !canPublish()" (click)="publish()">{{ pub().publish.publish }}</button>
               <p class="small muted">{{ pub().publish.hint }}</p>
             }
           }
@@ -422,13 +469,87 @@ export class OrganizerBuilderPage {
       if (!this.open()) return;
       untracked(() => {
         this.dirty.set(false);
-        this.manual.set(false);
+        // O ciornă făcută de mână se redeschide ca formular; una făcută cu asistentul, cu discuția ei.
+        const draft = this.draft();
+        this.manual.set(!!draft && !draft.chat?.length);
         this.message.set('');
         this.aiMessage.set('');
       });
       body.style.overflow = 'hidden';
       onCleanup(() => body.style.removeProperty('overflow'));
     });
+  }
+
+  protected readonly photoMessage = signal('');
+  protected readonly photoUrl = computed(() => {
+    const [id, photo] = [this.savedId(), this.plan()?.photo];
+    return id && photo ? `/api/organizer/draft-photos/${id}?v=${photo}` : null;
+  });
+  /** Ce cere publicarea, bifat pe măsură ce planul se completează; imaginea e opțională. */
+  protected readonly checks = computed(() => {
+    const plan = this.plan();
+    if (!plan) return [];
+    const today = new Date().toISOString().slice(0, 10);
+    return [
+      { key: 'title', ok: !!plan.title.trim() },
+      { key: 'place', ok: !!plan.city.trim() && !!placeOf(plan) },
+      { key: 'date', ok: plan.startDate > today },
+      { key: 'artists', ok: plan.sets.length > 0 },
+      { key: 'tickets', ok: ticketsOf(plan).length > 0 },
+      { key: 'photo', ok: !!plan.photo },
+    ];
+  });
+
+  protected readonly canPublish = computed(() => this.checks().every((item) => item.ok || item.key === 'photo'));
+
+  protected toForm() {
+    if (this.plan()) this.manual.set(true);
+    else this.startEmpty();
+  }
+
+  /** Imaginea ține de ciorna salvată: un plan nou se salvează întâi, apoi primește imaginea. */
+  protected async upload(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.photoMessage.set('');
+    if (!this.savedId()) {
+      if (!this.plan()?.title.trim()) return void this.photoMessage.set(this.ui().photoSaveFirst);
+      await this.save();
+      if (!this.savedId()) return void this.photoMessage.set(this.ui().photoSaveFirst);
+    }
+    this.saving.set(true);
+    try {
+      let image = await toJpeg(file, 1280);
+      if (image.size > 480_000) image = await toJpeg(file, 900);
+      const { photo } = await firstValueFrom(this.http.put<{ photo: string }>(
+        `/api/organizer/drafts/${this.savedId()}/photo`, image, { headers: { 'Content-Type': 'image/jpeg' } },
+      ));
+      this.plan.update((plan) => plan && { ...plan, photo });
+    } catch {
+      this.photoMessage.set(this.ui().photoFailed);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  protected async removePhoto() {
+    this.saving.set(true);
+    this.photoMessage.set('');
+    try {
+      await firstValueFrom(this.http.delete(`/api/organizer/drafts/${this.savedId()}/photo`));
+      this.plan.update((plan) => {
+        if (!plan) return plan;
+        const next = { ...plan };
+        delete next.photo;
+        return next;
+      });
+    } catch {
+      this.photoMessage.set(this.ui().photoFailed);
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   protected startEmpty() {

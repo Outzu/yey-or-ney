@@ -16,9 +16,13 @@ export interface PublishedRecord {
   sale: Sale;
   site?: Site;
   publishedAt: string;
+  /** Adresa imaginii încărcate de organizator, dacă are una. */
+  photo?: string;
 }
 
 interface PublishedStore {
+  photo(draftId: string): Promise<Buffer | undefined>;
+  setPhoto(draftId: string, data: Buffer | null): Promise<void>;
   all(): Promise<PublishedRecord[]>;
   add(record: PublishedRecord): Promise<void>;
   remove(slug: string): Promise<void>;
@@ -26,6 +30,9 @@ interface PublishedStore {
 
 class MemoryPublishedStore implements PublishedStore {
   private readonly records = new Map<string, PublishedRecord>();
+  private readonly photos = new Map<string, Buffer>();
+  async photo(draftId: string) { return this.photos.get(draftId); }
+  async setPhoto(draftId: string, data: Buffer | null) { if (data) this.photos.set(draftId, data); else this.photos.delete(draftId); }
   async all() { return [...this.records.values()].map((record) => structuredClone(record)); }
   async add(record: PublishedRecord) { this.records.set(record.slug, structuredClone(record)); }
   async remove(slug: string) { this.records.delete(slug); }
@@ -33,6 +40,12 @@ class MemoryPublishedStore implements PublishedStore {
 
 class FirestorePublishedStore implements PublishedStore {
   private readonly events = firestore().collection('publishedEvents');
+  private readonly photos = firestore().collection('organizerDraftPhotos');
+  async photo(draftId: string) { return (await this.photos.doc(draftId).get()).data()?.['data'] as Buffer | undefined; }
+  async setPhoto(draftId: string, data: Buffer | null) {
+    if (data) await this.photos.doc(draftId).set({ data });
+    else await this.photos.doc(draftId).delete();
+  }
   async all() { return (await this.events.limit(500).get()).docs.map((doc) => doc.data() as PublishedRecord); }
   async add(record: PublishedRecord) { await this.events.doc(record.slug).create(record); }
   async remove(slug: string) { await this.events.doc(slug).delete(); }
@@ -76,6 +89,11 @@ export async function removePublished(slug: string): Promise<void> {
   await state().store.remove(slug);
   state().records.delete(slug);
 }
+
+/** Imaginea unei ciorne; rămâne și după publicare, ca imagine a evenimentului. */
+export const draftPhoto = (draftId: string) => state().store.photo(draftId);
+export const setDraftPhoto = (draftId: string, data: Buffer | null) => state().store.setPhoto(draftId, data);
+export const draftPhotoUrl = (draftId: string, version: string) => `/api/organizer/draft-photos/${draftId}?v=${version}`;
 
 /** Biletele unui eveniment: din catalogul nostru sau ale unuia publicat. */
 export const saleFor = (slug: string): Sale | undefined =>

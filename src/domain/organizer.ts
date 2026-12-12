@@ -58,6 +58,8 @@ export interface DraftContent {
   chat?: ChatLine[];
   /** Tipurile de bilet cu care se publică; fără ele, un singur tip la prețul și capacitatea planului. */
   tickets?: TicketPlan[];
+  /** Versiunea imaginii încărcate; imaginea stă separat, pe server. O pune serverul la încărcare. */
+  photo?: string;
 }
 
 export interface ChatLine { mine: boolean; text: string }
@@ -177,6 +179,7 @@ export function parseDraft(body: unknown, artistExists: (id: string) => boolean)
   return {
     title, description, city, venue, startDate, capacity, price, sets, budget, sponsors, tips,
     ...(chat?.length && { chat }), ...(tickets?.length && { tickets }),
+    ...(typeof b['photo'] === 'string' && /^[0-9a-f]{8}$/.test(b['photo']) && { photo: b['photo'] }),
     ...(attendance && { attendance }), ...(prices?.length && { prices }),
     ...(site && (site.perimeter.length || site.zones.length) && { site }),
   };

@@ -16,7 +16,9 @@ import type { UserRecord } from '../accounts/types';
 import { dayOf, getArtists, hasEnded, listAllEvents } from '../catalog';
 import type { Ai, AiRequest } from './gemini';
 import { eventPhoto } from '../photos';
-import { addPublished, onSale as isOnSale, publishedRecord, publishedRecords, removePublished } from '../published';
+import {
+  addPublished, draftPhotoUrl, onSale as isOnSale, publishedRecord, publishedRecords, removePublished, setDraftPhoto,
+} from '../published';
 import { Busy, Limiter } from './limiter';
 import { hashPassword, verifyPassword } from './passwords';
 import { readPlan, readProposal, scrub, sentence } from './plans';
@@ -239,7 +241,10 @@ export class Organizers {
     const slug = slugOf(draft.title, id.slice(0, 6));
     const made = toPublished(draft, slug, dayOf(new Date(this.now())));
     if (typeof made === 'string') return made;
-    await addPublished({ slug, ownerId: desk.ownerId, draftId: id, ...made, publishedAt: new Date(this.now()).toISOString() });
+    await addPublished({
+      slug, ownerId: desk.ownerId, draftId: id, ...made, publishedAt: new Date(this.now()).toISOString(),
+      ...(draft.photo && { photo: draftPhotoUrl(id, draft.photo) }),
+    });
     return { slug };
   }
 
@@ -333,7 +338,23 @@ export class Organizers {
   }
 
   async deleteDraft(desk: Desk, id: string): Promise<boolean> {
-    return DRAFT_ID.test(id) && this.store.changeDraft(id, desk.ownerId, null);
+    if (!DRAFT_ID.test(id) || !(await this.store.changeDraft(id, desk.ownerId, null))) return false;
+    // Imaginea unei ciorne publicate e acum a evenimentului, deci rămâne.
+    if (!publishedRecords().some((record) => record.draftId === id)) await setDraftPhoto(id, null);
+    return true;
+  }
+
+  /** Pune (sau, cu null, scoate) imaginea ciornei și întoarce versiunea ei, care intră în adresa imaginii. */
+  async setDraftPhoto(desk: Desk, id: string, data: Buffer | null): Promise<{ photo: string | null } | undefined> {
+    const draft = await this.draft(desk, id);
+    if (!draft) return undefined;
+    const content: DraftContent & { id?: string } = { ...draft };
+    delete content.id;
+    delete content.photo;
+    const version = data ? createHash('sha256').update(data).digest('hex').slice(0, 8) : null;
+    await setDraftPhoto(id, data);
+    if (!(await this.store.changeDraft(id, desk.ownerId, this.record(desk, id, { ...content, ...(version && { photo: version }) })))) return undefined;
+    return { photo: version };
   }
 
   private record(desk: Desk, id: string, content: DraftContent) {
