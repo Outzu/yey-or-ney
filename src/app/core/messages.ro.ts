@@ -48,15 +48,10 @@ export const ro = {
     all: 'Toate',
     onlyGo: 'Doar Yey',
     filter: 'Filtru',
-    view: 'Vizualizare',
-    list: 'Listă',
-    map: 'Hartă',
     empty: 'Niciun eveniment nu ajunge la 70% pentru gusturile astea.',
     showAll: 'Arată toate evenimentele',
     noTaste: 'Alege câțiva artiști care îți plac și calculăm scorurile pentru tine.',
     chooseArtists: 'Alege artiștii',
-    mapLabel: 'Harta evenimentelor',
-    mapNote: 'Pozițiile sunt aproximative.',
   },
   event: {
     match: (score: number) => `Potrivire ${score}%`,
@@ -91,15 +86,6 @@ export const ro = {
     placeholder: 'Încearcă „untold”, „techno” sau „Cluj”…',
     submit: 'Caută',
     title: 'Evenimente',
-    results: (count: number, query: string) =>
-      count === 0
-        ? `Niciun eveniment pentru „${query}”.`
-        : count === 1
-          ? `Un eveniment pentru „${query}”.`
-          : `${count} ${plural.select(count) === 'few' ? '' : 'de '}evenimente pentru „${query}”.`,
-    showPast: 'Arată și evenimentele trecute',
-    hidePast: 'Ascunde evenimentele trecute',
-    byDate: 'Evenimentele, în ordinea datei.',
   },
   footer: {
     tagline: 'Gusturile tale muzicale vs. fiecare festival și concert din România: Yey sau Ney?',

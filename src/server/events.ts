@@ -3,6 +3,7 @@ import type {
   ArtistKind,
   EventCardData,
   EventDetailsData,
+  EventSearchData,
   GroupEventData,
   ScheduleDay,
   SetRow,
@@ -14,11 +15,12 @@ import {
   type EventMatch,
   type Reason,
 } from '@/domain/matching';
+import { eventFilter, summerYear, type EventFilter } from '@/domain/event-filter';
 import { groupScore } from '@/domain/group';
 import { buildPersonalPlan, groupByDay, type ScoredSet } from '@/domain/schedule';
 import { fold } from '@/domain/text';
 import type { EventRecord, Genre, Taste } from '@/domain/types';
-import { findEvent, getArtists, hasEnded, listAllEvents, listUpcomingEvents } from './catalog';
+import { dayOf, findEvent, getArtists, hasEnded, listAllEvents, listUpcomingEvents } from './catalog';
 import { eventPhoto } from './photos';
 
 const TOP_ARTISTS = 3;
@@ -116,11 +118,17 @@ export async function searchEvents(
   taste: Taste,
   query: string,
   past = false,
+  filter: EventFilter = {},
   now = new Date(),
-): Promise<EventCardData[]> {
+): Promise<EventSearchData> {
   const catalog = await getArtists();
   const words = fold(query.slice(0, 80)).split(/\s+/).filter(Boolean);
-  return (past ? await listAllEvents() : await listUpcomingEvents(now))
+  const all = await listAllEvents();
+  const genresOf = (event: EventRecord) =>
+    new Set(event.lineup.flatMap(({ artistId }) => catalog.get(artistId)?.genres ?? []));
+  const matches = eventFilter(filter, dayOf(now));
+  const events = (past ? all : await listUpcomingEvents(now))
+    .filter((event) => matches(event, genresOf(event)))
     .filter((event) => {
       const artists = event.lineup.map(({ artistId }) => catalog.get(artistId));
       const text = fold(
@@ -133,6 +141,12 @@ export async function searchEvents(
     })
     .map((event) => toCard(event, matchEvent(event.lineup, taste, catalog), catalog))
     .sort((a, b) => a.startDate.localeCompare(b.startDate));
+  return {
+    events,
+    cities: [...new Set(all.map((event) => event.city))].sort((a, b) => a.localeCompare(b, 'ro')),
+    genres: [...new Set(all.flatMap((event) => [...genresOf(event)]))],
+    summer: summerYear(dayOf(now)),
+  };
 }
 
 export async function getEventDetails(

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { Router } from '@angular/router';
+import { type Params, Router } from '@angular/router';
 import { LucideSearch } from '@lucide/angular';
 import { I18n } from '../core/i18n';
 
@@ -10,8 +10,8 @@ import { I18n } from '../core/i18n';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let t = i18n.t().search;
-    <form role="search" action="/evenimente" method="get" (submit)="search($event, field.value)">
-      <input #field type="search" name="q" maxlength="80" enterkeyhint="search" autocomplete="off"
+    <form #form id="cautare" role="search" action="/evenimente" method="get" (submit)="search($event, form)">
+      <input type="search" name="q" maxlength="80" enterkeyhint="search" autocomplete="off"
         [value]="query()" [attr.aria-label]="t.label" [placeholder]="t.placeholder" />
       <button type="submit" [attr.aria-label]="t.submit"><svg lucideSearch [size]="20" aria-hidden="true"></svg> <span>{{ t.submit }}</span></button>
     </form>
@@ -39,8 +39,14 @@ export class SearchBox {
   protected readonly i18n = inject(I18n);
   private readonly router = inject(Router);
 
-  protected search(event: Event, value: string) {
+  /** Câmpurile goale și bifele scoase devin null, ca să dispară din URL. */
+  protected search(event: Event, form: HTMLFormElement) {
     event.preventDefault();
-    void this.router.navigate(['/evenimente'], { queryParams: { q: value.trim() || null }, queryParamsHandling: 'merge' });
+    const data = new FormData(form);
+    const queryParams: Params = {};
+    for (const { name } of Array.from(form.elements) as HTMLInputElement[]) {
+      if (name) queryParams[name] = String(data.get(name) ?? '').trim() || null;
+    }
+    void this.router.navigate(['/evenimente'], { queryParams, queryParamsHandling: 'merge' });
   }
 }

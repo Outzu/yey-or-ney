@@ -6,6 +6,7 @@ import type {
   AccountData,
   EventCardData,
   EventDetailsData,
+  EventSearchData,
   OrderData,
   GroupData,
   GroupView,
@@ -31,10 +32,9 @@ const getOrNull = <T>(url: string) =>
 const forYou: ResolveFn<EventCardData[]> = () =>
   inject(HttpClient).get<EventCardData[]>('/api/for-you');
 
-const allEvents: ResolveFn<EventCardData[]> = (route) =>
-  inject(HttpClient).get<EventCardData[]>('/api/events', {
-    params: { q: route.queryParams['q'] ?? '', trecute: route.queryParams['trecute'] ?? '' },
-  });
+/** Filtrele din URL au aceleași nume ca parametrii API-ului. */
+const allEvents: ResolveFn<EventSearchData> = (route) =>
+  inject(HttpClient).get<EventSearchData>('/api/events', { params: route.queryParams });
 
 /** Setările cer un cont; vizitatorii ajung la autentificare. */
 const account: ResolveFn<AccountData> = () => {
@@ -91,7 +91,7 @@ export const routes: Routes = [
   {
     path: 'evenimente',
     loadComponent: () => import('./pages/events-page').then((m) => m.EventsPage),
-    resolve: { events: allEvents },
+    resolve: { found: allEvents },
     runGuardsAndResolvers: 'always',
   },
   {

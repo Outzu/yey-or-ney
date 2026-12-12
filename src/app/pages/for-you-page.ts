@@ -1,21 +1,23 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import { LucideCalendarClock, LucideList, LucideMap } from '@lucide/angular';
+import { LucideCalendarClock } from '@lucide/angular';
 import type { EventCardData } from '@/domain/api';
 import { I18n } from '../core/i18n';
+import { searchTexts } from '../core/search-texts';
 import { Session } from '../core/session';
 import { EventCard } from '../ui/event-card';
 import { EventMap } from '../ui/event-map';
 import { EventTile } from '../ui/event-tile';
 import { SearchBox } from '../ui/search-box';
+import { ViewTabs } from '../ui/view-tabs';
 
 const UPCOMING = 4;
 
 @Component({
   selector: 'app-for-you-page',
   imports: [
-    EventCard, EventMap, EventTile, LucideCalendarClock, LucideList, LucideMap, RouterLink, SearchBox,
+    EventCard, EventMap, EventTile, LucideCalendarClock, RouterLink, SearchBox, ViewTabs,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './for-you-page.css',
@@ -23,29 +25,20 @@ const UPCOMING = 4;
     @let t = i18n.t().forYou;
     @let user = session.current().user;
     <div class="head">
-      <div>
-        @if (user) {
-          <h1>{{ t.heading }} <span class="gradient-text">{{ t.headingMatch }}</span></h1>
-        } @else {
-          <h1 class="hero"><em>Yey</em> {{ t.question }} <em class="ney">Ney</em>?</h1>
-          <p class="muted">{{ t.lead }}</p>
-        }
-        <p class="muted">{{ t.goCount(goEvents().length, user?.name ?? session.current().fan.name) }}</p>
-      </div>
-      <div class="tools">
-        <nav class="tabs" [attr.aria-label]="t.filter">
-          <a routerLink="/" [queryParams]="{ filtru: null }" queryParamsHandling="merge" [attr.aria-current]="onlyGo() ? null : 'true'">{{ t.all }} {{ events().length }}</a>
-          <a routerLink="/" [queryParams]="{ filtru: 'go' }" queryParamsHandling="merge" [attr.aria-current]="onlyGo() ? 'true' : null">{{ t.onlyGo }} {{ goEvents().length }}</a>
-        </nav>
-        <nav class="tabs quiet" [attr.aria-label]="t.view">
-          <a routerLink="/" [queryParams]="{ vedere: null }" queryParamsHandling="merge" [attr.aria-current]="asMap() ? null : 'true'">
-            <svg lucideList [size]="16" aria-hidden="true"></svg> <span>{{ t.list }}</span>
-          </a>
-          <a routerLink="/" [queryParams]="{ vedere: 'harta' }" queryParamsHandling="merge" [attr.aria-current]="asMap() ? 'true' : null">
-            <svg lucideMap [size]="16" aria-hidden="true"></svg> <span>{{ t.map }}</span>
-          </a>
-        </nav>
-      </div>
+      @if (user) {
+        <h1>{{ t.heading }} <span class="gradient-text">{{ t.headingMatch }}</span></h1>
+      } @else {
+        <h1 class="hero"><em>Yey</em> {{ t.question }} <em class="ney">Ney</em>?</h1>
+        <p class="muted">{{ t.lead }}</p>
+      }
+      <p class="muted">{{ t.goCount(goEvents().length, user?.name ?? session.current().fan.name) }}</p>
+    </div>
+    <div class="tools">
+      <nav class="tabs" [attr.aria-label]="t.filter">
+        <a routerLink="/" [queryParams]="{ filtru: null }" queryParamsHandling="merge" [attr.aria-current]="onlyGo() ? null : 'true'">{{ t.all }} {{ events().length }}</a>
+        <a routerLink="/" [queryParams]="{ filtru: 'go' }" queryParamsHandling="merge" [attr.aria-current]="onlyGo() ? 'true' : null">{{ t.onlyGo }} {{ goEvents().length }}</a>
+      </nav>
+      <app-view-tabs [asMap]="asMap()" />
     </div>
 
     <app-search-box />
@@ -86,7 +79,7 @@ const UPCOMING = 4;
       </p>
     } @else if (asMap()) {
       <app-event-map [events]="visible()" />
-      <p class="muted small">{{ t.mapNote }}</p>
+      <p class="muted small">{{ search().mapNote }}</p>
     } @else {
       <h2 class="visually-hidden">{{ t.title }}</h2>
       <ul class="list ticket-shadow">
@@ -102,6 +95,7 @@ export class ForYouPage {
   readonly vedere = input<string>();
 
   protected readonly i18n = inject(I18n);
+  protected readonly search = searchTexts();
   protected readonly session = inject(Session);
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);

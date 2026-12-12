@@ -203,7 +203,8 @@ export async function handleGet(url: string, cookieHeader: string): Promise<ApiR
   if (pathname === '/api/organizer/sales') return ok(user && shop ? await salesReports(shop) : null);
   if (pathname === '/api/for-you') return ok(await getForYou(taste));
   if (pathname === '/api/events') {
-    return ok(await searchEvents(taste, searchParams.get('q') ?? '', searchParams.get('trecute') === '1'));
+    const { q = '', trecute, ...filter } = Object.fromEntries(searchParams);
+    return ok(await searchEvents(taste, q, trecute === '1', filter));
   }
 
   const slug = /^\/api\/events\/([a-z0-9-]+)$/.exec(pathname)?.[1];

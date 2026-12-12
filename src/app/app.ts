@@ -22,7 +22,8 @@ import { TasteDialog } from './ui/taste-dialog';
 export class App {
   protected readonly session = inject(Session);
   protected readonly i18n = inject(I18n);
-  protected readonly exact = { exact: true };
+  /** Aceeași pagină, oricare ar fi filtrele din URL. */
+  protected readonly exact = { paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' } as const;
   private readonly document = inject(DOCUMENT);
 
   constructor() {

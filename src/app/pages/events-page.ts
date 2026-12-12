@@ -1,36 +1,65 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import type { EventCardData } from '@/domain/api';
+import type { EventSearchData } from '@/domain/api';
 import { I18n } from '../core/i18n';
+import { searchTexts } from '../core/search-texts';
 import { EventCard } from '../ui/event-card';
+import { EventFilters } from '../ui/event-filters';
+import { EventMap } from '../ui/event-map';
 import { SearchBox } from '../ui/search-box';
+import { ViewTabs } from '../ui/view-tabs';
 
 @Component({
   selector: 'app-events-page',
-  imports: [EventCard, RouterLink, SearchBox],
+  imports: [EventCard, EventFilters, EventMap, RouterLink, SearchBox, ViewTabs],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @let t = i18n.t().search;
-    <h1>{{ t.title }}</h1>
+    <h1>{{ i18n.t().search.title }}</h1>
     <app-search-box [query]="q() ?? ''" />
-    <p class="muted" role="status">{{ q() ? t.results(events().length, q()!) : t.byDate }}</p>
-    <a class="button" routerLink="/evenimente" [queryParams]="{ trecute: trecute() ? null : 1 }" queryParamsHandling="merge">{{ trecute() ? t.hidePast : t.showPast }}</a>
-    <ul class="ticket-shadow">
-      @for (event of events(); track event.slug) { <li><app-event-card [event]="event" /></li> }
-    </ul>
+    <app-event-filters [filter]="filter()" [past]="trecute() === '1'" [options]="found()" />
+    <div class="bar">
+      <h2 role="status">{{ t().results(found().events.length) }}</h2>
+      @if (filtered()) { <a routerLink="/evenimente" [queryParams]="{ vedere: vedere() }">{{ t().clear }}</a> }
+      <app-view-tabs [asMap]="asMap()" />
+    </div>
+    @if (asMap()) {
+      <app-event-map [events]="found().events" />
+      <p class="muted small">{{ t().mapNote }}</p>
+    } @else {
+      <ul class="ticket-shadow">
+        @for (event of found().events; track event.slug) { <li><app-event-card [event]="event" /></li> }
+      </ul>
+    }
   `,
   styles: `
-    .button { justify-self: start; }
     :host, ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+    .bar { display: flex; align-items: center; gap: var(--space-3); min-height: 3rem; }
+    .bar a { color: var(--color-go); font-size: var(--text-sm); }
   `,
 })
 export class EventsPage {
-  readonly events = input.required<EventCardData[]>();
+  readonly found = input.required<EventSearchData>();
+  // Filtrele stau în URL, deci o căutare se poate trimite prietenilor.
   readonly q = input<string>();
+  readonly cand = input<string>();
+  readonly dela = input<string>();
+  readonly panala = input<string>();
+  readonly gen = input<string>();
+  readonly oras = input<string>();
   /** „1” când apar și evenimentele încheiate. */
   readonly trecute = input<string>();
+  readonly vedere = input<string>();
+
   protected readonly i18n = inject(I18n);
+  protected readonly t = searchTexts();
+  protected readonly asMap = computed(() => this.vedere() === 'harta');
+  protected readonly filter = computed(() => ({
+    cand: this.cand(), dela: this.dela(), panala: this.panala(), gen: this.gen(), oras: this.oras(),
+  }));
+  protected readonly filtered = computed(
+    () => !!this.q() || !!this.trecute() || Object.values(this.filter()).some(Boolean),
+  );
 
   constructor() {
     const title = inject(Title);

@@ -149,6 +149,15 @@ export interface EventDetailsData extends EventCardData {
   missed: SetRow[];
 }
 
+/** Evenimentele găsite și valorile din care se aleg filtrele. */
+export interface EventSearchData {
+  events: EventCardData[];
+  cities: string[];
+  genres: Genre[];
+  /** Anul din „Vara 2027”, calculat pe server. */
+  summer: number;
+}
+
 export type Translated = Record<Locale, string>;
 
 export type SaleEvent = Pick<

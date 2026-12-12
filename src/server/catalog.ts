@@ -15,7 +15,10 @@ export async function getArtists(): Promise<ReadonlyMap<string, Artist>> {
 
 const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' });
 
-export const hasEnded = (event: EventRecord, now: Date) => event.endDate < DAY.format(now);
+/** Ziua din România, ca „2026-12-12”. */
+export const dayOf = (now: Date) => DAY.format(now);
+
+export const hasEnded = (event: EventRecord, now: Date) => event.endDate < dayOf(now);
 
 export async function listAllEvents(): Promise<EventRecord[]> {
   return EVENTS;

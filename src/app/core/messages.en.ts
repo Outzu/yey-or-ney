@@ -44,15 +44,10 @@ export const en: Messages = {
     all: 'All',
     onlyGo: 'Yey only',
     filter: 'Filter',
-    view: 'View',
-    list: 'List',
-    map: 'Map',
     empty: 'No event reaches 70% for this taste.',
     showAll: 'Show all events',
     noTaste: 'Choose a few artists you like and we will score events for you.',
     chooseArtists: 'Choose artists',
-    mapLabel: 'Event map',
-    mapNote: 'Positions are approximate.',
   },
   event: {
     match: (score) => `${score}% match`,
@@ -87,15 +82,6 @@ export const en: Messages = {
     placeholder: 'Try “untold”, “techno” or “Cluj”…',
     submit: 'Search',
     title: 'Events',
-    results: (count, query) =>
-      count === 0
-        ? `No events for “${query}”.`
-        : count === 1
-          ? `One event for “${query}”.`
-          : `${count} events for “${query}”.`,
-    showPast: 'Show past events too',
-    hidePast: 'Hide past events',
-    byDate: 'All events, by date.',
   },
   footer: {
     tagline: 'Your music taste vs. every festival and concert in Romania: Yey or Ney?',

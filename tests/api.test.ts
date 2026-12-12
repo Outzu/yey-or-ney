@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { EventCardData, EventDetailsData, SessionData } from '@/domain/api';
+import type { EventCardData, EventDetailsData, EventSearchData, SessionData } from '@/domain/api';
 import { handleGet } from '@/server/api';
 
 const get = async <T>(path: string, cookies = '') => {
@@ -32,14 +32,22 @@ describe('/api', () => {
   });
 
   it('caută fără diacritice în titlu, oraș, artiști și genuri, cronologic', async () => {
-    const all = await get<EventCardData[]>('/api/events');
+    const { events: all } = await get<EventSearchData>('/api/events');
     const dates = all.map((event) => event.startDate);
     expect(dates).toEqual([...dates].sort());
     const slugs = async (q: string) =>
-      (await get<EventCardData[]>(`/api/events?q=${encodeURIComponent(q)}`)).map((e) => e.slug);
+      (await get<EventSearchData>(`/api/events?q=${encodeURIComponent(q)}`)).events.map((e) => e.slug);
     expect(await slugs('BUCURESTI manele')).toContain('manele-la-subsol');
     expect(await slugs('nelu subsol')).toEqual(['manele-la-subsol', 'neon-pe-bega']);
     expect(await slugs('nu exista asa ceva')).toEqual([]);
+  });
+
+  it('filtrează după gen, oraș și dată și oferă doar opțiuni existente', async () => {
+    const found = await get<EventSearchData>('/api/events?trecute=1&gen=sport&oras=Constan%C8%9Ba&dela=2026-12-01&panala=2026-12-31');
+    expect(found.events.map((e) => e.slug)).toEqual(['farul-fcsb-2026-12-04']);
+    expect(found.cities).toContain('Brașov');
+    expect(found.genres).toContain('theatre');
+    expect((await get<EventSearchData>('/api/events?gen=__proto__')).events).toEqual([]);
   });
 
   it('dă detaliile unui eveniment și 404 pentru unul necunoscut', async () => {
