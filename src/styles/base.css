@@ -12,12 +12,42 @@
   html { background: var(--color-bg); -webkit-text-size-adjust: 100%; }
   body {
     min-height: 100dvh;
-    background: var(--color-bg);
+    /* Fundalul e pe html, ca luminile de dedesubt să se vadă. */
+    background: transparent;
     color: var(--color-text);
     font-family: var(--font-body);
     font-size: var(--text-md);
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
+  }
+
+  /*
+   * Fundalul: două girofaruri pe diagonală, verde sus în stânga și mov jos în dreapta, care clipesc pe rând.
+   * Trecerile sunt line și rare (sub trei pe secundă), ca să nu obosească și să nu fie un risc pentru cei sensibili la lumini.
+   */
+  body::before, body::after {
+    content: "";
+    position: fixed;
+    z-index: -1;
+    width: 85vmax;
+    height: 85vmax;
+    border-radius: 50%;
+    pointer-events: none;
+    filter: blur(40px);
+    opacity: 0.1;
+    animation: siren 2.4s ease-in-out infinite;
+  }
+  body::before { top: -42vmax; left: -34vmax; background: radial-gradient(closest-side, rgb(46 224 111 / 0.55), rgb(46 224 111 / 0.16) 55%, transparent); }
+  body::after { right: -34vmax; bottom: -42vmax; background: radial-gradient(closest-side, rgb(197 140 255 / 0.55), rgb(197 140 255 / 0.16) 55%, transparent); animation-delay: -1.2s; }
+  /* Două clipiri scurte, apoi pauză cât clipește cealaltă lumină. */
+  @keyframes siren {
+    0%, 50%, 100% { opacity: 0.1; }
+    10% { opacity: 1; }
+    20% { opacity: 0.35; }
+    30% { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body::before, body::after { animation: none; opacity: 0.5; }
   }
   h1, h2, h3 { line-height: 1.15; text-wrap: balance; letter-spacing: -0.02em; }
   h1 { font-size: var(--text-title); font-weight: 800; letter-spacing: -0.035em; overflow-wrap: anywhere; }
