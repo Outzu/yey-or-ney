@@ -63,6 +63,14 @@ export class Feed {
     private readonly now: () => number = Date.now,
   ) {}
 
+  /** Câte postări are fiecare eveniment: din asta iese „În tendințe”. */
+  async buzz(): Promise<Map<string, number>> {
+    await this.seed();
+    const counts = new Map<string, number>();
+    for (const { slug } of await this.store.posts()) if (slug) counts.set(slug, (counts.get(slug) ?? 0) + 1);
+    return counts;
+  }
+
   async view(viewer: UserRecord | undefined, slug?: string): Promise<FeedData> {
     await this.seed();
     if (viewer) await this.syncProfile(viewer);

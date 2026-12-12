@@ -157,6 +157,8 @@ export interface EventDetailsData extends EventCardData {
 /** Evenimentele găsite și valorile din care se aleg filtrele. */
 export interface EventSearchData {
   events: EventCardData[];
+  /** Cele mai discutate evenimente care urmează, indiferent de filtre. */
+  trending: EventCardData[];
   cities: string[];
   genres: Genre[];
   /** Anul din „Vara 2027”, calculat pe server. */

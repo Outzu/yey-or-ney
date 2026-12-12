@@ -15,7 +15,8 @@ import { Poster } from './poster';
     @let e = event();
     <a class="ticket" [routerLink]="['/evenimente', e.slug]">
       <app-poster [event]="e" />
-      @if (session.scored()) { <span class="rank">{{ e.score }}%</span> }
+      @if (rank(); as place) { <span class="rank">#{{ place }}</span> }
+      @else if (session.scored()) { <span class="rank">{{ e.score }}%</span> }
       <div>
         <h3>{{ e.title }}</h3>
         <p><svg lucideCalendar [size]="15" aria-hidden="true"></svg> {{ i18n.shortDates(e.startDate, e.endDate) }}</p>
@@ -38,6 +39,8 @@ import { Poster } from './poster';
 })
 export class EventTile {
   readonly event = input.required<EventCardData>();
+  /** Locul în „În tendințe”; ține locul procentului. */
+  readonly rank = input<number>();
   protected readonly i18n = inject(I18n);
   protected readonly session = inject(Session);
 }

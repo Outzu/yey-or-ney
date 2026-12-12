@@ -135,6 +135,8 @@ export async function getGroupEvents(
     .sort((a, b) => b.score - a.score || a.startDate.localeCompare(b.startDate));
 }
 
+const TRENDING = 4;
+
 /** Cuvintele românești după care cineva caută un gen al cărui nume intern e altul. */
 const GENRE_WORDS: Partial<Record<Genre, string>> = { standup: 'stand-up comedy', theatre: 'teatru', sport: 'sport fotbal' };
 
@@ -145,6 +147,7 @@ export async function searchEvents(
   past = false,
   filter: EventFilter = {},
   fan?: Fan,
+  buzz: ReadonlyMap<string, number> = new Map(),
   now = new Date(),
 ): Promise<EventSearchData> {
   const catalog = await getArtists();
@@ -153,7 +156,9 @@ export async function searchEvents(
   const genresOf = (event: EventRecord) =>
     new Set(event.lineup.flatMap(({ artistId }) => catalog.get(artistId)?.genres ?? []));
   const matches = eventFilter(filter, dayOf(now));
-  const events = (past ? all : await listUpcomingEvents(now))
+  const upcoming = await listUpcomingEvents(now);
+  const card = (event: EventRecord) => toCard(event, matchFor(event, taste, catalog, fan), catalog);
+  const events = (past ? all : upcoming)
     .filter((event) => matches(event, genresOf(event)))
     .filter((event) => {
       const artists = event.lineup.map(({ artistId }) => catalog.get(artistId));
@@ -165,10 +170,15 @@ export async function searchEvents(
       );
       return words.every((word) => text.includes(word));
     })
-    .map((event) => toCard(event, matchFor(event, taste, catalog, fan), catalog))
+    .map(card)
     .sort((a, b) => a.startDate.localeCompare(b.startDate));
   return {
     events,
+    // Întâi cele despre care se scrie în feed, apoi cele mai apropiate.
+    trending: [...upcoming]
+      .sort((a, b) => (buzz.get(b.slug) ?? 0) - (buzz.get(a.slug) ?? 0) || a.startDate.localeCompare(b.startDate))
+      .slice(0, TRENDING)
+      .map(card),
     cities: [...new Set(all.map((event) => event.city))].sort((a, b) => a.localeCompare(b, 'ro')),
     genres: [...new Set(all.flatMap((event) => [...genresOf(event)]))],
     summer: summerYear(dayOf(now)),

@@ -64,3 +64,14 @@ it('vizitatorul nu primește chimia cu un grup public: nu îi știm gusturile', 
   const id = INFLUENCER_GROUPS[0]!.id;
   expect(await get<{ chemistry: number | null }>(`/api/groups/${id}`, '')).toMatchObject({ chemistry: null });
 });
+
+it('„În tendințe” pune întâi evenimentele discutate în feed și nu ține cont de filtre', async () => {
+  const all = await get<EventSearchData>('/api/events');
+  const filtered = await get<EventSearchData>('/api/events?oras=Sibiu');
+  expect(all.trending).toHaveLength(4);
+  expect(filtered.trending.map((e) => e.slug)).toEqual(all.trending.map((e) => e.slug));
+  const { events } = await get<{ events: { slug: string | null }[] }>('/api/feed');
+  const discussed = new Set(events.map((group) => group.slug));
+  expect(discussed.has(all.trending[0]!.slug)).toBe(true);
+  expect(all.events.map((e) => e.slug)).toContain(all.trending[0]!.slug);
+});

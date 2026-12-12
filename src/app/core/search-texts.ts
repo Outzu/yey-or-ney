@@ -8,6 +8,9 @@ const ro = {
   results: (count: number) =>
     count === 0 ? 'Niciun eveniment' : count === 1 ? 'Un eveniment' : `${count} ${plural.select(count) === 'few' ? '' : 'de '}evenimente`,
   clear: 'Șterge filtrele',
+  trending: 'În tendințe',
+  trendingNote: 'Cele mai discutate în feed, apoi cele mai apropiate.',
+  filters: 'Filtre',
   when: 'Când',
   any: 'Toate',
   weekend: 'Weekendul acesta',
@@ -34,6 +37,9 @@ const ro = {
 const en: typeof ro = {
   results: (count) => (count === 0 ? 'No events' : count === 1 ? 'One event' : `${count} events`),
   clear: 'Clear filters',
+  trending: 'Trending',
+  trendingNote: 'The most talked about in the feed, then the soonest.',
+  filters: 'Filters',
   when: 'When',
   any: 'All',
   weekend: 'This weekend',
