@@ -176,7 +176,7 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
                   </select>
                   <input class="field" type="number" min="0" [attr.aria-label]="b.ticketPrice" [title]="b.ticketPrice" [value]="ticket.price" (change)="patchTicket(ticket.id, { price: whole($any($event.target).value) })" />
                   <input class="field" type="number" min="1" [attr.aria-label]="b.ticketLimit" [title]="b.ticketLimit" [value]="ticket.capacity" (change)="patchTicket(ticket.id, { capacity: whole($any($event.target).value) || 1 })" />
-                  <button class="button" type="button" [attr.aria-label]="b.removeTicket(ticket.name)" (click)="removeTicket(ticket.id)">×</button>
+                  <button class="set-x" type="button" [attr.aria-label]="b.removeTicket(ticket.name)" [title]="b.removeTicket(ticket.name)" (click)="removeTicket(ticket.id)">×</button>
                   <input class="field tix-details" type="text" [attr.aria-label]="b.ticketDetails" [placeholder]="b.ticketDetails" [value]="ticket.details ?? ''" [maxLength]="limits.ticketDetails" (change)="patchTicket(ticket.id, { details: $any($event.target).value.trim() })" />
                 </li>
               }
@@ -213,7 +213,7 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
                 <li>
                   <input class="field" type="text" [attr.aria-label]="t.label" [value]="cost.label" [maxLength]="limits.label" (change)="patchCost($index, { label: $any($event.target).value })" />
                   <input class="field" type="number" min="0" [attr.aria-label]="cost.label + ' (' + t.amount + ')'" [value]="cost.amount" (change)="patchCost($index, { amount: whole($any($event.target).value) })" />
-                  <button class="button" type="button" [attr.aria-label]="t.removeCost(cost.label)" (click)="removeCost($index)">×</button>
+                  <button class="set-x" type="button" [attr.aria-label]="t.removeCost(cost.label)" [title]="t.removeCost(cost.label)" (click)="removeCost($index)">×</button>
                 </li>
               }
             </ul>

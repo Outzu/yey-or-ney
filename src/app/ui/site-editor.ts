@@ -33,7 +33,7 @@ const EMPTY: Site = { perimeter: [], zones: [] };
           <li>
             <span class="muted small">{{ t.kinds[zone.kind] }}</span>
             <input class="field" type="text" [attr.aria-label]="t.zoneName" [maxLength]="limits.name" [value]="zone.name" (change)="rename($index, $any($event.target).value)" />
-            <button class="button" type="button" [attr.aria-label]="t.removeZone(zone.name)" (click)="removeZone($index)">×</button>
+            <button class="set-x" type="button" [attr.aria-label]="t.removeZone(zone.name)" [title]="t.removeZone(zone.name)" (click)="removeZone($index)">×</button>
           </li>
         }
       </ul>
@@ -44,6 +44,8 @@ const EMPTY: Site = { perimeter: [], zones: [] };
     </div>
   `,
   styles: `
+    .set-x { padding: 0 6px; border: 0; background: none; color: var(--color-danger); font-size: 22px; font-weight: 700; line-height: 1; cursor: pointer; }
+    .set-x:hover { opacity: 0.75; }
     app-site-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
     .yn-site { height: 22rem; border: 1px solid var(--color-line); border-radius: 16px; isolation: isolate; cursor: crosshair; }
     .yn-site.leaflet-container { background: #0e0f1a; font-family: var(--font-body); cursor: crosshair; }
