@@ -7,11 +7,12 @@ import { LucideArrowUp, LucideCalendar, LucideCheck, LucideExternalLink, LucideI
 import { firstValueFrom } from 'rxjs';
 import type { ArtistOption } from '@/domain/api';
 import {
-  addDays, BUYER_LIMITS, DRAFT_LIMITS, MAX_BRIEF, TICKET_KINDS, type TicketPlan,
+  addDays, BUYER_LIMITS, DRAFT_LIMITS, type InsightsData, MAX_BRIEF, TICKET_KINDS, type TicketPlan,
   type AiError, type ArtistNames, type BuildData, type DraftContent, type DraftData, type OrganizerData,
 } from '@/domain/organizer';
 import { planReport, replyBlocks, type ReplyBlock } from '@/domain/plan-report';
 import { CHANGEOVER, toLocal, toMinutes, type ProgramSet } from '@/domain/program';
+import type { Suggestion } from '@/domain/insights';
 import { placeOf, ticketsOf } from '@/domain/publish';
 import { EVENT_KINDS } from '@/domain/types';
 import { builderTexts } from '../core/builder-texts';
@@ -29,7 +30,7 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
   selector: 'app-organizer-builder-page',
   imports: [NgTemplateOutlet, LucideArrowUp, LucideCalendar, LucideCheck, LucideExternalLink, LucideImagePlus, LucideListOrdered, LucideMapPin, LucideMusic, LucidePencil, LucideRotateCcw, LucideSend, LucideTicket, LucideTicketPlus, LucideTrash2, LucideUsers, LucideWandSparkles, RouterLink, SiteEditor],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['./organizer-builder-page.css', './organizer-builder-plan.css', './organizer-builder-edit.css'],
+  styleUrls: ['./organizer-builder-page.css', './organizer-builder-plan.css', './organizer-builder-edit.css', './organizer-builder-insights.css'],
   template: `
     @let t = texts().builder;
     @let b = ui();
@@ -338,6 +339,83 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
           <span [class.empty]="!p?.capacity"><svg lucideUsers aria-hidden="true"></svg> {{ p?.capacity ? b.capacity(i18n.count(p!.capacity)) : b.noCapacity }}</span>
         </div>
 
+        @if (p && insights(); as n) {
+          <section class="eb-card eb-stats">
+            <h3>{{ b.statsTitle }}</h3>
+            <dl>
+              <div><dt>{{ b.statReach }}</dt><dd>{{ i18n.count(n.audience.reach) }}</dd><small>{{ b.statPool(i18n.count(n.audience.pool)) }}</small></div>
+              <div [class.warn]="n.fill !== null && n.fill < 60" [class.good]="n.fill !== null && n.fill >= 90">
+                <dt>{{ b.statFill }}</dt><dd>{{ n.fill === null ? '–' : n.fill + '%' }}</dd><small>{{ b.statSeats(i18n.count(p.capacity)) }}</small>
+              </div>
+              @if (!p.free) {
+                <div><dt>{{ b.statPotential }}</dt><dd>{{ i18n.money(n.money.potential * 100) }}</dd><small>{{ b.statAverage(i18n.money(n.money.averagePrice * 100)) }}</small></div>
+                <div><dt>{{ b.statExpected }}</dt><dd>{{ i18n.money(n.money.expected * 100) }}</dd><small>{{ b.statExpectedNote }}</small></div>
+              }
+              <div><dt>{{ b.statCosts }}</dt><dd>{{ i18n.money(n.money.costs * 100) }}</dd><small>{{ b.statCostsNote(p.budget.length) }}</small></div>
+              @if (!p.free) {
+                <div [class.good]="n.money.result > 0" [class.bad]="n.money.result < 0">
+                  <dt>{{ b.statResult }}</dt><dd>{{ n.money.result < 0 ? '−' : '' }}{{ i18n.money(abs(n.money.result) * 100) }}</dd>
+                  <small>{{ n.money.breakEven === null ? '' : b.statBreakEven(i18n.count(n.money.breakEven)) }}</small>
+                </div>
+              }
+            </dl>
+            <p class="small muted">{{ b.statsNote }}</p>
+          </section>
+
+          <section class="eb-card eb-aud">
+            <h3>{{ b.audTitle }}</h3>
+            @if (n.audience.reach) {
+              <div class="eb-aud-grid">
+                <div>
+                  <h4>{{ b.audSegments }}</h4>
+                  <ul class="eb-meter">
+                    @for (one of n.audience.segments; track one.id) {
+                      <li>
+                        <span>{{ one.name }} <em [attr.data-verdict]="one.verdict">{{ one.score }}%</em></span>
+                        <b>{{ i18n.count(one.reach) }}</b>
+                        <i><u [style.width.%]="one.members ? (one.reach / one.members) * 100 : 0"></u></i>
+                      </li>
+                    }
+                  </ul>
+                </div>
+                <div>
+                  <h4>{{ b.audArtists }}</h4>
+                  <ul class="eb-meter">
+                    @for (one of n.audience.artists.slice(0, 6); track one.name) {
+                      <li><span>{{ one.name }}</span><b>{{ i18n.count(one.reach) }}</b><i><u [style.width.%]="(one.reach / n.audience.artists[0]!.reach) * 100"></u></i></li>
+                    }
+                  </ul>
+                </div>
+                <div>
+                  <h4>{{ b.audCities }}</h4>
+                  <ul class="eb-meter">
+                    @for (one of n.audience.cities.slice(0, 6); track one.city) {
+                      <li [class.here]="one.city.toLowerCase() === p.city.trim().toLowerCase()"><span>{{ one.city }}</span><b>{{ i18n.count(one.reach) }}</b><i><u [style.width.%]="(one.reach / n.audience.cities[0]!.reach) * 100"></u></i></li>
+                    }
+                  </ul>
+                </div>
+              </div>
+            } @else {
+              <p class="small muted">{{ b.audEmpty }}</p>
+            }
+            <p class="small muted">{{ b.audNote }}</p>
+          </section>
+
+          @if (n.suggestions.length) {
+            <section class="eb-card eb-sug">
+              <h3>{{ b.sugTitle }} <span class="eb-count">{{ n.suggestions.length }}</span></h3>
+              <ul>
+                @for (one of n.suggestions; track $index) {
+                  <li [attr.data-kind]="one.kind">
+                    <p>{{ suggestionText(one, n.names) }}</p>
+                    @if (b.sugApply[one.kind]; as label) { <button class="button" type="button" (click)="applySuggestion(one)">{{ label }}</button> }
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        }
+
         <section class="eb-card eb-att">
           <h3>{{ b.attTitle }}</h3>
           @if (p?.attendance; as att) {
@@ -544,6 +622,26 @@ export class OrganizerBuilderPage {
     const title = inject(Title);
     effect(() => title.setTitle(`${this.ui().title} · Yey or Ney`));
     // Fereastra acoperă pagina: cât e deschisă, pagina de dedesubt nu derulează, iar la deschidere pornește curat.
+    // Analiza se recalculează la 0,6 s după ultima schimbare; răspunsul unei cereri depășite e ignorat.
+    effect((onCleanup) => {
+      const plan = this.plan();
+      if (!this.open() || !plan) return void untracked(() => this.insights.set(null));
+      // Un rând abia început (fără nume) nu are voie să oprească analiza.
+      const draft = {
+        ...plan, title: plan.title.trim() || '-',
+        budget: plan.budget.map((cost) => ({ ...cost, label: cost.label.trim() || '-' })),
+        ...(plan.tickets && { tickets: plan.tickets.map((ticket) => ({ ...ticket, name: ticket.name.trim() || '-' })) }),
+      };
+      delete draft.chat;
+      let live = true;
+      const timer = setTimeout(() => {
+        firstValueFrom(this.http.post<InsightsData>('/api/organizer/insights', draft)).then(
+          (data) => live && this.insights.set(data),
+          () => undefined,
+        );
+      }, 600);
+      onCleanup(() => { live = false; clearTimeout(timer); });
+    });
     const body = inject(DOCUMENT).body;
     effect((onCleanup) => {
       if (!this.open()) return;
@@ -586,6 +684,35 @@ export class OrganizerBuilderPage {
     if (!plan || plan.free) return 0;
     return plan.tickets?.length ? Math.min(...plan.tickets.map((ticket) => ticket.price)) : plan.price;
   });
+  /** Analiza planului, cerută serverului la scurt timp după fiecare schimbare. */
+  protected readonly insights = signal<InsightsData | null>(null);
+
+  protected suggestionText(one: Suggestion, names: Record<string, string>): string {
+    const s = this.ui().sug;
+    const n = (value: number) => this.i18n.count(value);
+    switch (one.kind) {
+      case 'no-artists': return s.noArtists;
+      case 'add-artist': return s.addArtist(names[one.artistId] ?? one.artistId, n(one.gain));
+      case 'drop-artist': return s.dropArtist(names[one.artistId] ?? one.artistId);
+      case 'unknown-performers': return s.unknown(one.count);
+      case 'city': return s.city(one.city, n(one.reach), n(one.here));
+      case 'capacity-high': return s.capacityHigh(n(one.capacity), n(one.reach));
+      case 'capacity-low': return s.capacityLow(n(one.capacity), n(one.reach));
+      case 'promote': return s.promote(one.segment, n(one.reach));
+      case 'loss': return s.loss(n(one.breakEven), n(one.capacity));
+    }
+  }
+
+  /** Aplică sugestia direct în plan; omul vede schimbarea și o poate întoarce de mână. */
+  protected applySuggestion(one: Suggestion) {
+    const plan = this.plan();
+    if (!plan) return;
+    if (one.kind === 'add-artist') this.addSet(one.artistId);
+    else if (one.kind === 'drop-artist') this.patch({ sets: plan.sets.filter((set) => set.artistId !== one.artistId) });
+    else if (one.kind === 'city') this.patch({ city: one.city });
+    else if (one.kind === 'capacity-high') this.patch({ capacity: Math.max(1, one.reach) });
+  }
+
   protected readonly canPublish = computed(() => this.checks().every((item) => item.ok || item.key === 'photo'));
 
   protected toForm() {
@@ -852,7 +979,8 @@ export class OrganizerBuilderPage {
   }
 
   protected addCost() {
-    this.patch({ budget: [...this.plan()!.budget, { label: '', amount: 0 }] });
+    const budget = this.plan()!.budget;
+    this.patch({ budget: [...budget, { label: this.ui().costNew(budget.length + 1), amount: 0 }] });
   }
 
   protected patchCost(index: number, changes: Partial<DraftContent['budget'][number]>) {

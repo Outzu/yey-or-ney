@@ -1,4 +1,5 @@
 import type { Audience } from './audience';
+import type { Insights } from './insights';
 import { parseSite, type Site } from './live';
 import { isLocalTime, isPlayable, programDay, realMinutes, toLocal, toMinutes, wallClock, CHANGEOVER, type ProgramSet } from './program';
 import { EVENT_KINDS, type EventKind, type StageSet } from './types';
@@ -316,6 +317,13 @@ export interface AudienceData extends Omit<Audience, 'artists'> {
   title: string;
   city: string;
   artists: { name: string; reach: number }[];
+}
+
+/** Analiza planului din constructor, cu numele artiștilor deja puse. */
+export interface InsightsData extends Omit<Insights, 'audience'> {
+  audience: Omit<Audience, 'artists'> & { artists: { name: string; reach: number }[] };
+  /** Numele artiștilor pomeniți în sugestii, după id. */
+  names: Record<string, string>;
 }
 
 export interface DraftData extends DraftContent {

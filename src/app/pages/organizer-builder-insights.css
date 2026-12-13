@@ -1,0 +1,30 @@
+/* Analiza planului: cifre, publicul potrivit și sugestii. */
+.eb-stats dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; margin: 0; }
+@media (min-width: 800px) { .eb.form .eb-stats dl { grid-template-columns: repeat(3, 1fr); } }
+.eb-stats dl > div { display: grid; gap: 2px; align-content: start; min-width: 0; padding: 12px 14px; border-radius: 14px; background: rgb(255 255 255 / 0.04); }
+.eb-stats dt { color: var(--color-text-muted); font-size: 12px; font-weight: 700; }
+.eb-stats dd { margin: 0; font: 800 18px / 1.2 var(--font-display); letter-spacing: -0.02em; white-space: nowrap; }
+.eb-stats small { color: var(--color-text-muted); font-size: 12px; }
+.eb-stats .good dd { color: var(--color-go); }
+.eb-stats .warn dd { color: var(--color-maybe); }
+.eb-stats .bad dd { color: var(--color-danger); }
+.eb-stats > p, .eb-aud > p { margin: 12px 0 0; }
+.eb-aud-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 18px 24px; }
+.eb-aud h4 { margin: 0 0 8px; font-size: 14px; }
+.eb-meter { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.eb-meter li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: baseline; }
+.eb-meter span { min-width: 0; overflow-wrap: anywhere; }
+.eb-meter b { font-variant-numeric: tabular-nums; }
+.eb-meter em { margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: rgb(255 255 255 / 0.08); color: var(--color-text-muted); font-size: 11px; font-style: normal; font-weight: 700; }
+.eb-meter em[data-verdict='go'] { color: var(--color-go); }
+.eb-meter em[data-verdict='maybe'] { color: var(--color-maybe); }
+.eb-meter i { grid-column: 1 / -1; height: 6px; overflow: hidden; border-radius: 6px; background: rgb(255 255 255 / 0.07); }
+.eb-meter u { display: block; height: 100%; max-width: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--color-no), var(--color-go)); }
+.eb-meter .here span { color: var(--color-go); font-weight: 700; }
+.eb-sug ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.eb-sug li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 14px; border-left: 3px solid var(--color-no); border-radius: 12px; background: rgb(255 255 255 / 0.04); }
+.eb-sug li[data-kind='add-artist'], .eb-sug li[data-kind='promote'] { border-left-color: var(--color-go); }
+.eb-sug li[data-kind='capacity-high'], .eb-sug li[data-kind='city'], .eb-sug li[data-kind='unknown-performers'] { border-left-color: var(--color-maybe); }
+.eb-sug li[data-kind='loss'], .eb-sug li[data-kind='drop-artist'] { border-left-color: var(--color-danger); }
+.eb-sug p { flex: 1 1 16rem; margin: 0; font-size: 14px; }
+.eb-sug .button { padding: 6px 12px; font-size: 13px; }

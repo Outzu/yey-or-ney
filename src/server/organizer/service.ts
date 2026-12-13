@@ -1,11 +1,12 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { INFLUENCER_GROUPS } from '@/data/influencer-groups';
 import { audienceFor } from '@/domain/audience';
+import { insightsFor } from '@/domain/insights';
 import { slugOf, toPublished, type PublishError } from '@/domain/publish';
 import type { FeedData, Locale, SalesReport } from '@/domain/api';
 import {
   DEMO_ORGANIZER, isDemoEmail, toProgram, wallClock,
-  type AiError, type AudienceData, type BuildData, type DraftContent, type DraftData, type EventSummary, type FinishedData,
+  type AiError, type AudienceData, InsightsData, type BuildData, type DraftContent, type DraftData, type EventSummary, type FinishedData,
   type OptimizedData, type OrganizerData, type ProgramData,
 } from '@/domain/organizer';
 import { withDemoSales } from '@/domain/demo-sales';
@@ -384,6 +385,25 @@ export class Organizers {
   }
 
   /** Publicul potrivit: comunitățile publice (deocamdată cele demo), trecute prin algoritmul de potrivire. */
+  /** Analiza unui plan încă nesalvat: aceleași comunități și același algoritm ca „Publicul potrivit”. */
+  async insights(content: DraftContent): Promise<InsightsData> {
+    const artists = await getArtists();
+    const found = insightsFor(
+      content,
+      INFLUENCER_GROUPS.map((group) => ({
+        id: group.id, name: group.name, members: group.simulatedMembers, taste: group.taste, cities: group.cities,
+      })),
+      artists,
+    );
+    const name = (id: string) => artists.get(id)?.name ?? custom(content, id);
+    const ids = found.suggestions.flatMap((one) => ('artistId' in one ? [one.artistId] : []));
+    return {
+      ...found,
+      audience: { ...found.audience, artists: found.audience.artists.map(({ artistId, reach }) => ({ name: name(artistId), reach })) },
+      names: Object.fromEntries(ids.map((id) => [id, name(id)])),
+    };
+  }
+
   async audience(organizer: Desk, id: string): Promise<AudienceData | undefined> {
     const draft = await this.draft(organizer, id);
     const event = draft ? undefined : (await this.events(organizer)).find((one) => one.slug === id);

@@ -350,3 +350,33 @@ describe('publicul potrivit', () => {
     expect(found.cities[0]!.reach).toBe(Math.round(fans.reach * 0.75));
   });
 });
+
+describe('analiza planului', () => {
+  it('socotește banii la ocuparea estimată și propune schimbări din aceleași cifre', async () => {
+    const { insightsFor } = await import('@/domain/insights');
+    const { ARTISTS } = await import('@/data/artists');
+    const { INFLUENCER_GROUPS } = await import('@/data/influencer-groups');
+    const catalog = new Map(ARTISTS.map((artist) => [artist.id, artist]));
+    const communities = INFLUENCER_GROUPS.map((group) => ({ id: group.id, name: group.name, members: group.simulatedMembers, taste: group.taste, cities: group.cities }));
+    const plan = {
+      title: 'Probă', description: '', city: 'Cluj-Napoca', venue: '', startDate: '2027-06-05', capacity: 1000, price: 100,
+      sets: [{ id: 'a', artistId: 'ian', stage: 'Mare', start: '2027-06-05T20:00', end: '2027-06-05T21:00' }],
+      budget: [{ label: 'Scenă', amount: 250_000 }], sponsors: [], tips: [],
+    };
+    const found = insightsFor(plan, communities, catalog);
+    expect(found.money.potential).toBe(100_000);
+    expect(found.money.averagePrice).toBe(100);
+    expect(found.money.breakEven).toBe(2500);
+    expect(found.money.expected).toBe(Math.round(100_000 * Math.min(1, found.fill! / 100)));
+    expect(found.money.result).toBe(found.money.expected - 250_000);
+    expect(found.suggestions).toContainEqual({ kind: 'loss', breakEven: 2500, capacity: 1000 });
+    const adds = found.suggestions.filter((one) => one.kind === 'add-artist');
+    expect(adds.length).toBeGreaterThan(0);
+    expect(adds.every((one) => one.gain > 0 && one.artistId !== 'ian' && !catalog.get(one.artistId)!.fictional)).toBe(true);
+
+    const empty = insightsFor({ ...plan, sets: [], free: true as const }, communities, catalog);
+    expect(empty.audience.reach).toBe(0);
+    expect(empty.money).toMatchObject({ potential: 0, expected: 0, breakEven: null });
+    expect(empty.suggestions[0]).toEqual({ kind: 'no-artists' });
+  });
+});

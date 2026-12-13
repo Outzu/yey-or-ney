@@ -118,6 +118,12 @@ async function readDraft(body: unknown, res: Response): Promise<DraftContent | u
   return undefined;
 }
 
+/** Analiza planului din formular; nu salvează nimic. */
+organizerRoutes.post('/organizer/insights', json, organizing(async (tools, _organizer, req, res) => {
+  const draft = await readDraft(req.body, res);
+  if (draft) res.json(await tools.insights(draft));
+}));
+
 organizerRoutes.post('/organizer/drafts', json, writing(async (tools, organizer, req, res) => {
   const draft = await readDraft(req.body, res);
   if (!draft) return;
