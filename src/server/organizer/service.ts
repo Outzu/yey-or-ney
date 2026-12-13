@@ -1,6 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { FAN_SEGMENTS } from '@/data/fan-segments';
 import { INFLUENCER_GROUPS } from '@/data/influencer-groups';
-import { audienceFor } from '@/domain/audience';
+import { audienceFor, type Community } from '@/domain/audience';
 import { insightsFor } from '@/domain/insights';
 import { slugOf, toPublished, type PublishError } from '@/domain/publish';
 import type { FeedData, Locale, SalesReport } from '@/domain/api';
@@ -35,6 +36,14 @@ const DEMO_DRAFT_MS = 7 * DAY;
  * Organizatorul, așa cum lucrează într-o cerere. La contul demo, folosit de oricine, ciornele sunt ale
  * vizitatorului (un cod dintr-un cookie), iar limitele se numără pe adresa lui, nu pe contul comun.
  */
+/** Publicul pe care îl citesc uneltele: comunitățile demonstrative și segmentele fanilor simulați. */
+const communities = (): Community[] => [
+  ...INFLUENCER_GROUPS.map((group) => ({
+    id: group.id, name: group.name, members: group.simulatedMembers, taste: group.taste, cities: group.cities,
+  })),
+  ...FAN_SEGMENTS,
+];
+
 export interface Desk extends OrganizerRecord {
   ownerId: string;
   address: string;
@@ -390,9 +399,7 @@ export class Organizers {
     const artists = await getArtists();
     const found = insightsFor(
       content,
-      INFLUENCER_GROUPS.map((group) => ({
-        id: group.id, name: group.name, members: group.simulatedMembers, taste: group.taste, cities: group.cities,
-      })),
+      communities(),
       artists,
     );
     const name = (id: string) => artists.get(id)?.name ?? custom(content, id);
@@ -412,9 +419,7 @@ export class Organizers {
     const lineup = draft ? draft.sets.map((set) => set.artistId) : event!.lineup.map((entry) => entry.artistId);
     const found = audienceFor(
       lineup,
-      INFLUENCER_GROUPS.map((group) => ({
-        id: group.id, name: group.name, members: group.simulatedMembers, taste: group.taste, cities: group.cities,
-      })),
+      communities(),
       artists,
     );
     return {
