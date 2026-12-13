@@ -91,3 +91,7 @@
 .eb-form .row input.field { flex: 1; min-width: 0; }
 .eb-single { align-items: end; margin-bottom: 10px; }
 .eb-single p { grid-column: span 2; margin: 0; }
+.eb-modal .eb.form { grid-template-columns: minmax(0, 1fr); padding-inline: max(20px, calc((100% - 1040px) / 2)); }
+.eb.form .eb-plan { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: start; }
+.eb.form .eb-plan > :not(.eb-card) { grid-column: 1 / -1; }
+@media (max-width: 640px) { .eb-modal .eb.form { padding-inline: 10px; } }

@@ -230,7 +230,7 @@ type Field = 'title' | 'city' | 'venue' | 'startDate' | 'capacity' | 'price';
         </div>
         <button class="button eb-x" type="button" [attr.aria-label]="b.close" [title]="b.close" (click)="close()">×</button>
       </header>
-    <div class="eb">
+    <div class="eb" [class.form]="manual()">
       @if (!manual()) {
       <section class="eb-chat" [attr.aria-label]="b.chat" [attr.aria-busy]="thinking()">
         <div #log class="eb-log" tabindex="0" role="log" [attr.aria-label]="b.chat">
