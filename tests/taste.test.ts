@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ARTISTS } from '@/data/artists';
 import { ARTIST_PHOTOS } from '@/data/artist-photos';
 import { existsSync } from 'node:fs';
-import { countTakeoutPlays, genreShares, mergeTaste, tasteFromInterview, tasteFromPlays } from '@/domain/taste';
+import { countTakeoutPlays, genreShares, learnTaste, LEARNED_CAP, mergeTaste, tasteFromInterview, tasteFromPlays } from '@/domain/taste';
 
 describe('tasteFromInterview', () => {
   const known = new Set(['a', 'b', 'c', 'd', 'e']);
@@ -51,4 +51,36 @@ it('fiecare poză există, aparține unui artist și are autor, licență și su
     expect(existsSync(`public/artists/${id}.webp`), id).toBe(true);
     expect(credit.author && credit.licence && credit.source, id).toBeTruthy();
   }
+});
+
+describe('învățarea din interacțiuni', () => {
+  const known = (id: string) => id !== 'necunoscut';
+  it('aprecierea, comentariul și postarea ridică puțin artiștii evenimentului', () => {
+    const liked = learnTaste({}, ['ian', 'azteca', 'necunoscut'], { kind: 'like' }, known);
+    expect(liked).toEqual({ ian: 0.04, azteca: 0.04 });
+    expect(learnTaste(liked, ['ian'], { kind: 'comment' }, known)).toEqual({ ian: 0.1, azteca: 0.04 });
+    expect(learnTaste({}, ['ian'], { kind: 'post' }, known)).toEqual({ ian: 0.06 });
+  });
+  it('scoaterea aprecierii întoarce pasul, iar ponderea zero dispare', () => {
+    const liked = learnTaste({}, ['ian'], { kind: 'like' }, known);
+    expect(learnTaste(liked, ['ian'], { kind: 'unlike' }, known)).toEqual({});
+  });
+  it('recenzia bună ridică, cea proastă coboară, trei stele nu schimbă nimic', () => {
+    const taste = { ian: 0.3 };
+    expect(learnTaste(taste, ['ian'], { kind: 'review', stars: 5 }, known)).toEqual({ ian: 0.45 });
+    expect(learnTaste(taste, ['ian'], { kind: 'review', stars: 1 }, known)).toEqual({ ian: 0.15 });
+    expect(learnTaste(taste, ['ian'], { kind: 'review', stars: 3 }, known)).toBe(taste);
+  });
+  it('comportamentul nu trece de plafon și nu atinge favoriții aleși explicit', () => {
+    let taste: Record<string, number> = { ian: 1, azteca: 0.55 };
+    for (let n = 0; n < 50; n += 1) taste = { ...learnTaste(taste, ['ian', 'azteca', 'inna'], { kind: 'review', stars: 5 }, known) };
+    expect(taste).toEqual({ ian: 1, azteca: LEARNED_CAP, inna: LEARNED_CAP });
+    expect(learnTaste({ ian: 1 }, ['ian'], { kind: 'review', stars: 1 }, known)).toEqual({ ian: 1 });
+    expect(learnTaste({ azteca: 0.9 }, ['azteca'], { kind: 'like' }, known)).toEqual({ azteca: 0.9 });
+  });
+  it('fără eveniment cunoscut nu se schimbă nimic', () => {
+    const taste = { ian: 0.5 };
+    expect(learnTaste(taste, [], { kind: 'like' }, known)).toBe(taste);
+    expect(learnTaste(taste, ['necunoscut'], { kind: 'like' }, known)).toBe(taste);
+  });
 });

@@ -187,6 +187,11 @@ export class Feed {
     return true;
   }
 
+  /** Evenimentul la care e legată postarea, dacă are unul. */
+  async eventOf(id: string): Promise<string | null> {
+    return (await this.store.post(id))?.slug ?? null;
+  }
+
   async like(user: UserRecord, id: string) {
     await this.seed();
     const post = await this.store.post(id);

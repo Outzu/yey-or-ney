@@ -58,6 +58,42 @@ export function mergeTaste(a: Taste, b: Taste): Record<string, number> {
   return merged;
 }
 
+/** Ce a făcut fanul pe platformă, legat de un eveniment. */
+export type Interaction =
+  | { kind: 'like' | 'unlike' | 'comment' | 'post' }
+  | { kind: 'review'; stars: number };
+
+/** Cât poate urca un artist doar din comportament: sub ce spune fanul cu gura lui (favoriții au 1). */
+export const LEARNED_CAP = 0.6;
+const LEARNED_ARTISTS = 12;
+const STEP = { like: 0.04, unlike: -0.04, comment: 0.06, post: 0.06 } as const;
+/** O recenzie de 4–5 stele ridică artiștii evenimentului, una de 1–2 stele îi coboară, 3 stele nu schimbă nimic. */
+const REVIEW_STEP: Readonly<Record<number, number>> = { 1: -0.15, 2: -0.08, 3: 0, 4: 0.08, 5: 0.15 };
+
+/**
+ * Învățarea din interacțiuni: fiecare apreciere, comentariu, postare sau recenzie la un eveniment mișcă puțin
+ * ponderea artiștilor din line-up-ul lui. Pașii sunt mici și plafonați, ca un singur gest să nu răstoarne gustul:
+ * comportamentul nu trece de LEARNED_CAP și nu atinge niciodată un artist ales explicit ca favorit (pondere 1).
+ * Întoarce același obiect dacă nu s-a schimbat nimic.
+ */
+export function learnTaste(taste: Taste, lineup: readonly string[], action: Interaction, known: (id: string) => boolean): Taste {
+  const step = action.kind === 'review' ? (REVIEW_STEP[action.stars] ?? 0) : STEP[action.kind];
+  const artists = [...new Set(lineup)].filter(known).slice(0, LEARNED_ARTISTS);
+  if (!step || !artists.length) return taste;
+  const next: Record<string, number> = { ...taste };
+  let changed = false;
+  for (const id of artists) {
+    const old = next[id] ?? 0;
+    if (old >= 1 || (step > 0 && old >= LEARNED_CAP)) continue;
+    const value = Math.round(Math.max(0, step > 0 ? Math.min(LEARNED_CAP, old + step) : old + step) * 100) / 100;
+    if (value === old) continue;
+    changed = true;
+    if (value > 0) next[id] = value;
+    else delete next[id];
+  }
+  return changed ? next : taste;
+}
+
 /** Canalele generate automat de YouTube se numesc „Artist - Topic”. */
 const withoutTopic = (channel: string) => channel.replace(/ - Topic$/, '').trim();
 

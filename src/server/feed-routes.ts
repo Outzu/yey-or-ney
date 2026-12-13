@@ -1,5 +1,8 @@
 import express, { Router, type Request, type Response } from 'express';
 import { MAX_COMMENT, MAX_POST, parseStars, parseText, rewardFor } from '@/domain/feed';
+import { learnTaste, type Interaction } from '@/domain/taste';
+import { accounts } from './accounts';
+import { findEvent, getArtists } from './catalog';
 import { withUser } from './account-routes';
 import type { UserRecord } from './accounts/types';
 import { feed } from './feed';
@@ -17,6 +20,21 @@ const posting = (action: (feed: Feed, user: UserRecord, req: Request, res: Respo
     else res.sendStatus(404);
   });
 
+/**
+ * Gustul învață din ce face fanul: artiștii evenimentului urcă sau coboară puțin la fiecare interacțiune.
+ * O eroare aici nu are voie să strice aprecierea sau comentariul, deci e înghițită.
+ */
+async function learn(user: UserRecord, slug: string | null, action: Interaction): Promise<void> {
+  try {
+    const event = slug ? await findEvent(slug) : undefined;
+    // Fără un gust declarat nu învățăm: scorul e relativ la cel mai ascultat artist, deci un singur gest l-ar umfla.
+    if (!event || !Object.keys(user.taste).length) return;
+    const artists = await getArtists();
+    const taste = learnTaste(user.taste, event.lineup.map((entry) => entry.artistId), action, (id) => artists.has(id));
+    if (taste !== user.taste) await accounts()?.update(user, { taste });
+  } catch { /* învățarea e un plus, nu o condiție */ }
+}
+
 export const feedRoutes = Router();
 
 feedRoutes.post('/feed/posts', json, posting(async (feed, user, req, res) => {
@@ -33,7 +51,10 @@ feedRoutes.post('/feed/posts', json, posting(async (feed, user, req, res) => {
   const result = await feed.create(user, slug, text, stars, groupId);
   if (result === 'too-many') res.status(429).json({ error: result });
   else if (result === 'no-event' || result === 'not-started') res.status(400).json({ error: result });
-  else res.status(201).json(result);
+  else {
+    await learn(user, slug, stars === null ? { kind: 'post' } : { kind: 'review', stars });
+    res.status(201).json(result);
+  }
 }));
 
 /** Câte o poză pe cerere, până la limită. */
@@ -58,8 +79,9 @@ feedRoutes.delete('/feed/posts/:id', posting(async (feed, user, req, res) => {
 
 feedRoutes.post('/feed/posts/:id/like', posting(async (feed, user, req, res) => {
   const result = await feed.like(user, id(req));
-  if (result) res.json(result);
-  else res.sendStatus(404);
+  if (!result) return void res.sendStatus(404);
+  await learn(user, await feed.eventOf(id(req)), { kind: result.liked ? 'like' : 'unlike' });
+  res.json(result);
 }));
 
 feedRoutes.post('/feed/posts/:id/comments', json, posting(async (feed, user, req, res) => {
@@ -68,7 +90,10 @@ feedRoutes.post('/feed/posts/:id/comments', json, posting(async (feed, user, req
   const result = await feed.comment(user, id(req), text);
   if (result === 'no-post') res.sendStatus(404);
   else if (result === 'too-many') res.status(429).json({ error: result });
-  else res.status(201).json(result);
+  else {
+    await learn(user, await feed.eventOf(id(req)), { kind: 'comment' });
+    res.status(201).json(result);
+  }
 }));
 
 feedRoutes.post('/notifications/read', posting(async (feed, user, _req, res) => {
